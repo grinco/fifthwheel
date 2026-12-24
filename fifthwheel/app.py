@@ -11,10 +11,11 @@ from typing import cast
 
 from .apps import config_file, describe, load
 from .audio import MIC, Audio, Target
-from .call import DATA, Call, mute_if_left_open
+from .call import DATA, Call, mute_if_left_open, watch_camera
 from .device import BankButton, DialAt, MiniLab, Pad, decode
 from .jam import Jam
 from .lessons import Lessons
+from .meet import Link
 from .mixer import OWN, SHOW_SECONDS, Mixer
 from .modes import Mode, Modes
 from .pads import PadState
@@ -50,9 +51,10 @@ class Fifthwheel:
         self.jam = Jam(synth)
         self.mixer = Mixer(self.jam, audio.apps) if audio else Mixer(self.jam)
         self.data = data
-        self.call = Call(self.mixer, data=data)
+        self.link = Link(self._follow_call)
+        self.call = Call(self.mixer, self.link, data)
         self.modes = Modes([self.jam, Lessons(synth, self.jam.dials), self.call, *other_modes])
-        self.display = Display(port)
+        self.display = Display(port, self.link)
         self._loop = asyncio.get_running_loop()
         self.minilab = MiniLab(device_name)
         self._changed = asyncio.Event()
@@ -126,6 +128,7 @@ class Fifthwheel:
             tasks.create_task(self._light())
             tasks.create_task(self._blink())
             tasks.create_task(self._draw())
+            tasks.create_task(watch_camera(self.call))
             if self.audio:
                 tasks.create_task(self._listen(self.audio))
                 tasks.create_task(self._mix(self.audio))
@@ -220,13 +223,18 @@ class Fifthwheel:
         while True:
             self.synth.pump()
             now = time.monotonic()
-            menu, call = self.modes.tick(now), self.call.tick(now)
-            if self.mixer.pending:
-                self._audio_changed.set()
-            if menu or call:
+            if self.modes.tick(now):
                 self._light_changed.set()
                 self._changed.set()
+            self._follow_call()
             await asyncio.sleep(PUMP_SECONDS)
+
+    def _follow_call(self) -> None:
+        if self.call.tick(time.monotonic()):
+            self._light_changed.set()
+            self._changed.set()
+        if self.mixer.pending:
+            self._audio_changed.set()
 
     async def _draw(self) -> None:
         while True:

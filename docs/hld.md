@@ -110,6 +110,7 @@ Jam, Lessons and Call are in the menu. It has been tested with a fake MiniLab, n
 ignore presses for half a second after an automatic change, so a press meant for the old mode
 does nothing. The user can switch away during a call. The config
 setting `auto_call_mode`, on by default, controls this.
+Not built yet ([#27](https://github.com/grinco/fifthwheel/issues/27)): choose Call mode from the menu.
 
 **During a call, every mode's page keeps a bar at the top with mute and camera state.** Pads
 keep the lights of the mode they are in, so outside Call mode the bar is the place to look.
