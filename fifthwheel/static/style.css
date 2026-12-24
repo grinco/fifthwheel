@@ -15,14 +15,19 @@ main { flex: 1; display: flex; flex-wrap: wrap; }
 .wheel { flex: 1 1 480px; min-width: 0; padding: 8px 40px 24px; display: flex; align-items: center; justify-content: center; }
 .wheel svg { width: 100%; max-width: 560px; }
 .now { flex: 1 1 560px; min-width: 0; padding: 28px 40px; background: var(--panel); display: flex; flex-direction: column; justify-content: space-between; gap: 20px; }
-.top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px; }
+.top { display: flex; flex-wrap: wrap; gap: 24px; }
+.top > :first-child { flex: 1; min-width: 0; }
 h1, h2 { margin: 0; font-size: 20px; font-weight: 500; color: var(--soft); }
 #scale { margin-bottom: 10px; color: var(--text); font-weight: 700; }
 #chord { min-height: 190px; font-size: 190px; line-height: 1; font-weight: 700; }
-#chord.none { font-size: 64px; }
-.guitar { display: flex; flex-direction: column; gap: 8px; width: 210px; }
-.guitar strong { font-size: 24px; }
+#chord.long { font-size: 100px; }
+#chord.longest { font-size: 72px; }
+#chord.none { font-size: 56px; }
+.guitar { display: flex; flex-direction: column; gap: 8px; width: 190px; }
+.guitar strong { font-size: 20px; }
 .guitar svg { width: 180px; height: 170px; }
+.bass { width: 140px; }
+.guitar.bass svg { width: 124px; }
 #keys { position: relative; display: flex; height: 160px; }
 .key { display: flex; align-items: flex-end; justify-content: center; color: var(--ink); font-weight: 700; }
 .key.natural { flex: 1; min-width: 0; padding-bottom: 10px; border: 1px solid var(--bg); border-radius: 0 0 8px 8px; }
@@ -63,10 +68,12 @@ footer { padding: 14px 40px 20px; background: var(--deep); display: grid; gap: 1
   header { padding-block: 8px; }
   .now { padding-block: 16px; gap: 10px; }
   #chord { min-height: 130px; font-size: 130px; }
-  #chord.none { font-size: 56px; }
-  .guitar { gap: 2px; width: 240px; }
-  .guitar strong { font-size: 20px; }
+  #chord.long { font-size: 96px; }
+  #chord.longest { font-size: 72px; }
+  #chord.none { font-size: 52px; }
+  .guitar { gap: 2px; }
   .guitar svg { width: 138px; height: 130px; }
+  .guitar.bass svg { width: 95px; }
   #keys { height: 120px; }
   footer { padding-block: 10px 12px; gap: 10px; }
   .pad { min-height: 76px; padding-block: 8px; }

@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from fifthwheel import sound
+from fifthwheel.beats import BEATS
 
 if not sound.SOUNDFONT.exists():
     pytest.skip("the sounds are not downloaded", allow_module_level=True)
@@ -179,3 +180,16 @@ def test_chord_is_soon_quiet_after_letting_go(synth):
     synth.render(400)
     after = loudness(synth.render(100))
     assert after < before / 4
+
+
+def test_every_beat_can_be_played_and_swing_comes_late(synth):
+    for number, beat in enumerate(BEATS):
+        hits = []
+        synth._hit = lambda at, drum, velocity, hits=hits: hits.append((at, drum))
+        synth.beat_start(number, 120)
+        synth.render(2100)
+        synth.beat_stop()
+        assert len(beat.drums) in (8, 16) and len(beat.ride) in (0, 8)
+        assert {sound.KICK, sound.RIDE if beat.ride else sound.HAT} <= {d for _, d in hits}
+        times = sorted({at - hits[0][0] for at, d in hits if d in (sound.HAT, sound.RIDE)})
+        assert (333 if beat.swing else 250) - 2 <= times[1 if not beat.ride else 2] % 500 <= 335

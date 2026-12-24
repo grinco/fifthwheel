@@ -1,8 +1,9 @@
 # Fifthwheel: high-level design
 
 Status: stage 1 (Jam) is built and has been played on the real MiniLab. The mixer and mute from
-stage 2 are built, and the player has tried them on the real microphone and speakers. It still needs
-a real jam. Reviews are in section 10.
+stage 2 are built, and the player has tried them on the real microphone and speakers. The six
+styles and the two chord modes are built and tested in software only. A real jam with a
+guitarist has not happened yet. Reviews are in section 10.
 
 Fifthwheel turns an Arturia MiniLab MkII into a jam instrument for a beginner and a desk
 controller for Claude Code sessions and calls. This version runs on one Linux desktop and
@@ -13,7 +14,8 @@ useful for detail but is no longer the plan.
 ## 1. Goals
 
 1. A beginner and a guitarist can jam within a minute of starting, with no wrong notes on
-   the keys.
+   the keys, in the style that fits: folk, rock, blues, country, funk or jazz. An acoustic,
+   electric or bass player sees on the screen what to play.
 2. A glance at the pads shows which Claude Code sessions are working, waiting or done.
 3. One pad mutes you and one turns the camera on or off, in the call itself when it runs in
    Chrome. The page shows both states in every mode for as long as a call lasts.
@@ -40,7 +42,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
 |---|---|
 | Device | Finds the MiniLab, reads pads, keys and dials, sets pad lights, reconnects |
 | Modes | Decides what each control does now. Pure logic: events in, commands out |
-| Music | Chords, safe notes and capo. Pure logic |
+| Music | Styles, chords, safe notes, and guitar and bass shapes. Pure logic |
 | Sound | FluidSynth as a library in the same process. Its own sequencer plays the beat |
 | Sessions | Turns hook events into one state per Claude session |
 | Desktop | Reads and sets system mute and volumes; types quick actions into GNU screen |
@@ -80,7 +82,9 @@ Python adds noticeable delay, only the Device and Sound parts would be rewritten
 
 Hold the click on dial 1 for half a second, then press pad 1, 2 or 3. The menu closes after
 2 s. Opening the menu ends push-to-talk. A mode change stops all notes and cancels anything
-armed. Stage 0 confirmed that dial 1 sends its press and release.
+armed. Stage 0 confirmed that dial 1 sends its press and release. A tap shorter than half a
+second belongs to the mode: in Jam it switches between sticky and held chords. The menu is not
+built yet.
 
 **Joining a Meet call opens Call mode**, and leaving it returns to the mode before. Pads
 ignore presses for half a second after an automatic change, so a press meant for the old mode
@@ -92,10 +96,10 @@ keep the lights of the mode they are in, so outside Call mode the bar is the pla
 
 | Control | Jam | Code | Call |
 |---|---|---|---|
-| Pads 1-8 | 6 chords, turn the wheel left or right | One Claude session each | Call controls (section 6) |
-| Pads 9-16 | 4 beats, fill, start/stop, tap tempo | Quick actions | Off |
+| Pads 1-8 | 6 chords, previous or next style | One Claude session each | Call controls (section 6) |
+| Pads 9-16 | 4 beats, fill, start/stop, tap tempo, sticky or held chords | Quick actions | Off |
 | Keys | Safe notes only | Quiet playing | Silent |
-| Dial 1 | Turn the wheel | Select session | Headset or speakers |
+| Dial 1 | Turn the wheel to a new key. Tap: sticky or held chords | Select session | Headset or speakers |
 | Dial 2 | Tempo | Focus timer | Meeting timer |
 | Dial 3 | Drum volume | Focus break length | Wrap-up warning |
 | Dial 4 | Chord volume | "Needs you" alert volume | Type of the last mark |
@@ -118,14 +122,14 @@ keep the lights of the mode they are in, so outside Call mode the bar is the pla
 | 16 | Fifthwheel's own sound (built in stage 1) |
 
 - **Hold dial 9 down and every pad mutes one channel**, in the order of dials 9-16: pad 1 is the
-  microphone and pad 8 is Fifthwheel. Pads 9-16 do the same, so the bank does not matter. Green is on, red is muted, dark is not playing.
-  Only dials 1 and 9 can be pressed on the MiniLab, so the others cannot mute by themselves.
+  microphone and pad 8 is Fifthwheel. Pads 9-16 do the same, so the bank does not matter. Green
+  is on, red is muted, dark is not playing. Only dials 1 and 9 can be pressed on the MiniLab, so
+  the others cannot mute by themselves.
 - **The page always says whether the mic is live, muted or unknown.** It says muted only when
-  every microphone in use is, as reported by PipeWire. A tap
-  on a muted mic makes it live. A tap on a live or unknown one mutes it.
+  every microphone in use is, as reported by PipeWire. A tap on a muted mic makes it live. A tap
+  on a live or unknown one mutes it.
 - App dials act on that app's PipeWire streams. When none of an app's streams is running, its
-  dial is dim and does nothing. Which app each of 11-14 controls is
-  fixed for now; a config file can come later.
+  dial is dim and does nothing. Which app each of 11-14 controls is fixed for now.
 - Dial 11 moves every Chrome tab together.
 - Games are programs started below Steam's launcher, which Fifthwheel finds from the process
   tree. This was tested with a made-up game, not a real one. A game it misses falls under dial 15.
@@ -140,29 +144,46 @@ a set number of minutes before the end.
 
 ## 4. Jam
 
-- **Wheel:** pads 1-6 play IV, I, V, ii, vi and iii of the home key. On the line of fifths
-  with home at `n`, these sit at `n-1`, `n`, `n+1`, `n+2`, `n+3` and `n+4`. Pads 7 and 8
-  move home one step.
+- **Styles:** pads 7 and 8 pick one of six. A style sets the chords on pads 1-6, the notes that
+  sound, the beats on pads 9-12 and the shapes the guitarist sees. Dial 1 moves home.
+
+  | Style | Notes that sound, in C | Pads 1-6, in C | Guitar shapes |
+  |---|---|---|---|
+  | Folk | C D E G A | F C G Dm Am Em | Open, with a capo |
+  | Rock | C E♭ F G B♭ | F5 C5 G5 B♭5 E♭5 A♭5 | Power chords |
+  | Blues | C E♭ F G♭ G B♭ | F7 C7 G7 Cm7 Fm7 A♭7 | Movable sevenths |
+  | Country | C D E♭ E G A | F C G7 D7 Am C7 | Open, with a capo |
+  | Funk | C E♭ F G B♭ | F9 Cm7 Gm7 Dm7 E♭maj7 B♭ | Movable sevenths and ninths |
+  | Jazz | C D E G A | Dm7 G7 Cmaj7 Am7 Fmaj7 Em7 | Movable sevenths |
+
+  Jazz has no pentatonic scale of its own, so it uses the major one. The sixth note in Blues
+  and Country is there to pass through, and sounds tense when held.
+- **Bass:** every style shows the root and fifth of the chord on four strings.
+- **Where the styles come from:** [borrowed chords in rock](https://en.wikipedia.org/wiki/Borrowed_chord),
+  [blues scales](https://www.musicradar.com/how-to/12-bar-blues-guitar-lesson),
+  [the II7 chord in country](https://dummies.com/article/basics-of-secondary-dominants-on-the-guitar-155177),
+  [funk chords](https://www.premierguitar.com/rhythm-rules-atypical-funk) and
+  [root and fifth on bass](https://www.elixirstrings.com/node/3286). Minor blues (pads 4-6 in
+  Blues) and the order of the pads are our own choice. No player has judged the styles yet.
 - **Chords have two modes.** Sticky: a chord rings until the next one, and pressing the same pad
   again stops it. Hold: it sounds only while its pad is held. A tap on dial 1 switches between
   them, and so does pad 16, which shows the mode. It starts as sticky.
-- **Chord sound:** an electric piano
-  gives the attack and a warm pad holds the note, because piano sounds fade within seconds.
-  Harder hits are louder. In 281 hits on the real pads half read 15 or less out of 127 and the
-  hardest 107, so soft hits are raised.
+- **Chord sound:** an electric piano gives the attack and a warm pad holds the note, because
+  piano sounds fade within seconds. Harder hits are louder. In 281 hits on the real pads half
+  read 15 or less out of 127 and the hardest 107, so soft hits are raised.
 - **Voicing:** a bass root plus the inversion closest to the last chord.
-- **Lights:** majors yellow, home magenta, minors cyan, turn pads blue, the ringing chord
+- **Lights:** majors yellow, home magenta, minors cyan, style pads blue, the ringing chord
   white. The chosen beat is white and the others yellow. Fill is cyan while the beat plays;
   start is green, stop is red, tap tempo is blue, pad 16 is yellow for
   sticky and cyan for hold.
-- **Safe notes:** only the home key's major pentatonic sounds, positions `n` to `n+4`.
-  In G that is G, A, B, D, E. Every other key is silent.
+- **Safe notes:** only the notes of the style's scale sound. Every other key is silent.
 - **After a reconnect** every note stops, and a key still held stays silent until pressed again.
 - **The strips do nothing**, because pitch bend could turn a safe note into a wrong one.
-- **Turning the wheel** changes the pads and safe notes at once. Notes already sounding
-  finish normally.
+- **Turning the wheel or changing the style** changes the pads and safe notes at once. Notes
+  already sounding finish normally.
 - **Display:** the wheel, the current chord in large type, a keyboard with live keys
-  bright and named, and the guitarist's chord shape with a capo hint.
+  bright and named, the guitarist's chord shape with a capo hint,
+  and the root and fifth for a bass.
 
 ## 5. Code
 
@@ -296,7 +317,7 @@ Each stage is usable on its own. The order can change after stage 1.
 | Stage | Delivers | Done when |
 |---|---|---|
 | 0. Hardware check | A small test script | The table below is answered on the real device. Done, except the exact delay: the player judged it instant |
-| 1. Jam | Chords, wheel, safe notes, one beat, display | Used in a real jam; lights match cards |
+| 1. Jam | Chords, wheel, safe notes, beats, display. Added after the first play: styles, held chords, louder chords for harder hits | Used in a real jam, where a guitarist finds that the styles fit; lights match cards |
 | 2. Mixer and system mute | Second dial row and mute (built), then the mode menu, push-to-talk, marks | Pad and PipeWire agree whichever changes first; a crash or mode change during push-to-talk leaves the mic muted |
 | 3. Meet extension | Mute and camera, then hand and leave | Used on real calls for one day before stage 4. Pad and Meet agree on mute and camera whichever is pressed first; stopping the extension, the worker or Fifthwheel during push-to-talk leaves the user muted; stopping the extension with the camera on shows the warning |
 | 4. Code | Session lights, then quick actions | Two live sessions show correct states; every refusal rule is tested |
@@ -337,7 +358,7 @@ Each stage is usable on its own. The order can change after stage 1.
 - **A systemd user service can reach** the MiniLab and the iD4, while the user is logged in to
   the desktop.
 - **Still open:** the measured delay from key to sound. In software a key reaches the synth in
-  0.1 ms, 1.4 ms at worst, before the 5 ms of buffering.
+  0.2 ms, 5.3 ms at worst while a mixer dial turns, before the 5 ms of buffering.
 - **First play of Jam, 2026-12-24:** the player reported that pads, keys, beat and dials work,
   lights seem to match the cards, keys and chords sound instant, and the dial steps feel right.
   After unplugging and plugging back in with a key held, the note stopped.
@@ -355,23 +376,7 @@ by hand.
 
 ## 9. Later, if wanted
 
-**Asked for by the player:**
-
-- Choosing the instrument the keys play.
-- **Styles for playing with a guitarist** on electric, acoustic or bass. Pads 7 and 8 pick the
-  style, and the key stays on dial 1. A style sets the safe notes, the chords on pads 1-6, a
-  matching beat and what the guitarist sees. The plan, in the order of building:
-
-  | Style | Safe notes | Chords | Guitarist sees |
-  |---|---|---|---|
-  | Folk | Major pentatonic | As in stage 1 | Open shapes with a capo |
-  | Rock | Minor pentatonic | Power chords | Power chord shapes, no capo |
-  | Blues | Minor pentatonic and the flat fifth | Sevenths on I, IV and V first | Seventh shapes |
-  | Country | Major pentatonic and the flat third | Major, with sevenths | Open shapes with a capo |
-  | Funk | Minor pentatonic | Minor seventh and ninth | Small shapes high on the neck |
-  | Jazz | Major pentatonic | Sevenths, with ii, V and I side by side | Seventh shapes |
-
-  Every style also shows the bass player the root and fifth of the chord on four strings.
+**Asked for by the player:** choosing the instrument the keys play.
 
 Teams, Slack and Zoom in the browser; calls and sessions on the laptop; Mac support; a second screen
 for the guitarist; tmux; practice breaks while Claude works. None of these shape the first

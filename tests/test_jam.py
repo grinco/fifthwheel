@@ -7,6 +7,7 @@ from fifthwheel import music
 from fifthwheel.device import LIGHT_VALUES, Click, DialAt, DialTurn, Key, Pad, decode
 from fifthwheel.dial import Dial
 from fifthwheel.jam import Jam, loudness
+from fifthwheel.styles import STYLES
 
 
 @pytest.fixture
@@ -14,6 +15,11 @@ def jam():
     jam = Jam(FakeSound())
     jam.sound.take()
     return jam
+
+
+def turn(jam, steps):
+    for _ in range(4 * abs(steps)):
+        jam.handle(DialTurn(1, 1 if steps > 0 else -1), 0)
 
 
 def press(jam, *pads, now=0.0):
@@ -40,7 +46,8 @@ def test_same_pad_stops_the_chord(jam):
 
 
 def test_wheel_turn_keeps_the_chord_ringing(jam):
-    press(jam, 2, 8)
+    press(jam, 2)
+    turn(jam, 1)
     assert jam.view()["home"] == "D"
     assert jam.view()["chord"] == "G"
     assert jam.pads()[1].colour == "white"  # G is now IV
@@ -48,10 +55,10 @@ def test_wheel_turn_keeps_the_chord_ringing(jam):
 
 
 def test_ringing_chord_stays_lit_when_the_wheel_wraps(jam):
-    for _ in range(5):
-        press(jam, 8)
+    turn(jam, 5)
     assert jam.view()["home"] == "F♯"
-    press(jam, 2, 8)
+    press(jam, 2)
+    turn(jam, 1)
     assert jam.view()["home"] == "D♭"
     assert jam.pads()[1].label == "G♭"
     assert jam.pads()[1].colour == "white"
@@ -73,7 +80,7 @@ def test_only_safe_notes_sound(jam, home):
 def test_held_keys_survive_a_wheel_turn(jam):
     jam.handle(Key(67, 90), 0)  # G, safe in G
     jam.handle(Key(66, 90), 0)  # F sharp, silent in G
-    press(jam, 8, 8)  # to A, where F sharp is safe and G is not
+    turn(jam, 2)  # to A, where F sharp is safe and G is not
     assert jam.sound.take() == [("key_on", 67, 90)]
     jam.handle(Key(66, 0), 0)
     jam.handle(Key(67, 0), 0)
@@ -100,6 +107,17 @@ def test_tap_tempo(jam):
     assert jam.bpm == 120
     press(jam, 15, now=30.75)
     assert jam.bpm == 80
+
+
+def test_changing_the_tempo_keeps_the_beat(jam):
+    press(jam, 8)
+    assert jam.style.name == "Rock"
+    jam.sound.take()
+    press(jam, 9)
+    jam.handle(DialAt(2, 60), 0)
+    jam.handle(DialAt(2, 70), 0)
+    beats = [c[1] for c in jam.sound.take() if c[0] == "beat_change"]
+    assert len(beats) >= 2 and set(beats) == {jam.style.pattern(0)}
 
 
 def test_wheel_dial_needs_several_ticks(jam):
@@ -183,7 +201,7 @@ def test_stop_clears_everything(jam):
 
 
 def test_guitar_follows_the_key(jam):
-    press(jam, 7, 7, 7)  # G to B flat
+    turn(jam, -3)  # G to B flat
     assert jam.view()["home"] == "B♭"
     assert jam.view()["guitar"] == {
         "ringing": False, "shape": "A", "frets": "x02220", "capo": "Capo 1, A shapes",
@@ -254,7 +272,7 @@ def test_held_chord_ends_when_its_pad_is_let_go(jam):
     for _ in range(2):  # the same pad plays every time
         jam.handle(Pad(1, True), 0)
         assert jam.pads()[1].colour == "white"
-        jam.handle(Pad(8, True), 0)  # the wheel turns meanwhile
+        turn(jam, 1)
         jam.handle(Pad(1, False), 0)
         assert names(jam) == ["chord_on", "chord_off"]
         assert jam.ringing is None
@@ -306,3 +324,50 @@ def test_hit_strength_reaches_the_sound(jam):
     jam.handle(decode([0x99, 36, 100]), 0)
     (_, _, _, velocity) = jam.sound.take()[-1]
     assert velocity == loudness(100)
+
+
+def test_pads_7_and_8_change_the_style(jam):
+    names = []
+    for _ in STYLES:
+        names.append(jam.view()["style"])
+        assert jam.pads()[7].label == f"← {STYLES[len(names) - 2].name}"
+        press(jam, 8)
+    assert names == [s.name for s in STYLES]
+    assert jam.view()["style"] == "Folk"
+    press(jam, 7)
+    assert (jam.view()["style"], jam.view()["home"]) == ("Jazz", "G")
+
+
+def test_a_style_brings_its_beat_and_keeps_the_chord(jam):
+    press(jam, 14, 2, 12)
+    jam.sound.take()
+    press(jam, 8, 8)
+    assert jam.view()["beat"]["name"] == "Shuffle"
+    assert [c[0] for c in jam.sound.take()] == ["beat_change", "beat_change"]
+    assert jam.view()["chord"] == "G"  # still the folk chord, which is not on these pads
+    assert "white" not in [jam.pads()[n].colour for n in range(1, 7)]
+
+
+@pytest.mark.parametrize("style", STYLES, ids=lambda s: s.name)
+@pytest.mark.parametrize("home", range(-4, 8))
+def test_only_the_notes_of_the_style_sound(jam, style, home):
+    jam.style, jam.home = style, home
+    for note in range(48, 73):
+        jam.handle(Key(note, 90), 0)
+        jam.handle(Key(note, 0), 0)
+    on = {c[1] % 12 for c in jam.sound.take() if c[0] == "key_on"}
+    assert on == {music.pitch_class(home + step) for step in style.scale}
+    named = [k for k in jam.view()["keys"][:12] if k["kind"] != "silent"]
+    assert len(named) == len(style.scale) and all(k["name"] for k in named)
+
+
+@pytest.mark.parametrize("style", STYLES, ids=lambda s: s.name)
+def test_wheel_shows_the_chords_of_the_style(jam, style):
+    jam.style = style
+    press(jam, style.home_pad)
+    cells = [place[ring] for place in jam.view()["wheel"] for ring in ("major", "minor")]
+    lit = [c for c in cells if c["colour"] != "far"]
+    assert len(lit) == len({(c.root, c.minor) for c in style.chords(jam.home)})
+    assert [c["name"] for c in cells if c["colour"] == "white"] == (
+        ["Gm"] if style.name == "Funk" else ["G"]
+    )

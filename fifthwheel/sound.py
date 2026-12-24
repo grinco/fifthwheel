@@ -5,6 +5,8 @@ import ctypes.util
 import os
 from pathlib import Path
 
+from .beats import BEATS
+
 BREW = Path(os.environ.get("HOMEBREW_PREFIX", "/home/linuxbrew/.linuxbrew")) / "opt"
 SOUNDFONT = Path.home() / ".local/share/fifthwheel/soundfonts/GeneralUser-GS.sf2"
 
@@ -38,10 +40,13 @@ WARMTH = 0.65  # how loud the warm pad is below the electric piano
 FILTER = 8  # SoundFont generator number for the filter cutoff
 TONE_DOWN, TONE_UP = 3000, 2400  # cents at either end of the tone dial
 
-KICK, SNARE, HAT, CRASH = 36, 38, 42, 49
+KICK, SNARE, HAT, CRASH, RIDE = 36, 38, 42, 49, 51
+# Drum and loudness for each letter of a beat.
+HITS = {
+    "k": ((KICK, 105),), "s": ((SNARE, 105),), "g": ((SNARE, 45),),
+    "b": ((KICK, 105), (SNARE, 105)), "-": (),
+}  # fmt: skip
 TOMS = (50, 47, 45, 43)
-# Eight steps of half a beat: k kick, s snare. The hi-hat plays on every step.
-PATTERNS = ("k-s-kks-", "k-s-k-s-", "k---s---", "k-skk-s-")
 AHEAD_MS = 150
 ANY = -1
 
@@ -163,10 +168,18 @@ class Synth:
             self._hit(at, TOMS[first], 110)
             self._hit(at + round(half_beat / 2), TOMS[first + 1], 110)
             return
-        self._hit(at, HAT, 70 if self._step % 2 == 0 else 50)
-        drum = {"k": KICK, "s": SNARE}.get(PATTERNS[self._pattern][self._step % 8])
-        if drum:
-            self._hit(at, drum, 105)
+        beat = BEATS[self._pattern]
+        step = self._step % 8
+        if beat.swing and step % 2:
+            at += round(half_beat / 3)
+        if not beat.ride:
+            self._hit(at, HAT, 70 if step % 2 == 0 else 50)
+        elif beat.ride[step] == "x":
+            self._hit(at, RIDE, 80 if step % 2 == 0 else 60)
+        parts = len(beat.drums) // 8
+        for part in range(parts):
+            for drum, velocity in HITS[beat.drums[step * parts + part]]:
+                self._hit(at + round(part * half_beat / parts), drum, velocity)
 
     def _hit(self, at: int, drum: int, velocity: int) -> None:
         self._sequencer.note_on(at, DRUMS, drum, velocity, source=self._beat, dest=self._to_synth)
