@@ -355,7 +355,12 @@ by hand.
 
 ## 9. Later, if wanted
 
-**Asked for by the player:** choosing the instrument the keys play.
+**Asked for by the player:**
+
+- Choosing the instrument the keys play.
+- Pads 7 and 8 switch the scale instead of the key, which stays on dial 1. Proposed scales are
+  major, minor and blues. The chords on pads 1-6 change with the scale, so the safe notes
+  still fit them. Not agreed in detail yet.
 
 Teams, Slack and Zoom in the browser; calls and sessions on the laptop; Mac support; a second screen
 for the guitarist; tmux; practice breaks while Claude works. None of these shape the first
