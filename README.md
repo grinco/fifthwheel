@@ -4,20 +4,20 @@ Turns an Arturia MiniLab MkII into a jam and practice instrument, and into a des
 controller for Claude Code sessions and calls.
 
 **Status:** Jam works and has been played on a real MiniLab, though not yet in a jam with a
-guitarist. Everything else below is planned.
+guitarist. Code, Call, Mixer and Lessons below are planned, and so is switching between modes.
 
 ![Wheel jam screen: the wheel of fifths, the current chord, a guitar shape and the safe keys](docs/images/jam.png)
 
 - **Jam:** six pads hold the chords that fit the current key, and two turn the wheel of
   fifths. Only pentatonic notes sound on the keys. A shared screen shows the
   guitarist their chord and capo.
-- **Dials:** a job in every mode, from turning the wheel to mic level.
+- **Dials:** a job in every mode. Jam uses dials 1-8 and 16.
 - **Code:** each pad shows a Claude Code session: working, needs you, done or error.
   Quick actions send common prompts.
 - **Call:** mute, push-to-talk and camera inside Google Meet, through a small Chrome extension.
   Without a call, the pad mutes the system microphone.
 - **Mixer:** the second row of dials always controls the mic, speakers and app volumes.
-- **Lessons (last stage):** learn popular songs, from one-finger pads to real chords.
+- **Lessons (last stage):** learn a popular song, from one-finger pads to real chords.
 
 The first version runs on a Linux desktop only.
 
@@ -61,7 +61,8 @@ Run it on the computer the MiniLab is plugged into, while logged in to its deskt
 | Dials 5-7 | Key volume, tone, strum speed |
 | Dial 8 | Colour: bare, full or seventh chords |
 | Dial 16 | Fifthwheel's overall volume |
-| Dials 9-15 and the strips | Not used in Jam yet |
+| Dials 9-15 | Not used yet |
+| Touch strips | Never used: bending could turn a safe note into a wrong one |
 
 The bank button on the MiniLab switches between pads 1-8 and 9-16.
 
@@ -72,4 +73,8 @@ uv run pytest
 uv run ruff check . && uv run ruff format --check . && uv run mypy
 ```
 
-The tests use a fake MiniLab and play nothing aloud.
+The tests use a fake MiniLab and play nothing aloud. Without the sounds or a MIDI system some
+are skipped, but not in CI.
+
+Changes go through pull requests. The [engineering tenets](docs/ENGINEERING-TENETS.md) say how
+we work.

@@ -1,6 +1,17 @@
+import os
 from pathlib import Path
+from typing import NoReturn
+
+import pytest
 
 FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def missing(reason: str, **where: bool) -> NoReturn:
+    """Skips on a computer that lacks something, but fails in CI, where nothing may be lacking."""
+    if os.environ.get("CI"):
+        pytest.fail(reason)
+    pytest.skip(reason, **where)
 
 
 class FakeSound:

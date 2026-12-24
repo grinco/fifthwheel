@@ -1,0 +1,13 @@
+# Working on Fifthwheel
+
+Follow [the engineering tenets](docs/ENGINEERING-TENETS.md):
+
+@docs/ENGINEERING-TENETS.md
+
+- The design is in [docs/hld.md](docs/hld.md). Section 8 lists the stages and the MiniLab's
+  messages.
+- Work on a branch and open a pull request. Never push to `main`.
+- Before each commit:
+  `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest`
+- Never change the user's real volume, microphone or mute in a test.
+- When testing lights by hand, ask whether a light matches its card, not which colour it is.

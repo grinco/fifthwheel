@@ -110,8 +110,8 @@ class MiniLab:
         """Connects or disconnects as needed. True when that changed. Call it every 2 s or so.
 
         A MiniLab that was unplugged and plugged in between two calls still looks present, but
-        the old connection is dead. So each call also asks it a question, and no answer by the
-        next call counts as a disconnect.
+        the old connection is dead. So each call also asks it a question, and hearing nothing at
+        all by the next call counts as a disconnect.
         """
         present = any(self._port_name in p for p in self._scan_in.get_ports())
         if self._out is not None and present and not self._waiting:
