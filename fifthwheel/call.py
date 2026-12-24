@@ -68,19 +68,32 @@ def marker(data: Path = DATA) -> Path:
     return data / "talking"
 
 
+def left_open(data: Path) -> set[str]:
+    """The microphones in the marker. The name "" stands for one that nobody knows."""
+    try:
+        return set(marker(data).read_text().splitlines()) or {""}
+    except FileNotFoundError:
+        return set()
+    except (OSError, ValueError):
+        return {""}
+
+
 async def mute_if_left_open(audio: Audio, data: Path = DATA) -> bool:
     """Mutes every microphone if push-to-talk was cut off. False when that is not confirmed.
 
-    Every one, because the one that was opened may no longer be the default or in use.
+    Every one, because the one that was opened may no longer be the default or in use. If it is
+    not there at all, such as one that was unplugged, the marker stays for the next time.
     """
-    if not marker(data).exists():
+    opened = left_open(data)
+    if not opened:
         return True
     for _ in range(3):
-        if await audio.mute_microphones():
+        muted = await audio.mute_microphones()
+        if muted and opened - {""} <= muted:
             marker(data).unlink(missing_ok=True)
             log.warning("Push-to-talk was cut off, so every microphone was muted")
             return True
-    log.error("Push-to-talk was cut off, and the microphone could not be muted")
+    log.error("Push-to-talk was cut off, and its microphone is not confirmed muted")
     return False
 
 
@@ -108,9 +121,8 @@ class Call:
         self.talking = False
         self._talk_system = self._talk_meet = False  # which of the two it opened
         self._renew_at = 0.0
-        # The microphones it opened and that were not seen muted since. Nobody knows which
-        # they were when the marker is from an earlier run, and "" is never seen.
-        self._opened = {""} if marker(data).exists() else set()
+        # The microphones it opened and that were not seen muted since, maybe in an earlier run.
+        self._opened = left_open(data)
         self._closing = bool(self._opened)  # the system microphone must become muted
         self._retry_at = 0.0
         # Meet
@@ -172,6 +184,8 @@ class Call:
         self.mixer.set_mic_muted(True)
 
     def _unmute(self) -> None:
+        if not self._microphones() and not self.link.calls:
+            return
         self._closing, self._meet_mute_by = False, None
         self._forget_opened()  # the user wants it open now
         # A microphone nobody can see is left alone.
@@ -191,22 +205,18 @@ class Call:
             self.notice = "Hold to talk works only while you are muted."
             return
         self._talk_system = self.mixer.mic == "muted"
-        self._talk_meet = bool(self.link.calls) and self.link.mic != "live"
+        # A Meet that is still muting after the last time will not stay live.
+        muting = self.link.mic != "live" or self._meet_mute_by is not None
+        self._talk_meet = bool(self.link.calls) and muting
         if self._talk_system:
-            try:
-                self.data.mkdir(parents=True, exist_ok=True)
-                marker(self.data).touch()
-            except OSError as error:
-                log.warning("Push-to-talk is off: %s", error)
-                self.notice = "Hold to talk is off: its safety file could not be written."
+            if not self._remember_opened():
                 return
-            self._opened |= self._microphones()
             self._closing = False
             self.mixer.set_mic_muted(False)
         if self._talk_meet:
             self._ask_to_open("mic")
             self._renew()
-        self.talking, self._was_live = True, False
+        self.talking, self._was_live, self._meet_mute_by = True, False, None
 
     def _renew(self) -> None:
         self.link.hold_mic(True)
@@ -224,6 +234,19 @@ class Call:
 
     def _microphones(self) -> set[str]:
         return {target.id for target in self.mixer.channels[MIC].targets}
+
+    def _remember_opened(self) -> bool:
+        """Before a microphone opens. Without the marker nothing would mute it after a crash."""
+        opened = self._opened | self._microphones()
+        try:
+            self.data.mkdir(parents=True, exist_ok=True)
+            marker(self.data).write_text("\n".join(sorted(opened)))
+        except OSError as error:
+            log.warning("Push-to-talk is off: %s", error)
+            self.notice = "Hold to talk is off: its safety file could not be written."
+            return False
+        self._opened = opened
+        return True
 
     def _forget_opened(self) -> None:
         if not self._opened:
@@ -264,8 +287,9 @@ class Call:
 
     def _follow_system(self) -> None:
         if self.talking:
-            if self._talk_system:
-                self._opened |= self._microphones()
+            new = self._talk_system and not self._microphones() <= self._opened
+            if new and not self._remember_opened():
+                self._end_talk()
             return
         if self.mixer.mic == "muted" and self.mixer.mic_wanted is None:
             self._closing = False

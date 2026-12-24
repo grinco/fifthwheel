@@ -358,9 +358,10 @@ The state is then unknown until a new answer comes, for at most 1.5 s in Meet.
   a marker file is written before it opens and removed after it is confirmed muted. Without the
   marker it does not open. The service's stop step (`python -m fifthwheel.call`) and the next
   start both mute every microphone if they find the marker, because the one that was open may no
-  longer be the default.
-- **A MiniLab that is unplugged** while pad 2 is held is noticed at the next scan, up to 2 s
-  later. The microphone stays open until then.
+  longer be the default. The marker names it, and stays until that one is seen muted or the
+  player unmutes.
+- **A MiniLab that is unplugged** while pad 2 is held is noticed within 2 s, or
+  about 4 s if it is plugged back in at once. The microphone stays open until then.
 
 ### 6.3 The extension
 

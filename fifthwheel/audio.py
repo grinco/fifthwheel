@@ -74,18 +74,20 @@ class Audio:
     async def set_muted(self, target: Target, muted: bool) -> None:
         await self._pactl(f"set-{target.kind}-mute", target.id, str(int(muted)))
 
-    async def mute_microphones(self) -> bool:
-        """Mutes every microphone there is, used or not. True once all are confirmed muted."""
-        for number in await self._live_microphones() or []:
-            await self._pactl("set-source-mute", number, "1")
-        return await self._live_microphones() == []
+    async def mute_microphones(self) -> set[str] | None:
+        """Mutes every microphone there is, used or not. Their names once all are confirmed muted."""
+        for name, muted in (await self._microphones() or {}).items():
+            if not muted:
+                await self._pactl("set-source-mute", name, "1")
+        found = await self._microphones()
+        return None if found is None or not all(found.values()) else set(found)
 
-    async def _live_microphones(self) -> list[str] | None:
-        """None when the audio system does not answer."""
+    async def _microphones(self) -> dict[str, bool] | None:
+        """Which are muted, or None when the audio system does not answer."""
         text = await self._pactl("-f", "json", "list", "sources")
         try:
             sources = json.loads(text or "")
-            return [str(s["index"]) for s in sources if not (s["monitor_source"] or s["mute"])]
+            return {s["name"]: s["mute"] for s in sources if not s["monitor_source"]}
         except (ValueError, KeyError) as error:
             log.warning("Could not read the microphones: %r", error)
             return None

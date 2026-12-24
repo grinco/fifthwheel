@@ -32,7 +32,8 @@ It runs on a Linux desktop only.
 
 ## What comes next
 
-These are mock-ups of modes that are planned but not built. Their content is made up.
+These are mock-ups, and their content is made up. The pads of Call mode are built, but have not
+been used in a real call. Code and Lessons are planned.
 
 | Call | Code |
 |---|---|

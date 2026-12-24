@@ -370,6 +370,21 @@ def test_talking_in_meet_is_renewed_only_while_held(desk):
     assert desk.meet.take() == [("hold", False)]
 
 
+def test_talking_again_before_meet_has_muted(muted):
+    muted.meet.join(mic="muted")
+    muted.press(2)
+    muted.settle()
+    muted.meet.mic = "live"
+    muted.settle()
+    muted.release(2)
+    muted.settle()  # the system is muted, and Meet still says live
+    muted.meet.take()
+    muted.press(2)
+    assert muted.meet.take() == [("hold", True)]
+    muted.settle(2)
+    assert muted.mics == {"mic": False}  # not cut off by the last release
+
+
 def test_joining_a_call_ends_talking(muted):
     muted.press(2)
     muted.settle()
@@ -644,6 +659,18 @@ def test_killed_while_talking(desktop):
     desktop.pactl("set-source-mute", "mic", "0")
     subprocess.run(recovery, env=env, check=True, timeout=20)
     assert "no" in desktop.pactl("get-source-mute", "mic")  # nothing to do without a marker
+
+
+async def test_marker_stays_until_its_microphone_is_seen(desktop, tmp_path):
+    audio = Audio(desktop.server)
+    marker(tmp_path).write_text("mic\nunplugged")
+    assert not await mute_if_left_open(audio, tmp_path)
+    assert "yes" in desktop.pactl("get-source-mute", "mic")
+    assert marker(tmp_path).exists()
+    desktop.add("unplugged", "Audio/Source/Virtual")
+    assert await mute_if_left_open(audio, tmp_path)
+    assert "yes" in desktop.pactl("get-source-mute", "unplugged")
+    assert not marker(tmp_path).exists()
 
 
 async def test_marker_stays_while_the_audio_system_is_silent(tmp_path):
