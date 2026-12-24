@@ -298,6 +298,26 @@ async def test_push_to_talk_ends_muted(rig):
     await tab.stays_muted(2)
 
 
+async def test_push_to_talk_ends_muted_when_meet_answers_very_late(rig):
+    """Later than the extension waits before it calls a press failed."""
+    tab = await rig.call()
+    await tab.run("delay = 3500")
+    rig.link.hold_mic(True)
+    await asyncio.sleep(0.05)
+    rig.link.hold_mic(False)
+    await asyncio.sleep(0.2)
+    await tab.run("delay = 300")  # only the first press is slow
+    await tab.until_muted(False)
+    assert await tab.until_muted() < 0.8
+    await tab.stays_muted(1)
+
+    # A press on Meet's own button is left alone.
+    await tab.run("document.querySelector('[data-is-muted]').click()")
+    await tab.until_muted(False)
+    await asyncio.sleep(1)
+    assert not await tab.muted()
+
+
 async def test_push_to_talk_ends_when_renewals_stop(rig):
     tab = await rig.call()
     await rig.hold(1)

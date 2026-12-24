@@ -219,7 +219,7 @@ a set number of minutes before the end.
   white. The chosen beat is white and the others yellow. Fill is cyan while the beat plays;
   start is green, stop is red, tap tempo is blue, pad 16 is cyan.
 - **Safe notes:** only the notes of the style's scale sound, and every other key of the keyboard is
-  silent. In Blues in C, C, E♭, F, G♭, G and B♭ sound.
+  silent. In Blues in C these sound: C, E♭, F, G♭, G and B♭.
 - **After a reconnect** every note stops, and a key still held stays silent until pressed again.
 - **The strips do nothing**, because pitch bend could turn a safe note into a wrong one.
 - **Turning the wheel or changing the style** changes the pads and safe notes at once. Notes
@@ -700,3 +700,9 @@ where it is code.
 | Code: something could change between the last check and Enter | Accepted, as section 5 says: about 50 ms, and what is sent is harmless |
 | Code: an unexpected error in one action stops the whole app | Fixed: it is logged and shown, and the next action works |
 | Code: when Claude's window is not found, it can get another window's title | Accepted: only its title is wrong, and nothing is typed |
+| Call: an old reading could show "Muted" while the microphone opens | Not a defect: one loop writes first and reads after, never at the same time |
+| Call: unmuting with pad 1 removes the crash marker | Kept: the player asked for an open microphone. The marker is only for push-to-talk |
+| Meet: when Meet answers a press after more than 3 s, push-to-talk ends live | Fixed: the extension watches such a press for 30 s and mutes again |
+| Meet: slow timers in a long-hidden tab delay the end of push-to-talk by a minute | Not a defect: Chrome [exempts pages in a WebRTC call](https://developer.chrome.com/blog/timer-throttling-in-chrome-88). A real call will test it |
+| Meet: letting go could undo an unmute made while holding | Cannot happen: while pad 2 is held, pad 1 and dial 9 only mute |
+| Meet: a second Chrome profile can clear the warning about a lost one | Accepted: it needs Meet open in two profiles and one of them to fail |

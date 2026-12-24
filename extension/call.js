@@ -3,6 +3,7 @@
 
 const CONFIRM_MS = 1000; // a press that shows nothing for this long makes the state unknown
 const SETTLE_MS = 3000; // how long a press can still have an effect
+const WATCH_MS = 30_000; // how long an unanswered "on" is watched, to mute again if it still comes
 const HOLD_MS = 1000; // push-to-talk ends when it is not renewed for this long
 const RECONNECT_MS = 500;
 
@@ -50,6 +51,9 @@ class Control {
         if (this.wanted) this.wanted = null;
         return;
       }
+      this.late = false;
+      // The microphone may still open, although nobody wants that any more.
+      if (this.wanted === false && state === false && age < WATCH_MS) return;
     }
     this.before = null;
     this.late = false;
@@ -67,6 +71,7 @@ class Control {
     this.pressedAt = now;
     setTimeout(update, CONFIRM_MS + 10);
     setTimeout(update, SETTLE_MS + 10);
+    setTimeout(update, WATCH_MS + 10);
     button.click();
   }
 
