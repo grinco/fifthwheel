@@ -10,12 +10,14 @@ controller for Claude Code sessions and calls.
 - **Jam:** six pads hold the chords that fit the current key, and two turn the wheel of
   fifths. Only pentatonic notes sound on the keys. A shared screen shows the
   guitarist their chord and capo.
-- **Lessons:** learn popular songs, from one-finger pads to real chords.
-- **Dials:** the 16 dials have a job in every mode, from turning the wheel to mic level.
+- **Dials:** a job in every mode, from turning the wheel to mic level.
 - **Code:** each pad shows a Claude Code session: working, needs you, done or error.
   Quick actions send common prompts.
-- **Call:** mute that matches Google Meet and Slack, push-to-talk and timestamped marks.
+- **Call:** microphone mute, push-to-talk and timestamped marks.
+- **Lessons (last stage):** learn popular songs, from one-finger pads to real chords.
 
-Read the [design](docs/design.md). More mock-ups: [lesson](docs/images/lesson.png),
+The first version runs on a Linux desktop only.
+
+Read the [high-level design](docs/hld.md). More mock-ups: [lesson](docs/images/lesson.png),
 [code](docs/images/code.png), [call](docs/images/call.png). Session names and call
 content in them are examples.
