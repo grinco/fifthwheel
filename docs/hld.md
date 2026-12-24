@@ -358,9 +358,20 @@ by hand.
 **Asked for by the player:**
 
 - Choosing the instrument the keys play.
-- Pads 7 and 8 switch the scale instead of the key, which stays on dial 1. Proposed scales are
-  major, minor and blues. The chords on pads 1-6 change with the scale, so the safe notes
-  still fit them. Not agreed in detail yet.
+- **Styles for playing with a guitarist** on electric, acoustic or bass. Pads 7 and 8 pick the
+  style, and the key stays on dial 1. A style sets the safe notes, the chords on pads 1-6, a
+  matching beat and what the guitarist sees. The plan, in the order of building:
+
+  | Style | Safe notes | Chords | Guitarist sees |
+  |---|---|---|---|
+  | Folk | Major pentatonic | As in stage 1 | Open shapes with a capo |
+  | Rock | Minor pentatonic | Power chords | Power chord shapes, no capo |
+  | Blues | Minor pentatonic and the flat fifth | Sevenths on I, IV and V first | Seventh shapes |
+  | Country | Major pentatonic and the flat third | Major, with sevenths | Open shapes with a capo |
+  | Funk | Minor pentatonic | Minor seventh and ninth | Small shapes high on the neck |
+  | Jazz | Major pentatonic | Sevenths, with ii, V and I side by side | Seventh shapes |
+
+  Every style also shows the bass player the root and fifth of the chord on four strings.
 
 Teams, Slack and Zoom in the browser; calls and sessions on the laptop; Mac support; a second screen
 for the guitarist; tmux; practice breaks while Claude works. None of these shape the first
