@@ -1,4 +1,6 @@
 import random
+import re
+from pathlib import Path
 
 import pytest
 from helpers import FakeSound, recording
@@ -398,6 +400,21 @@ def test_the_instrument_is_kept_after_a_stop(jam):
     press(jam, 16)
     jam.stop()
     assert jam.pads()[16].label == INSTRUMENTS[1].name
+
+
+def test_guitar_page_gets_every_value_it_reads(jam):
+    script = (Path(__file__).parent.parent / "fifthwheel/static/guitar.js").read_text()
+    paths = set(re.findall(r"\b((?:jam|now)(?:\.[a-z]+)+)", script))
+    assert {"jam.home", "jam.beat.bpm", "jam.guitar.capo", "now.chord"} <= paths
+    view = jam.view()
+    for path in paths:
+        root, *names = path.split(".")
+        value = view if root == "jam" else view["guitarist"]
+        for name in names:
+            if not isinstance(value, dict):  # such as .length or .map, which JavaScript adds
+                break
+            assert name in value, path
+            value = value[name]
 
 
 def test_guitarist_keeps_the_last_chord_after_it_stops(jam):
