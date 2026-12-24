@@ -97,7 +97,7 @@ keep the lights of the mode they are in, so outside Call mode the bar is the pla
 | Control | Jam | Code | Call |
 |---|---|---|---|
 | Pads 1-8 | 6 chords, previous or next style | One Claude session each | Call controls (section 6) |
-| Pads 9-16 | 4 beats, fill, start/stop, tap tempo, sticky or held chords | Quick actions | Off |
+| Pads 9-16 | 4 beats, fill, start/stop, tap tempo, next instrument for the keys | Quick actions | Off |
 | Keys | Safe notes only | Quiet playing | Silent |
 | Dial 1 | Turn the wheel to a new key. Tap: sticky or held chords | Select session | Headset or speakers |
 | Dial 2 | Tempo | Focus timer | Meeting timer |
@@ -167,15 +167,21 @@ a set number of minutes before the end.
   Blues) and the order of the pads are our own choice. No player has judged the styles yet.
 - **Chords have two modes.** Sticky: a chord rings until the next one, and pressing the same pad
   again stops it. Hold: it sounds only while its pad is held. A tap on dial 1 switches between
-  them, and so does pad 16, which shows the mode. It starts as sticky.
+  them, and the line at the bottom of the Jam panel says which is on. It starts as sticky.
+- **The keys play one of six instruments:** piano, electric piano, organ, strings, vibraphone or
+  synth lead. Pad 16 steps to the next and shows the current one. It starts as piano, and a
+  style does not change it. A key held during the change keeps its old sound until let go. The
+  chords keep their own sound. Rendered offline and weighted for the ear, the six are within
+  2.7 dB of each other; the vibraphone was 3 dB above the piano, so its hits are softened. The
+  top volume of everything went down 1.2 dB, because organ and vibraphone could clip with every
+  volume at full. No player has judged the instruments yet.
 - **Chord sound:** an electric piano gives the attack and a warm pad holds the note, because
   piano sounds fade within seconds. Harder hits are louder. In 281 hits on the real pads half
   read 15 or less out of 127 and the hardest 107, so soft hits are raised.
 - **Voicing:** a bass root plus the inversion closest to the last chord.
 - **Lights:** majors yellow, home magenta, minors cyan, style pads blue, the ringing chord
   white. The chosen beat is white and the others yellow. Fill is cyan while the beat plays;
-  start is green, stop is red, tap tempo is blue, pad 16 is yellow for
-  sticky and cyan for hold.
+  start is green, stop is red, tap tempo is blue, pad 16 is cyan.
 - **Safe notes:** only the notes of the style's scale sound. Every other key is silent.
 - **After a reconnect** every note stops, and a key still held stays silent until pressed again.
 - **The strips do nothing**, because pitch bend could turn a safe note into a wrong one.
@@ -375,8 +381,6 @@ MiniLab checks that lights equal cards in every state. Timing, colour and feel a
 by hand.
 
 ## 9. Later, if wanted
-
-**Asked for by the player:** choosing the instrument the keys play.
 
 Teams, Slack and Zoom in the browser; calls and sessions on the laptop; Mac support; a second screen
 for the guitarist; tmux; practice breaks while Claude works. None of these shape the first

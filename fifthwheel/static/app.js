@@ -114,7 +114,7 @@ function draw(state) {
   drawGuitar(state.guitar, state.bass);
   $("scale").textContent = `${state.home} ${state.scale_name}: ${state.scale.join(" ")}`;
   drawKeys(state.keys);
-  $("beat").replaceChildren(el("strong", "", state.style), ` style, ${state.beat.name} beat, `, el("strong", "", `${state.beat.bpm} BPM`), `, ${state.beat.playing ? "playing" : "stopped"}`);
+  $("beat").replaceChildren(el("strong", "", state.style), ` style, ${state.beat.name} beat, `, el("strong", "", `${state.beat.bpm} BPM`), `, ${state.beat.playing ? "playing" : "stopped"}. ${state.chord_mode}`);
   $("dials").style.setProperty("--count", state.dials.length);
   $("dials").replaceChildren(...state.dials.map(drawDial));
   $("pads").replaceChildren(...state.pads.slice(0, 8).map(drawPad));

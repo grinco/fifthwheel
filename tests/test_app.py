@@ -454,7 +454,7 @@ async def test_hold_mode_through_the_whole_app(rig):
     app, fake = rig
     for value in (127, 0):
         fake.keys.send_message([0xB0, 113, value])
-    await until(lambda: fake.lights[16] == "cyan")
+    await until(lambda: not app.jam.sticky)
     fake.pad(3)
     await until(lambda: fake.lights[3] == "white")
     fake.pad(3, down=False)

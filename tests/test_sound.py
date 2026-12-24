@@ -5,6 +5,7 @@ import pytest
 
 from fifthwheel import sound
 from fifthwheel.beats import BEATS
+from fifthwheel.instruments import INSTRUMENTS
 
 if not sound.SOUNDFONT.exists():
     pytest.skip("the sounds are not downloaded", allow_module_level=True)
@@ -132,7 +133,9 @@ def test_volumes(synth):
     assert chord(0.9) < 5
 
 
-def test_nothing_clips_at_full_volume(synth):
+@pytest.mark.parametrize("number", range(len(INSTRUMENTS)))
+def test_nothing_clips_at_full_volume(synth, number):
+    synth.instrument(number)
     for part in ("master", "keys", "chords", "drums"):
         synth.level(part, 1)
     synth.beat_start(3, 100)
@@ -193,3 +196,55 @@ def test_every_beat_can_be_played_and_swing_comes_late(synth):
         assert {sound.KICK, sound.RIDE if beat.ride else sound.HAT} <= {d for _, d in hits}
         times = sorted({at - hits[0][0] for at, d in hits if d in (sound.HAT, sound.RIDE)})
         assert (333 if beat.swing else 250) - 2 <= times[1 if not beat.ride else 2] % 500 <= 335
+
+
+def heard_loudness(samples):
+    """In decibels, weighted for the ear (A-weighting), over the loudest 200 ms."""
+    size = RATE // 5
+    f = np.fft.rfftfreq(size, 1 / RATE) ** 2
+    ear = 12194**2 * f**2 / ((f + 20.6**2) * (f + 12194**2))
+    ear /= np.sqrt((f + 107.7**2) * (f + 737.9**2))
+    parts = [samples[i : i + size] for i in range(0, len(samples) - size + 1, size // 4)]
+    return max(20 * np.log10(np.linalg.norm(np.fft.rfft(part) * ear)) for part in parts)
+
+
+def test_instruments_are_about_equally_loud(synth):
+    levels = {}
+    for number, instrument in enumerate(INSTRUMENTS):
+        synth.instrument(number)
+        heard = []
+        for velocity in (50, 80, 110):
+            for note in (48, 60, 72):
+                synth.key_on(note, velocity)
+                heard.append(heard_loudness(synth.render(600)))
+                synth.key_off(note)
+                synth.render(1500)
+        levels[instrument.name] = float(np.mean(heard))
+    assert max(levels.values()) - min(levels.values()) < 4, levels
+
+
+@pytest.mark.parametrize("number", range(len(INSTRUMENTS)))
+def test_key_held_through_an_instrument_change(synth, number):
+    synth.instrument(number)
+    synth.key_on(60, 100)
+    synth.render(300)
+    synth.instrument((number + 1) % len(INSTRUMENTS))
+    assert loudness(synth.render(300)) > 50  # still sounding
+    synth.key_off(60)
+    synth.render(6000)
+    assert synth._synth.get_active_voice_count() == 0
+
+
+def test_instruments_leave_the_chords_and_the_keys_volume_alone(synth):
+    def programs():
+        return [synth._synth.channel_info(c)[1:] for c in (sound.CHORDS, sound.CHORD_PAD)]
+
+    before = programs()
+    synth.level("keys", 0)
+    for number, instrument in enumerate(INSTRUMENTS):
+        synth.instrument(number)
+        assert synth._synth.channel_info(sound.KEYS)[2] == instrument.program
+        assert programs() == before
+        synth.key_on(60, 100)
+        assert loudness(synth.render(300)) < 5
+        synth.key_off(60)

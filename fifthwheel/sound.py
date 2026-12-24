@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 from .beats import BEATS
+from .instruments import INSTRUMENTS
 
 BREW = Path(os.environ.get("HOMEBREW_PREFIX", "/home/linuxbrew/.linuxbrew")) / "opt"
 SOUNDFONT = Path.home() / ".local/share/fifthwheel/soundfonts/GeneralUser-GS.sf2"
@@ -35,7 +36,7 @@ _lib.fluid_synth_set_gen.argtypes = [
 ]  # fmt: skip
 
 KEYS, CHORDS, CHORD_PAD, DRUMS = 0, 1, 2, 9
-PIANO, ELECTRIC_PIANO, WARM_PAD = 0, 4, 89
+ELECTRIC_PIANO, WARM_PAD = 4, 89
 WARMTH = 0.65  # how loud the warm pad is below the electric piano
 FILTER = 8  # SoundFont generator number for the filter cutoff
 TONE_DOWN, TONE_UP = 3000, 2400  # cents at either end of the tone dial
@@ -63,10 +64,11 @@ class Synth:
             self._synth.setting("audio.period-size", 128)
             self._synth.setting("audio.periods", 2)
             self._synth.start(driver=driver)
-        font = self._synth.sfload(str(soundfont))
-        for channel, program in ((KEYS, PIANO), (CHORDS, ELECTRIC_PIANO), (CHORD_PAD, WARM_PAD)):
-            self._synth.program_select(channel, font, 0, program)
-        self._synth.program_select(DRUMS, font, 128, 0)
+        self._font = self._synth.sfload(str(soundfont))
+        for channel, program in ((CHORDS, ELECTRIC_PIANO), (CHORD_PAD, WARM_PAD)):
+            self._synth.program_select(channel, self._font, 0, program)
+        self._synth.program_select(DRUMS, self._font, 128, 0)
+        self.instrument(0)
 
         self._sequencer = fluidsynth.Sequencer(use_system_timer=False)
         self._to_synth = self._sequencer.register_fluidsynth(self._synth)
@@ -82,10 +84,16 @@ class Synth:
     # Keys
 
     def key_on(self, note: int, velocity: int) -> None:
-        self._synth.noteon(KEYS, note, velocity)
+        self._synth.noteon(KEYS, note, max(1, round(velocity * self._balance)))
 
     def key_off(self, note: int) -> None:
         self._synth.noteoff(KEYS, note)
+
+    def instrument(self, number: int) -> None:
+        """Changes the keys' instrument. Keys already held keep the old one until let go."""
+        chosen = INSTRUMENTS[number]
+        self._synth.program_select(KEYS, self._font, 0, chosen.program)
+        self._balance = chosen.balance
 
     # Chords
 
@@ -115,7 +123,7 @@ class Synth:
 
     def level(self, part: str, value: float) -> None:
         if part == "master":
-            self._synth.setting("synth.gain", 0.8 * value * value)
+            self._synth.setting("synth.gain", 0.7 * value * value)
             return
         channels = {"keys": (KEYS,), "chords": (CHORDS, CHORD_PAD), "drums": (DRUMS,)}
         for channel in channels[part]:
