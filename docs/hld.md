@@ -1,8 +1,7 @@
 # Fifthwheel: high-level design
 
 Status: stage 1 (Jam) is built and has been played on the real MiniLab. It still needs
-a real jam. Reviews are in
-section 10.
+a real jam. Reviews are in section 10.
 
 Fifthwheel turns an Arturia MiniLab MkII into a jam instrument for a beginner and a desk
 controller for Claude Code sessions and calls. This version runs on one Linux desktop and
@@ -145,6 +144,7 @@ a set number of minutes before the end.
   start is green, stop is red, tap tempo is blue, pad 16 is off.
 - **Safe notes:** only the home key's major pentatonic sounds, positions `n` to `n+4`.
   In G that is G, A, B, D, E. Every other key is silent.
+- **After a reconnect** every note stops, and a key still held stays silent until pressed again.
 - **The strips do nothing**, because pitch bend could turn a safe note into a wrong one.
 - **Turning the wheel** changes the pads and safe notes at once. Notes already sounding
   finish normally.
@@ -228,8 +228,8 @@ Meet's state counts only during a call the extension controls.
   control and the page says so. When the extension returns, the rule above applies again.
 - **The camera has no fallback.** If the extension is lost while the camera is on or unknown,
   the camera pad blinks white in Call mode, and the page bar and a desktop notification say
-  "Your camera may be on. Check Meet." They stay until the state is known or dismissed in the
-  desktop.
+  "Your camera may be on. Check Meet." They stay until the state is known, or the
+  notification's Dismiss button is pressed.
 - **Push-to-talk** works only while muted, and mutes again on release. It also mutes if the
   MiniLab disconnects or the mode menu opens. Fifthwheel renews the hold several times a
   second; the extension mutes Meet by itself about 1 s after the renewals stop. For the system mic,
@@ -280,7 +280,7 @@ Each stage is usable on its own. The order can change after stage 1.
 
 | Stage | Delivers | Done when |
 |---|---|---|
-| 0. Hardware check | A small test script | The table below is answered on the real device |
+| 0. Hardware check | A small test script | The table below is answered on the real device. Done, except the exact delay: the player judged it instant |
 | 1. Jam | Chords, wheel, safe notes, one beat, display | Used in a real jam; lights match cards |
 | 2. Mixer and system mute | Second dial row, mute, push-to-talk, marks | Pad and PipeWire agree whichever changes first; a crash or mode change during push-to-talk leaves the mic muted |
 | 3. Meet extension | Mute and camera, then hand and leave | Used on real calls for one day before stage 4. Pad and Meet agree on mute and camera whichever is pressed first; stopping the extension, the worker or Fifthwheel during push-to-talk leaves the user muted; stopping the extension with the camera on shows the warning |
@@ -399,3 +399,21 @@ Review of the Jam code and of this document with the README, same day. All three
 | Safe notes are not the pentatonic | Not a defect: the code counts in fifths, so G gives G D A E B |
 | Wrong argument types in two FluidSynth calls | Not a defect: they match the installed headers |
 | Fast chord presses could leave a note ringing | Not reproduced: about 2,550 quick presses all faded to silence |
+
+Second review of the documents, same day. Verdict: **not green**, with one high and six medium
+findings.
+
+| Finding | Outcome |
+|---|---|
+| README does not explain the mode menu | It is not built yet, and the README now says so |
+| Strips, dials and lessons described differently in the two documents | Fixed in the README |
+| Stage 0 not fully answered; camera warning has no way to be dismissed; held key after a reconnect not described | Fixed in 4, 6.2 and 8 |
+
+Second review of the Jam code, same day. Verdict: **green**, with four medium findings.
+
+| Finding | Outcome |
+|---|---|
+| Any message, not only the answer, counts as a sign of life | Intended; the comment in the code now says so |
+| The idle test never reaches the connection check | Not a defect: the test shortens the scan to 0.05 s |
+| A key held while the octave is changed can leave the picture | Not adopted: only the picture is affected, until the key is released |
+| An unexpected error while sending to a page stops the app | Not adopted: an unknown error should be seen, not hidden |
