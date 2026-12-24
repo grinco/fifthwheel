@@ -687,7 +687,8 @@ async def test_a_meet_call_through_the_whole_app(desk):
         await until(lambda: app.link.calls == 1)
         call = (await page.settle())["call"]
         assert (call["in_call"], call["mic"], call["camera"]) == (True, "muted", "on")
-        app.modes.change(app.call)
+        assert app.modes.current is app.call
+        await until(lambda: time.monotonic() >= app.modes.ignore_until)
         fake.pad(2)
         await told({"do": "hold", "phase": "start"})
         await chrome.send_json({"calls": [states | {"mic": "on"}]})
@@ -702,6 +703,44 @@ async def test_a_meet_call_through_the_whole_app(desk):
         await until(lambda: app.link.lost)
         call = (await page.settle())["call"]
         assert (call["mic"], call["camera"], len(call["warnings"])) == ("muted", "unknown", 2)
+
+
+async def test_a_call_opens_call_mode_and_goes_back_after_it(rig, monkeypatch):
+    monkeypatch.setattr("fifthwheel.modes.IGNORE_SECONDS", 60)
+    app, fake = rig
+    url = f"http://127.0.0.1:{app.display.port}/extension"
+    in_call = {"calls": [{"mic": "off", "camera": "off", "hand": "off"}]}
+    async with aiohttp.ClientSession() as session:
+        page = await open_page(session, app.display.port)
+        fake.pad(2)  # a sticky chord of Jam
+        await until(lambda: app.jam.ringing is not None)
+        chrome = await session.ws_connect(url, origin=ORIGIN)
+        await chrome.send_json({"calls": []})  # the lobby
+        await until(lambda: app.link._open)
+        assert app.modes.current is app.jam
+        await chrome.send_json(in_call)
+        await until(lambda: app.modes.current is app.call)
+        assert app.jam.ringing is None
+        state = await page.settle()
+        assert state["mode"] == "Call"
+        await until(lambda: fake.lights == cards(state))
+        fake.pad(6)  # too early for a mark
+        fake.pad(6, down=False)
+        fake.keys.send_message(DIAL_9_DOWN)
+        await until(lambda: app.mixer.held)  # so the pad before it was seen too
+        assert not app.call.marks
+
+        await chrome.close()
+        await until(lambda: app.link.lost)
+        assert (await page.settle())["mode"] == "Call"
+        chrome = await session.ws_connect(url, origin=ORIGIN)
+        await chrome.send_json(in_call)
+        await until(lambda: not app.link.lost)
+        assert (await page.settle())["mode"] == "Call"
+
+        await chrome.send_json({"calls": []})
+        await until(lambda: app.modes.current is app.jam)
+        assert (await page.settle())["mode"] == "Jam"
 
 
 async def test_the_menu_ends_hold_to_talk(desk):

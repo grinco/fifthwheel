@@ -9,7 +9,7 @@ import pytest
 from helpers import FakeSound
 
 from fifthwheel import app as program
-from fifthwheel.apps import APPS, App, config_file, describe, load
+from fifthwheel.apps import APPS, App, auto_call_mode, config_file, describe, load
 from fifthwheel.audio import CHROME, GAMES, MIC, OTHERS, SLACK, SPOTIFY, Audio, dial_for
 from fifthwheel.mixer import Mixer
 
@@ -80,6 +80,62 @@ def test_unreadable_files_do_not_stop_the_app(tmp_path, caplog):
 def test_an_unknown_setting_is_only_a_warning(read, caplog):
     assert read("[dial.11]\n" + FIREFOX)[CHROME].label == "Firefox"
     assert "dial" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("text", "wanted", "errors"),
+    [
+        ("", True, 0),
+        ("auto_call_mode = true", True, 0),
+        ("auto_call_mode = false\n" + FIREFOX, False, 0),
+        ("auto_call_mode = false\ndials = 3", False, 0),
+        ('auto_call_mode = "no"\n' + FIREFOX, True, 1),
+        ("auto_call_mode = no", True, 0),  # load() reports it
+    ],
+)
+def test_auto_call_mode_and_the_dials_do_not_spoil_each_other(
+    read, tmp_path, caplog, text, wanted, errors
+):
+    apps = read(text)
+    assert (apps[CHROME].label == "Firefox") == (FIREFOX in text)
+    caplog.clear()
+    assert auto_call_mode(tmp_path / "config.toml") is wanted
+    assert len(caplog.records) == errors
+
+
+def test_auto_call_mode_is_known_and_on_without_a_file(read, tmp_path, caplog):
+    assert auto_call_mode(tmp_path / "missing.toml") is auto_call_mode(tmp_path) is True
+    read("auto_call_mode = false")
+    assert not caplog.records
+
+
+@pytest.mark.parametrize("wanted", [True, False])
+async def test_auto_call_mode_reaches_the_running_app(monkeypatch, wanted, tmp_path):
+    monkeypatch.setattr(program, "MiniLab", Mock())  # opens no MIDI port
+    app = program.Fifthwheel(FakeSound(), port=0, data=tmp_path, auto_call=wanted)
+    app.link.calls = 1
+    app._follow_call()
+    assert (app.modes.current is app.call) == wanted
+
+
+@pytest.mark.parametrize("before", ["Jam", "Call"])
+async def test_a_call_that_ends_while_talking_ends_muted(monkeypatch, before, tmp_path):
+    """Also when the end changes the mode, and pad 2 is let go after that."""
+    monkeypatch.setattr(program, "MiniLab", Mock())
+    app = program.Fifthwheel(FakeSound(), port=0, data=tmp_path)
+    if before == "Call":
+        app.modes.change(app.call)
+    app.link.calls, app.link.mic = 1, "muted"
+    app._follow_call()
+    app.modes.ignore_until = 0
+    app.on_message([0x99, 37, 16])  # hold to talk
+    assert app.call.talking
+    app.link.calls = 0
+    app._follow_call()
+    assert (app.modes.current.name, app.call.talking) == (before, False)
+    assert app.mixer.pending[MIC, "mute"] is True
+    app.on_message([0x89, 37, 0])
+    assert app.jam.ringing is None
 
 
 def test_label_shows_on_the_page_and_the_pads(read):

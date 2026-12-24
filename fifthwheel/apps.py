@@ -1,4 +1,4 @@
-"""Which apps dials 11-14 control: these defaults, or the player's own file."""
+"""The player's own file: which apps dials 11-14 control, and whether a call opens Call mode."""
 
 import logging
 import os
@@ -52,9 +52,22 @@ def load(path: Path) -> Apps:
         return APPS
 
 
+def auto_call_mode(path: Path) -> bool:
+    """Whether a Meet call opens Call mode. A mistake elsewhere in the file does not change it."""
+    try:
+        with path.open("rb") as file:
+            wanted = tomllib.load(file).get("auto_call_mode", True)
+    except (OSError, ValueError):
+        return True  # load() says what is wrong with the file
+    if not isinstance(wanted, bool):
+        log.error("A call opens Call mode: auto_call_mode in %s can only be true or false", path)
+        return True
+    return wanted
+
+
 def choose(config: dict[str, Any]) -> Apps:
     """Raises Mistake, in words for the player, when something is wrong."""
-    if unknown := set(config) - {"dials"}:
+    if unknown := set(config) - {"dials", "auto_call_mode"}:
         log.warning("Settings that Fifthwheel does not know: %s", ", ".join(sorted(unknown)))
     dials = config.get("dials", {})
     if not isinstance(dials, dict):

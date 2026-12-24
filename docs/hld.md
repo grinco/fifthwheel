@@ -108,9 +108,16 @@ Jam, Lessons and Call are in the menu. It has been tested with a fake MiniLab, n
 
 **Joining a Meet call opens Call mode**, and leaving it returns to the mode before. Pads
 ignore presses for half a second after an automatic change, so a press meant for the old mode
-does nothing. The user can switch away during a call. The config
-setting `auto_call_mode`, on by default, controls this.
-Not built yet ([#27](https://github.com/grinco/fifthwheel/issues/27)): choose Call mode from the menu.
+does nothing, not even in a menu that was open. The mixer's pads go on, because they mean the
+same in every mode. It has been tested with a made-up extension, not yet on a real call.
+
+- **Once the user has switched modes during a call**, its end changes nothing.
+- **Losing the extension is not the end of the call.** Call mode stays, because the warnings are
+  there. When the extension returns and reports no call, the mode before comes back.
+- A second call changes nothing. The call ends when none is open.
+- **To switch this off**, write `auto_call_mode = false` in `~/.config/fifthwheel/config.toml`, above
+  the first `[dials.N]` section. It is on by default, and also after a mistake in its value or in
+  the file's syntax.
 
 **During a call, every mode's page keeps a bar at the top with mute and camera state.** Pads
 keep the lights of the mode they are in, so outside Call mode the bar is the place to look.
@@ -155,7 +162,7 @@ keep the lights of the mode they are in, so outside Call mode the bar is the pla
   the start. Each `[dials.N]` section has a label and either a list of app names or
   `steam_games = true`. The label shows on the page and the pads. A dial left out keeps its default,
   but the player's choices come first: a default whose app moved to another dial becomes "Not
-  used". Any mistake in the file is logged and all four defaults are used. `fifthwheel --apps`
+  used". Any mistake in these sections or the file's syntax is logged and all four defaults are used. `fifthwheel --apps`
   lists what plays now, its dial and its names, and changes nothing.
 - Dial 11 moves every Chrome tab together.
 - Games are programs started below Steam's launcher, which Fifthwheel finds from the process

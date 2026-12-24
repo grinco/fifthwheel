@@ -112,3 +112,55 @@ def test_dial_moved_in_another_mode_does_not_jump_in_jam():
     modes.change(jam)
     modes.handle(DialAt(2, 121), 2)
     assert jam.bpm == before
+
+
+def test_a_call_opens_its_mode_and_goes_back_after_it(modes):
+    one, two, _ = modes.modes
+    assert not modes.follow_call(False, two, 0)
+    assert modes.follow_call(True, two, 1)
+    assert (modes.current, one.stops) == (two, 1)
+    assert not modes.follow_call(True, two, 2)
+    modes.stop()  # the MiniLab was unplugged
+    assert modes.follow_call(False, two, 3)
+    assert (modes.current, two.stops) == (one, 2)
+    assert not modes.follow_call(False, two, 4)
+
+
+def test_after_a_call_the_mode_the_player_chose_stays(modes):
+    one, two, three = modes.modes
+    for chosen in ([three], [one], [three, two]):
+        modes.change(one)
+        modes.follow_call(True, two, 0)
+        for mode in chosen:
+            modes.change(mode)
+        assert not modes.follow_call(True, two, 1)
+        assert not modes.follow_call(False, two, 2)
+        assert modes.current is chosen[-1]
+
+
+def test_a_call_that_starts_in_its_own_mode_changes_nothing(modes):
+    one = modes.current
+    open_menu(modes)
+    assert not modes.follow_call(True, one, 1)
+    assert modes.open
+    assert not modes.follow_call(False, one, 1.1)
+    modes.handle(Pad(2, True), 1.2)  # not ignored
+    assert modes.current.name == "Two"
+
+
+@pytest.mark.parametrize("ends", [False, True])
+def test_pads_ignore_presses_just_after_a_call_changed_the_mode(modes, ends):
+    _, two, _ = modes.modes
+    if ends:
+        modes.follow_call(True, two, 0)
+    modes.handle(Pad(1, True), 9)
+    open_menu(modes, 9.1)
+    modes.follow_call(not ends, two, 10)
+    assert not modes.open
+    seen = list(modes.current.events)
+    modes.handle(Pad(1, False), 10.1)  # held since before the change
+    modes.handle(Pad(3, True), 10.49)  # meant for the menu
+    modes.handle(Pad(3, False), 10.6)
+    assert modes.current.events == seen
+    modes.handle(Pad(3, True), 10.61)
+    assert modes.current.events == [*seen, Pad(3, True)]

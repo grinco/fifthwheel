@@ -105,6 +105,15 @@ In Lessons these controls differ:
 | Keys | In the last two steps, only the notes to press now make a sound |
 | Dials 2-5 | Tempo, and the volume of drums, chords and keys |
 
+Joining a Google Meet call opens Call mode by itself, if you have the Chrome extension. Leaving the
+call brings back the mode before, unless you switched modes meanwhile. For half a second after such
+a change the pads ignore presses. To choose modes only by hand, put this line at the top of
+`~/.config/fifthwheel/config.toml`, above any `[dials...]` section, and start Fifthwheel again:
+
+```toml
+auto_call_mode = false
+```
+
 In Call mode the pads do this instead. Camera, hand and leave need the Chrome extension:
 
 | Control | Does |
