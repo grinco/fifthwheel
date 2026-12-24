@@ -477,4 +477,5 @@ findings.
 
 Checking these turned up one more: while a mixer dial kept turning, changes made elsewhere were
 not read, so the page could still say muted after another program had unmuted the mic. Fixed, with
-a test in the running app.
+a test in the running app. A stress run then showed that one failed read was never
+tried again, which left the mic shown as unknown. Also fixed, with a test.

@@ -154,7 +154,10 @@ class Fifthwheel:
                         await audio.set_muted(target, bool(value))
                     else:
                         await audio.set_level(target, value)
-            mixer.update(await audio.read())
+            snapshot = await audio.read()
+            mixer.update(snapshot)
+            if snapshot is None:  # maybe only this once, and nothing else would ask again
+                self._loop.call_later(RETRY_SECONDS, self._audio_changed.set)
             self._light_changed.set()
             self._changed.set()
             if mixer.pending:
