@@ -92,3 +92,8 @@ are skipped, but not in CI.
 
 Changes go through pull requests. The [engineering tenets](docs/ENGINEERING-TENETS.md) say how
 we work.
+
+## Licence
+
+[MIT](LICENSE). The sounds are a separate download with
+[their own licence](https://github.com/mrbumpy409/GeneralUser-GS).
