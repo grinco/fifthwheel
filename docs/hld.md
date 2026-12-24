@@ -54,9 +54,13 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   demos; the real page has no buttons.
 - **One state object** per pad holds colour, on or off, blinking and label. Both the light
   and the card are drawn from it, so they cannot disagree by design.
-- **It will run as a systemd user service** in the desktop session. That starts with stage 2,
-  whose mute safety needs it. Until then it is started in a terminal. Python packages come from
-  uv, FluidSynth from Homebrew. The sounds are GeneralUser GS, downloaded at setup.
+- **It can run as a systemd user service** in the desktop session. `fifthwheel --install-service`
+  writes and enables it, only when the player asks, and `--remove-service` undoes that. It starts
+  after PipeWire and ends with the session. After a crash it starts again 3 s later, and gives up
+  after 5 starts in a minute. The mute safety of push-to-talk (section 6.2) will add its stop step
+  to it. Without the service, Fifthwheel is started in a terminal.
+- Python packages come from uv, FluidSynth from Homebrew. The sounds are GeneralUser GS,
+  downloaded at setup.
 
 ### Why Python
 
@@ -131,10 +135,10 @@ keep the lights of the mode they are in, so outside Call mode the bar is the pla
 |---|---|
 | 9 | Microphone level. A tap mutes or unmutes, from any mode |
 | 10 | Speaker volume |
-| 11 | Chrome, including Meet |
-| 12 | Spotify |
-| 13 | Games |
-| 14 | Slack |
+| 11 | Chrome, including Meet, unless the player chose another app |
+| 12 | Spotify, the same |
+| 13 | Games, the same |
+| 14 | Slack, the same |
 | 15 | Every other app |
 | 16 | Fifthwheel's own sound (built in stage 1) |
 
@@ -146,7 +150,13 @@ keep the lights of the mode they are in, so outside Call mode the bar is the pla
   every microphone in use is, as reported by PipeWire. A tap on a muted mic makes it live. A tap
   on a live or unknown one mutes it.
 - App dials act on that app's PipeWire streams. When none of an app's streams is running, its
-  dial is dim and does nothing. Which app each of 11-14 controls is fixed for now.
+  dial is dim and does nothing.
+- **The player can choose the apps of dials 11-14** in `~/.config/fifthwheel/config.toml`, read at
+  the start. Each `[dials.N]` section has a label and either a list of app names or
+  `steam_games = true`. The label shows on the page and the pads. A dial left out keeps its default,
+  but the player's choices come first: a default whose app moved to another dial becomes "Not
+  used". Any mistake in the file is logged and all four defaults are used. `fifthwheel --apps`
+  lists what plays now, its dial and its names, and changes nothing.
 - Dial 11 moves every Chrome tab together.
 - Games are programs started below Steam's launcher, which Fifthwheel finds from the process
   tree. This was tested with a made-up game, not a real one. A game it misses falls under dial 15.

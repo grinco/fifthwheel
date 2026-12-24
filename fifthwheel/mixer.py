@@ -3,12 +3,12 @@
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from .audio import MIC, OTHERS, Snapshot, Target
+from .apps import APPS, Apps
+from .audio import MIC, OTHERS, SPEAKERS, Snapshot, Target
 from .device import Click, DialAt, DialTurn, Event, Pad
 from .dial import Dial, Press
 from .pads import PadState
 
-LABELS = ("Mic", "Speakers", "Chrome", "Spotify", "Games", "Slack", "Others")
 OWN = 16  # Fifthwheel's own sound, which Jam looks after
 MIC_FLOOR = 0.05  # so that a live light never hides a silent microphone
 TICK = 0.02  # of the microphone's range, for one tick of dial 9
@@ -30,11 +30,11 @@ class Channel:
 
 
 class Mixer:
-    def __init__(self, own: Own) -> None:
+    def __init__(self, own: Own, apps: Apps = APPS) -> None:
         self.own = own
-        self.channels = {
-            number: Channel(Dial(label, 0)) for number, label in enumerate(LABELS, start=MIC)
-        }
+        labels = {MIC: "Mic", SPEAKERS: "Speakers", OTHERS: "Others"}
+        labels |= {number: app.label for number, app in apps.items()}
+        self.channels = {n: Channel(Dial(label, 0)) for n, label in sorted(labels.items())}
         # Changes to make, newest only: (dial, "level" or "mute") to the value.
         self.pending: dict[tuple[int, str], float | bool] = {}
         self.show_until = 0.0

@@ -4,20 +4,17 @@ import asyncio
 import json
 import logging
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .apps import APPS, Apps
+
 log = logging.getLogger(__name__)
 
 MIC, SPEAKERS, CHROME, SPOTIFY, GAMES, SLACK, OTHERS = range(9, 16)
-# How each app names itself: its Flatpak id, its program or its own name, in lower case.
-APPS = {
-    CHROME: {"com.google.chrome", "chrome", "google-chrome", "google chrome"},
-    SPOTIFY: {"com.spotify.client", "spotify"},
-    SLACK: {"com.slack.slack", "slack"},
-}
+FLATPAK = "pipewire.access.portal.app_id"
 ANSWER_SECONDS = 2.0
 FULL = 65536  # what PulseAudio calls 100%
 WATCHED = (b"sink", b"source", b"sink-input", b"source-output", b"server")
@@ -37,7 +34,8 @@ Snapshot = dict[int, list[Target]]  # by dial
 
 
 class Audio:
-    def __init__(self, server: str | None = None) -> None:
+    def __init__(self, server: str | None = None, apps: Apps = APPS) -> None:
+        self.apps = apps
         self._env = {**os.environ, "LC_ALL": "C.UTF-8"}
         if server:
             self._env["PULSE_SERVER"] = server
@@ -50,9 +48,23 @@ class Audio:
         if info is None or everything is None:
             return None
         try:
-            return sort(json.loads(info), json.loads(everything))
+            return sort(json.loads(info), json.loads(everything), self.apps)
         except (ValueError, KeyError) as error:
             log.warning("Could not read the volumes: %r", error)
+            return None
+
+    async def playing(self) -> list[tuple[int, list[str]]] | None:
+        """The dial and the names of every app that plays, or None as in read()."""
+        everything = await self._pactl("-f", "json", "list")
+        if everything is None:
+            return None
+        try:
+            return [
+                (dial_for(properties, self.apps), names_of(properties))
+                for _, properties in streams(json.loads(everything))
+                if not is_fifthwheel(properties.get("application.process.id", ""))
+            ]
+        except (ValueError, KeyError):
             return None
 
     async def set_level(self, target: Target, level: float) -> None:
@@ -103,7 +115,7 @@ class Audio:
         return output.decode(errors="replace")
 
 
-def sort(info: dict[str, Any], everything: dict[str, Any]) -> Snapshot:
+def sort(info: dict[str, Any], everything: dict[str, Any], apps: Apps = APPS) -> Snapshot:
     """Gives every stream and device to one dial."""
     found: Snapshot = {number: [] for number in range(MIC, OTHERS + 1)}
     # Every microphone in use counts, so "muted" is never shown while another one is live.
@@ -115,13 +127,18 @@ def sort(info: dict[str, Any], everything: dict[str, Any]) -> Snapshot:
     for sink in everything["sinks"]:
         if sink["name"] == info["default_sink_name"]:
             found[SPEAKERS].append(_target("sink", sink["name"], sink))
-    clients = {str(client["index"]): client["properties"] for client in everything["clients"]}
-    for stream in everything["sink_inputs"]:
-        properties = {**clients.get(str(stream["client"]), {}), **stream["properties"]}
+    for stream, properties in streams(everything):
         if properties.get("application.process.id") != str(os.getpid()):
             target = _target("sink-input", str(stream["index"]), stream)
-            found[_dial_for(properties)].append(target)
+            found[dial_for(properties, apps)].append(target)
     return found
+
+
+def streams(everything: dict[str, Any]) -> Iterator[tuple[dict[str, Any], dict[str, str]]]:
+    """Every sound that plays, with all that is known about its app."""
+    clients = {str(client["index"]): client["properties"] for client in everything["clients"]}
+    for stream in everything["sink_inputs"]:
+        yield stream, {**clients.get(str(stream["client"]), {}), **stream["properties"]}
 
 
 def _target(kind: str, id: str, item: dict[str, Any]) -> Target:
@@ -129,20 +146,32 @@ def _target(kind: str, id: str, item: dict[str, Any]) -> Target:
     return Target(kind, id, level, item["mute"])
 
 
-def _dial_for(properties: dict[str, str]) -> int:
-    flatpak = properties.get("pipewire.access.portal.app_id", "")
-    names = {
-        flatpak.lower(),
-        properties.get("application.process.binary", "").lower(),
-        properties.get("application.name", "").lower(),
-    }
-    for number, known in APPS.items():
-        if names & known:
+def names_of(properties: dict[str, str]) -> list[str]:
+    """How an app names itself: its Flatpak id, its program and its own name, in lower case."""
+    keys = (FLATPAK, "application.process.binary", "application.name")
+    return list(dict.fromkeys(properties[k].lower() for k in keys if properties.get(k)))
+
+
+def dial_for(properties: dict[str, str], apps: Apps) -> int:
+    names = names_of(properties)
+    for number, app in apps.items():
+        if not app.names.isdisjoint(names):
             return number
     # A Flatpak's process number only means something inside its sandbox.
-    if not flatpak and started_by_steam(properties.get("application.process.id", "")):
-        return GAMES
+    process = "" if properties.get(FLATPAK) else properties.get("application.process.id", "")
+    for number, app in apps.items():
+        if app.steam_games and started_by_steam(process):
+            return number
     return OTHERS
+
+
+def is_fifthwheel(process: str) -> bool:
+    """Whether this is the running app, seen from another process."""
+    try:
+        words = Path(f"/proc/{int(process)}/cmdline").read_bytes().split(b"\0")
+    except (OSError, ValueError):
+        return False
+    return any(word.rpartition(b"/")[2] == b"fifthwheel" for word in words[:2])
 
 
 def started_by_steam(process: str) -> bool:
