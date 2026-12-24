@@ -1,4 +1,4 @@
-"""Google Meet calls, through the Chrome extension in extension/."""
+"""Google Meet calls, through the Chrome extension in the extension folder."""
 
 import asyncio
 import json

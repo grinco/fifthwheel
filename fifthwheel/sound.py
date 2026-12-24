@@ -7,9 +7,9 @@ from pathlib import Path
 
 from .beats import BEATS
 from .instruments import INSTRUMENTS
+from .setup import SOUNDFONT
 
 BREW = Path(os.environ.get("HOMEBREW_PREFIX", "/home/linuxbrew/.linuxbrew")) / "opt"
-SOUNDFONT = Path.home() / ".local/share/fifthwheel/soundfonts/GeneralUser-GS.sf2"
 
 # pyfluidsynth looks for the library once, on import, and does not know about Homebrew.
 _find_library = ctypes.util.find_library
@@ -55,11 +55,12 @@ ANY = -1
 class Synth:
     def __init__(self, soundfont: Path = SOUNDFONT, driver: str | None = "pipewire") -> None:
         if not soundfont.exists():
-            raise FileNotFoundError(f"No sounds at {soundfont}. See the README to download them.")
+            raise FileNotFoundError(f"No sounds at {soundfont}. Run `fifthwheel --setup`.")
         self._synth = fluidsynth.Synth(gain=0.4, samplerate=48000.0)
         if driver == "pipewire":
-            # FluidSynth expects its caller to have started the PipeWire library.
-            ctypes.CDLL(str(BREW / "pipewire/lib/libpipewire-0.3.so")).pw_init(None, None)
+            # FluidSynth expects its caller to have started the PipeWire library. By this name,
+            # it is the copy that came with FluidSynth, from Homebrew or from the system.
+            ctypes.CDLL("libpipewire-0.3.so.0").pw_init(None, None)
         if driver:
             self._synth.setting("audio.period-size", 128)
             self._synth.setting("audio.periods", 2)

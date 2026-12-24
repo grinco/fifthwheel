@@ -39,9 +39,6 @@ jobs:
         files:
           - tests/test_app.py
           - tests --ignore=tests/test_app.py --ignore=tests/test_extension.py
-    env:
-      SOUNDS_COMMIT: 684543d5e5efaef08d02be50dcda8d552478fa60
-      SOUNDS_SHA256: 9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,14 +59,9 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.local/share/fifthwheel/soundfonts
-          key: sounds-${{ env.SOUNDS_SHA256 }}
-      - name: Download the sounds
-        run: |
-          file=~/.local/share/fifthwheel/soundfonts/GeneralUser-GS.sf2
-          mkdir -p "$(dirname "$file")"
-          test -f "$file" || curl -fsSL --retry 3 -o "$file" \
-            "https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/$SOUNDS_COMMIT/GeneralUser-GS.sf2"
-          echo "$SOUNDS_SHA256  $file" | sha256sum --check
+          key: sounds-${{ hashFiles('fifthwheel/setup.py') }}
+      - name: Download the sounds, unless the right ones are there
+        run: uv run fifthwheel --setup
       - name: Test
         env:
           TEST_MIDI: jack

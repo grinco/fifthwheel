@@ -48,7 +48,9 @@ def install() -> str:
     """Returns what to tell the player. It does not start the service: one may be running."""
     program = Path(sys.executable).with_name("fifthwheel")
     if not program.exists():
-        sys.exit(f"There is no {program} to start. Run this with `uv run fifthwheel`.")
+        sys.exit(
+            f"There is no {program} to start. Run this with the installed `fifthwheel`, or `uv run fifthwheel`."
+        )
     path = unit_file()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(unit(program, Path(sys.executable)))

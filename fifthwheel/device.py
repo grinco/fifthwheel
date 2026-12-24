@@ -7,7 +7,10 @@ import logging
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
-import rtmidi
+try:
+    import rtmidi
+except ImportError:  # its system library is missing: setup.py explains that before a start
+    rtmidi = None
 
 log = logging.getLogger(__name__)
 
@@ -163,7 +166,7 @@ class MiniLab:
             self._waiting = False
             yield event[0]
 
-    def _find(self, port: rtmidi.MidiIn | rtmidi.MidiOut) -> int:
+    def _find(self, port: "rtmidi.MidiIn | rtmidi.MidiOut") -> int:
         return next(i for i, p in enumerate(port.get_ports()) if self._port_name in p)
 
     def light(self, pad: int, colour: str) -> None:
