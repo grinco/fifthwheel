@@ -205,7 +205,7 @@ class Jam:
     def _apply(self, number: int) -> None:
         dial = self.dials[number]
         if number == 2:
-            self.sound.beat_change(self.beat, self.bpm)
+            self.sound.beat_change(self.style.pattern(self.beat), self.bpm)
         elif number == 6:
             self.sound.tone(dial.value)
         elif number in (3, 4, 5):

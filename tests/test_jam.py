@@ -109,6 +109,17 @@ def test_tap_tempo(jam):
     assert jam.bpm == 80
 
 
+def test_changing_the_tempo_keeps_the_beat(jam):
+    press(jam, 8)
+    assert jam.style.name == "Rock"
+    jam.sound.take()
+    press(jam, 9)
+    jam.handle(DialAt(2, 60), 0)
+    jam.handle(DialAt(2, 70), 0)
+    beats = [c[1] for c in jam.sound.take() if c[0] == "beat_change"]
+    assert len(beats) >= 2 and set(beats) == {jam.style.pattern(0)}
+
+
 def test_wheel_dial_needs_several_ticks(jam):
     for _ in range(3):
         jam.handle(DialTurn(1, 1), 0)
