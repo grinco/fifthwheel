@@ -91,6 +91,7 @@ class Modes:
         self.current.handle(event, now)
 
     def close_menu(self) -> None:
+        """Also forgets a press of dial 1 that was about to open it."""
         self._pressed = self._closes = None
 
     def change(self, mode: Mode) -> None:
