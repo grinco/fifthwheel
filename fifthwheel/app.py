@@ -123,11 +123,15 @@ class Fifthwheel:
                 await asyncio.sleep(LIGHT_SECONDS)
 
     async def _listen(self, audio: Audio) -> None:
+        warned = False
         while True:
             self._loop.call_later(RETRY_SECONDS / 4, self._audio_changed.set)
             async for _ in audio.changes():
+                warned = False
                 self._audio_changed.set()
-            log.warning("No answer from the audio system; trying again")
+            if not warned:
+                log.warning("No answer from the audio system; trying again until it does")
+                warned = True
             self._audio_changed.set()
             await asyncio.sleep(RETRY_SECONDS)
 
@@ -138,8 +142,10 @@ class Fifthwheel:
         while True:
             await self._audio_changed.wait()
             self._audio_changed.clear()
-            while mixer.pending:
-                (number, what), value = mixer.pending.popitem()
+            # Only what is waiting now, or a dial that keeps turning would hold up the reading.
+            writes = dict(mixer.pending)
+            mixer.pending.clear()
+            for (number, what), value in writes.items():
                 targets = mixer.channels[number].targets
                 if not targets and number == MIC:
                     targets = [Target("source", "@DEFAULT_SOURCE@", 0, False)]
@@ -148,11 +154,9 @@ class Fifthwheel:
                         await audio.set_muted(target, bool(value))
                     else:
                         await audio.set_level(target, value)
-            snapshot = await audio.read()
-            if not mixer.pending:
-                mixer.update(snapshot)
-                self._light_changed.set()
-                self._changed.set()
+            mixer.update(await audio.read())
+            self._light_changed.set()
+            self._changed.set()
             if mixer.pending:
                 self._audio_changed.set()
             await asyncio.sleep(AUDIO_SECONDS)

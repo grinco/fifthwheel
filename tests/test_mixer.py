@@ -70,6 +70,33 @@ def test_unknown_mic_can_only_be_muted(mixer):
     assert take(mixer) == {(MIC, "mute"): True}
 
 
+def test_muting_an_unknown_mic_mutes_every_mic_in_use(mixer):
+    mixer.update(None)
+    tap(mixer)
+    take(mixer)  # this can only reach the default microphone
+    default, call = Target("source", "mic", 0.8, True), Target("source", "headset", 0.8, False)
+    mixer.update(snapshot(MIC=[default, call]))
+    assert mixer.mic == "live"
+    assert take(mixer) == {(MIC, "mute"): True}
+
+
+def test_news_is_taken_in_while_a_dial_turns(mixer):
+    mixer.update(snapshot(MIC=[Target("source", "mic", 0.8, True)]))
+    mixer.handle(DialAt(10, 60), 0)
+    mixer.handle(DialAt(10, 50), 0)
+    turned = mixer.channels[SPEAKERS].dial.value
+    mixer.update(snapshot())  # unmuted elsewhere, and still with the old speaker level
+    assert mixer.mic == "live"
+    assert mixer.channels[SPEAKERS].dial.value == turned != 0.5
+
+
+def test_newer_press_wins_over_news(mixer):
+    tap(mixer)
+    mixer.update(snapshot())
+    tap(mixer, 0.2)
+    assert take(mixer) == {(MIC, "mute"): False}
+
+
 def test_state_is_shown_only_once_confirmed(mixer):
     tap(mixer)
     assert mixer.mic == "live"
