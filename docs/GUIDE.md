@@ -1,0 +1,176 @@
+# How to use Fifthwheel
+
+You play and control everything on the MiniLab. The page at <http://127.0.0.1:8765> only shows
+what is happening: clicking on it does nothing. To start Fifthwheel, see the
+[README](../README.md#play).
+
+## The four things that are hard to guess
+
+| To | Do this |
+|---|---|
+| **Switch modes** | Hold dial 1 down for half a second, without turning it. When the menu shows on the page, press a pad within 2 seconds |
+| **Switch chords between sticky and hold** | In Jam, tap dial 1: press it down and let go at once |
+| **Mute the microphone** | Tap dial 9, in any mode |
+| **Mute anything else** | Hold dial 9 down and press a pad |
+
+Only dials 1 and 9 can be pressed. They are the first dials of the two rows.
+
+**Lights and cards match.** The 16 cards at the bottom of the page are the 16 pads. The MiniLab
+has only 8 real pads. **For pads 9-16, press the bank button first**, labelled "Pad 1-8 / 9-16". Then
+the first pad is 9 and the last is 16. Press it again to go back to 1-8.
+
+## Switch modes
+
+![The mode menu: Jam on pad 1, Lessons on pad 2, Call on pad 3 and Code on pad 4](images/menu.png)
+
+1. Hold dial 1 down until the page shows the menu. You can let go then.
+2. Press pad 1 for Jam, 2 for Lessons, 3 for Call or 4 for Code. In the other bank, use pads 9-12.
+
+The menu closes by itself after 2 seconds, and you stay in the mode you were in. The name of the mode is at the top
+left of the page.
+
+## Jam
+
+![Jam, playing blues in G: the wheel of fifths, the chord now playing, guitar and bass shapes, and the safe keys](images/jam.png)
+
+**Your first jam:**
+
+1. Press the bank button, then the sixth pad, which is now pad 14. The drums start.
+2. Press the bank button again. Pads 1 to 6 each play a chord, and they all fit together.
+3. Play any keys with the other hand. Wrong notes make no sound.
+4. Turn dial 1 for another key, or press pad 8 for another style.
+
+### Sticky or hold
+
+A tap on dial 1 switches between them. The line above the dials on the page says which is on.
+
+| | Press a chord pad | Let go | Press the same pad again |
+|---|---|---|---|
+| **Sticky chords**, at the start | It plays | It keeps playing | It stops |
+| **Held chords** | It plays | It stops | It plays again |
+
+In both, a harder hit is louder, and another chord pad replaces the chord.
+
+### All controls in Jam
+
+| Control | Does |
+|---|---|
+| Pads 1-6 | The chords of the key and style. The pad of the home chord says "Home" |
+| Pads 7 and 8 | Previous or next style: folk, rock, blues, country, funk, jazz |
+| Pads 9-12 | Choose a beat |
+| Pad 13 | Drum fill, while the beat plays |
+| Pad 14 | Start or stop the beat |
+| Pad 15 | Tap two or more times to set the tempo |
+| Pad 16 | Next instrument for the keys |
+| Dial 1 | Turn: another key. Tap: sticky or held chords. Hold: the mode menu |
+| Dial 2 | Tempo |
+| Dials 3, 4 and 5 | Volume of the drums, chords and keys |
+| Dial 6 | Tone: warm, clear or bright |
+| Dial 7 | Strum: how fast the notes of a chord follow each other |
+| Dial 8 | Colour: bare, full or seventh chords |
+
+The touch strips never do anything, because bending could turn a safe note into a wrong one.
+
+### With a guitarist or bass player
+
+Open <http://127.0.0.1:8765/guitar> on a second monitor or in a second window of the same computer.
+It shows the chord, its shape and the capo, large enough to read from a distance.
+
+## Lessons
+
+![Lessons: the song Riptide, its four steps, the chords in a row and the one to play now](images/lessons.png)
+
+Eight popular songs, as simplified chords. The song waits for you, so take your time.
+
+1. Choose a song with pads 7 and 8. The easiest come first.
+2. Press the pad that blinks. The page also says which chord comes next.
+3. Play a round with every chord right, and the next step begins. After a mistake the song goes on, and
+   at the end you play the round once more.
+
+| Step | You play |
+|---|---|
+| Pads, pad 9 | The chords, one pad each, at your own speed |
+| Beat, pad 10 | The same, in time with the drums |
+| Root, pad 11 | The lowest note of each chord, on the keys |
+| Chords, pad 12 | All three notes of each chord, on the keys |
+
+You can go to any step with its pad. Pad 14 stops the sound and starts the round again. Dial 2
+is the tempo, and dials 3, 4 and 5 are the volumes, as in Jam.
+
+## Volumes and mute, in any mode
+
+![The mixer while dial 9 is held: each pad is a channel, and the microphone is muted](images/mixer.png)
+
+The second row of dials controls your computer's sound, whatever the mode:
+
+| Dial | Volume of | To mute it, hold dial 9 and press |
+|---|---|---|
+| 9 | Microphone | Pad 1, or just tap dial 9 |
+| 10 | Speakers | Pad 2 |
+| 11 | Chrome | Pad 3 |
+| 12 | Spotify | Pad 4 |
+| 13 | Games | Pad 5 |
+| 14 | Slack | Pad 6 |
+| 15 | Every other app | Pad 7 |
+| 16 | Fifthwheel: chords, keys and drums together | Pad 8 |
+
+While you hold dial 9, a card says "On", "Muted" or "Idle". Idle means the app plays nothing now,
+so there is no volume to change. You can [choose other apps for dials 11-14](../README.md#choose-the-apps-for-dials-11-14).
+
+The top right of the page always says whether the microphone is live, muted or unknown.
+
+## Call
+
+![Call mode with the microphone muted: a large Muted sign and two marks](images/call.png)
+
+This changes your real microphone. Mute and hold to talk work in any call on this computer.
+
+| Control | Does |
+|---|---|
+| Pad 1 | Mute or unmute |
+| Pad 2 | Hold to talk, while you are muted. Let go, and you are muted again |
+| Pad 3, Meet only | Camera: hold for half a second to turn it on, press once to turn it off |
+| Pad 4, Meet only | Raise or lower your hand |
+| Pad 5, Meet only | Leave the call: press twice within 3 seconds |
+| Pads 6, 7 and 8 | Write down the time of an action item, a decision or a question |
+
+- **Pads 3, 4 and 5 work only in Google Meet**, and need the
+  [Chrome extension](../fifthwheel/extension/README.md). With it, pads 1 and 2 also press the mute
+  button in Meet, so you see in the call that you are muted. It has not been tried in a real call yet.
+- **With the extension, a Meet call opens Call mode by itself.** The mode before comes back after the
+  call. To choose modes only by hand, put this at the top of `~/.config/fifthwheel/config.toml`, above
+  any `[dials...]` section, and start Fifthwheel again:
+
+  ```toml
+  auto_call_mode = false
+  ```
+
+- **Your marks** are in `~/.local/share/fifthwheel/marks/`. They hold the time and the type, nothing
+  that was said.
+
+## Code
+
+![Code mode: one session is done, one is working and one needs you. The action Run tests waits for a second press](images/code.png)
+
+Shows your Claude Code sessions, once you have [set it up](../README.md#claude-code-sessions).
+
+| Control | Does |
+|---|---|
+| Pads 1-8 | One session each: working, needs you, done or error. Press to select it and show its window |
+| Pads 9-16 | Send a ready-made prompt to the selected session: press once to check, again within 3 seconds to send |
+| Dial 1 | Select a session |
+| Dial 5 | Choose the set of prompts |
+
+A prompt is sent only when the session is done and nothing is typed there. If not, the page says why.
+
+## When something is not right
+
+| What you see | What to do |
+|---|---|
+| The page shows only Jam | Hold dial 1 to [switch modes](#switch-modes). After an update, reload the page too |
+| "MiniLab not found" | Plug it in. Fifthwheel finds it within a few seconds |
+| "Fifthwheel is not running" | [Start it](../README.md#play). The page connects again by itself |
+| A key makes no sound | It is not a safe note, or in Lessons not the note to play. The page shows which keys are |
+| A chord does not stop | Press its pad again. To have chords stop when you let go, tap dial 1 |
+| No sound at all | Turn up dials 16 and 10, and check that neither is muted |
+| A dial and its value differ | That is normal after a start or a mode change. They meet again at either end of the dial |

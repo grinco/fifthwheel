@@ -713,7 +713,7 @@ where it is code.
 | Code: when Claude's window is not found, it can get another window's title | Accepted: only its title is wrong, and nothing is typed |
 | Call: an old reading could show "Muted" while the microphone opens | Not a defect: one loop writes first and reads after, never at the same time |
 | Call: unmuting with pad 1 removes the crash marker | Kept: the player asked for an open microphone. The marker is only for push-to-talk |
-| Meet: when Meet answers a press after more than 3 s, push-to-talk ends live | Fixed: the extension watches such a press for 30 s and mutes again |
+| Meet: when Meet answers a press after more than 3 s, push-to-talk ends live | Fixed: the extension watches such a press for 30 s, mutes again if it still comes, and then gives up |
 | Meet: slow timers in a long-hidden tab delay the end of push-to-talk by a minute | Not a defect: Chrome [exempts pages in a WebRTC call](https://developer.chrome.com/blog/timer-throttling-in-chrome-88). A real call will test it |
 | Meet: letting go could undo an unmute made while holding | Cannot happen: while pad 2 is held, pad 1 and dial 9 only mute |
 | Meet: a second Chrome profile can clear the warning about a lost one | Accepted: it needs Meet open in two profiles and one of them to fail |
@@ -721,3 +721,9 @@ where it is code.
 | Package: nothing checks that the extension is in it | Fixed: publishing stops without it |
 | Package: the publishing job may not fetch what the first job built | Not a defect: within one run it needs no extra permission |
 | Package: PipeWire's library may not be found by its name | Not a defect: FluidSynth has loaded it by then. Tried in clean Ubuntu and Fedora |
+| Meet: someone who unmutes in Meet during those 30 s is muted once | Accepted: their click looks the same as the late answer, and muted is the safer mistake |
+| Tests on GitHub: a failed or skipped part could go unnoticed | Not found: the last check passes only when every part did |
+| A Meet call opens Call mode: closing the Meet lobby could look like a lost call | Not a defect: the connection counts as lost only when a call was open |
+| A Meet call opens Call mode: push-to-talk held while the call starts could stay open | Cannot happen: push-to-talk works only in Call mode, which is open already then |
+| Guide: "press pad 14" does not say how, with 8 real pads | Fixed: it explains the bank button first |
+| Guide: when the menu closes, a mistake in Lessons, and what works only in Meet were unclear | Fixed |
