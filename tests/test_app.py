@@ -386,6 +386,20 @@ async def test_audio_system_restart(desk):
     await until(lambda: app.mixer.mic == "muted")
 
 
+async def test_one_failed_read_is_tried_again(desk, monkeypatch):
+    app, _fake, _desktop = desk
+    read = app.audio.read
+    answers = [None]
+
+    async def fails_once():
+        return answers.pop() if answers else await read()
+
+    monkeypatch.setattr(app.audio, "read", fails_once)
+    app._audio_changed.set()
+    await until(lambda: app.mixer.mic == "unknown")
+    await until(lambda: app.mixer.mic == "live")
+
+
 async def test_unplugging_while_dial_9_is_held(desk):
     app, fake, desktop = desk
     fake.keys.send_message(DIAL_9_DOWN)
