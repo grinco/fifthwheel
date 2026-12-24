@@ -6,7 +6,7 @@
 into an instrument a beginner can play with a guitarist. Later it will also control calls
 and Claude Code sessions from the same pads and dials.
 
-![The Jam screen in the key of G: the wheel of fifths, the chord now playing, its guitar shape, the safe keys and the pads](docs/images/jam.png)
+![The Jam screen, playing blues in G: the wheel of fifths, the chord now playing, its guitar and bass shapes, the safe keys and the pads](docs/images/jam.png)
 
 *The real Jam screen, while playing. The pads on the MiniLab light up to match the cards.*
 
