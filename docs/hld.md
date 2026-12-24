@@ -479,3 +479,12 @@ Checking these turned up one more: while a mixer dial kept turning, changes made
 not read, so the page could still say muted after another program had unmuted the mic. Fixed, with
 a test in the running app. A stress run then showed that one failed read was never
 tried again, which left the mic shown as unknown. Also fixed, with a test.
+
+Second review of the mixer code, same day. Verdict: **not green**, with one high and two medium
+findings.
+
+| Finding | Outcome |
+|---|---|
+| A muted microphone that goes away and comes back live stays live | Fixed: it is muted again |
+| One failed `pactl` call stops the whole app | Not a defect: a failed call returns nothing and raises no error |
+| Several writes before a read keep the page out of date for longer | Not adopted: a write takes about 7 ms, and there is rarely more than one |
