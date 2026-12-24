@@ -82,12 +82,45 @@ Run it on the computer the MiniLab is plugged into, while logged in to its deskt
 | Dials 5-7 | Key volume, tone, strum speed |
 | Dial 8 | Colour: bare, full or seventh chords |
 | Dial 9 | Microphone level. Tap it to mute or unmute, in any mode |
-| Dials 10-15 | Volume of the speakers, Chrome, Spotify, games, Slack and every other app |
+| Dials 10-15 | Volume of the speakers, Chrome, Spotify, games, Slack and every other app. [Dials 11-14 can be changed](#choose-the-apps-for-dials-11-14) |
 | Dial 16 | Volume of everything Fifthwheel plays: chords, keys and drums together |
 | Hold dial 9, press a pad | Mute one channel. Pads 1-8 stand for dials 9-16, so pad 1 is the microphone and pad 2 the speakers |
 | Touch strips | Never used: bending could turn a safe note into a wrong one |
 
 The bank button on the MiniLab switches between pads 1-8 and 9-16.
+
+### Choose the apps for dials 11-14
+
+1. Start some sound in the app and run `uv run fifthwheel --apps`. It only looks. It lists every
+   app that plays, the dial it is on now, and its names:
+
+   ```
+   Dial  Label           Names you can use
+   12    Spotify         com.spotify.client, spotify
+   15    Others          org.mozilla.firefox, firefox
+   ```
+
+2. Write the dials you want to change in `~/.config/fifthwheel/config.toml`:
+
+   ```toml
+   [dials.11]
+   label = "Firefox"
+   apps = ["org.mozilla.firefox", "firefox"]
+
+   [dials.14]
+   label = "Games"
+   steam_games = true
+   ```
+
+3. Start Fifthwheel again.
+
+- `label` is what the page shows, up to 14 letters. `apps` can hold several names, of one app or
+  of a group. Capital letters do not matter.
+- `steam_games = true` stands for every game started by Steam.
+- Dials you leave out keep their usual app. If you gave that app to another dial, as with the
+  games above, the old dial (13) shows "Not used".
+- If the file has a mistake, Fifthwheel says what is wrong in the terminal and uses the usual
+  four apps.
 
 ## Develop
 

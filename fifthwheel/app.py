@@ -8,6 +8,7 @@ import time
 from collections.abc import Sequence
 from typing import cast
 
+from .apps import config_file, describe, load
 from .audio import MIC, Audio, Target
 from .device import BankButton, DialAt, MiniLab, Pad, decode
 from .jam import Jam
@@ -43,7 +44,7 @@ class Fifthwheel:
         self.audio = audio
         self.jam = Jam(synth)
         self.modes = Modes([self.jam, *other_modes])
-        self.mixer = Mixer(self.jam)
+        self.mixer = Mixer(self.jam, audio.apps) if audio else Mixer(self.jam)
         self.display = Display(port)
         self._loop = asyncio.get_running_loop()
         self.minilab = MiniLab(device_name)
@@ -230,7 +231,7 @@ class Fifthwheel:
 
 
 async def serve(port: int) -> None:
-    app = Fifthwheel(Synth(), Audio(), port)
+    app = Fifthwheel(Synth(), Audio(apps=load(config_file())), port)
     running = asyncio.create_task(app.run())
     for number in (signal.SIGINT, signal.SIGTERM):
         asyncio.get_running_loop().add_signal_handler(number, running.cancel)
@@ -245,6 +246,11 @@ async def serve(port: int) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(prog="fifthwheel", description=__doc__)
     parser.add_argument("--port", type=int, default=PORT, help="for the page (default %(default)s)")
+    parser.add_argument("--apps", action="store_true", help="list what plays now and its dial")
     options = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    if options.apps:
+        audio = Audio(apps=load(config_file()))
+        print(describe(asyncio.run(audio.playing()), audio.apps))
+        return
     asyncio.run(serve(options.port))
