@@ -10,16 +10,20 @@ and Claude Code sessions from the same pads and dials.
 
 *The real Jam screen, while playing. The pads on the MiniLab light up to match the cards.*
 
-- **One pad, one chord.** Six pads hold the chords that fit the key. Two more turn the wheel of
+- **One pad, one chord.** Six pads hold the chords that fit the key. A dial turns the wheel of
   fifths to a new key.
-- **No wrong notes.** Only the five safe notes of the key make a sound, and the screen shows
+- **Six styles.** Folk, rock, blues, country, funk and jazz. Each brings its own chords, safe
+  notes and beats.
+- **No wrong notes.** Only the safe notes of the key and style make a sound, and the screen shows
   where they are.
-- **A screen for the guitarist.** It shows the chord, its shape and where to put the capo.
-- **A drummer.** Four beats, a fill and tap tempo.
+- **A screen for the guitarist.** It shows the chord, its shape and where to put the capo. A
+  bass player sees the root and fifth.
+- **A drummer.** Four beats for each style, a fill and tap tempo.
 - **A mixer.** The second row of dials controls your microphone, speakers and app volumes, and
   the page always shows whether the microphone is live, muted or unknown.
 
 **Status:** Jam works and has been played on a real MiniLab, though not yet with a guitarist.
+The styles are new, and no player has judged them yet.
 The mixer is new: the microphone, speakers and Spotify have been tried for real, games, Chrome
 and Slack have not.
 It runs on a Linux desktop only.
@@ -65,8 +69,7 @@ Run it on the computer the MiniLab is plugged into, while logged in to its deskt
 | Control | Does |
 |---|---|
 | Pads 1-6 | Play a chord, louder when hit harder. Sticky: press again to stop. Hold: let go to stop |
-| Pad 7 | Turn the wheel left, to the key shown on its card |
-| Pad 8 | Turn the wheel right |
+| Pads 7 and 8 | Previous or next style, as shown on their cards |
 | Pads 9-12 | Choose a beat |
 | Pad 13 | Drum fill, while the beat plays |
 | Pad 14 | Start or stop the beat |

@@ -8,6 +8,7 @@ from .device import Click, DialAt, DialTurn, Event, Key, Pad
 from .dial import Dial, Press
 from .music import Chord
 from .pads import PadState
+from .styles import STYLES, Style
 
 
 class Sound(Protocol):
@@ -24,7 +25,6 @@ class Sound(Protocol):
     def silence(self) -> None: ...
 
 
-BEATS = ("Slow rock", "Pop", "Ballad", "Driving")
 RICHNESS = ("Bare", "Full", "Sevenths")
 PAD_FILL, PAD_START, PAD_TAP, PAD_STICKY = 13, 14, 15, 16
 # Half of the hits on real pads read 15 or less and the hardest 107, so soft ones are raised.
@@ -47,6 +47,7 @@ class Jam:
     def __init__(self, sound: Sound) -> None:
         self.sound = sound
         self.home = 2  # G
+        self.style = STYLES[0]
         self.ringing: Chord | None = None
         self.sticky = True  # chords ring until stopped; otherwise only while the pad is held
         self.chord_pad: int | None = None  # the pad that started the chord, while held
@@ -89,9 +90,9 @@ class Jam:
                 if self._press.up(now):
                     self._toggle_sticky()
             case Pad(7, True):
-                self.home = music.wrap(self.home - 1)
+                self._change_style(-1)
             case Pad(8, True):
-                self.home = music.wrap(self.home + 1)
+                self._change_style(1)
             case Pad(number, True):
                 self._press_beat_pad(number, now)
             case Key(note, velocity):
@@ -118,13 +119,13 @@ class Jam:
         self._apply(16)
 
     def _press_chord(self, number: int, velocity: int) -> None:
-        chord = music.chords(self.home)[number - 1]
+        chord = self.chords()[number - 1]
         self.chord_pad = number
         if self.sticky and chord.same_sound(self.ringing):
             self._end_chord()
             return
         richness = self.dials[8].number
-        self.voiced = music.voicing(chord.notes(richness, self.home), self.voiced)
+        self.voiced = music.voicing(chord.notes(richness, self.tonic), self.voiced)
         self.sound.chord_on(self.voiced, self.dials[7].number, loudness(velocity))
         self.ringing = chord
 
@@ -137,16 +138,33 @@ class Jam:
         if not self.sticky and self.chord_pad is None and self.ringing:
             self._end_chord()  # no pad is left to let go of
 
+    @property
+    def tonic(self) -> int:
+        return self.style.tonic(self.home)
+
+    def chords(self) -> list[Chord]:
+        return self.style.chords(self.home)
+
+    def _neighbour(self, step: int) -> Style:
+        return STYLES[(STYLES.index(self.style) + step) % len(STYLES)]
+
+    def _change_style(self, step: int) -> None:
+        self.style = self._neighbour(step)
+        self._choose_beat(0)
+
+    def _choose_beat(self, beat: int) -> None:
+        self.beat = beat
+        self.sound.beat_change(self.style.pattern(beat), self.bpm)
+
     def _press_beat_pad(self, number: int, now: float) -> None:
         if number <= 12:
-            self.beat = number - 9
-            self.sound.beat_change(self.beat, self.bpm)
+            self._choose_beat(number - 9)
         elif number == PAD_FILL and self.playing:
             self.sound.fill()
         elif number == PAD_START:
             self.playing = not self.playing
             if self.playing:
-                self.sound.beat_start(self.beat, self.bpm)
+                self.sound.beat_start(self.style.pattern(self.beat), self.bpm)
             else:
                 self.sound.beat_stop()
         elif number == PAD_TAP:
@@ -169,7 +187,7 @@ class Jam:
         while note >= self.lowest_key + KEY_COUNT:
             self.lowest_key += 12
         # A key keeps the choice made when it was pressed, even if the wheel turns meanwhile.
-        if velocity and note % 12 in music.safe_notes(self.home):
+        if velocity and note % 12 in self._safe_notes():
             self.held.add(note)
             self.sound.key_on(note, velocity)
         elif not velocity and note in self.held:
@@ -203,16 +221,15 @@ class Jam:
 
     def pads(self) -> dict[int, PadState]:
         pads = {}
-        for i, chord in enumerate(music.chords(self.home), start=1):
-            role = "Home" if i == 2 else "Minor" if chord.minor else "Major"
+        for i, chord in enumerate(self.chords(), start=1):
+            role = "Home" if i == self.style.home_pad else "Minor" if chord.minor else "Major"
             colour = {"Home": "magenta", "Minor": "cyan", "Major": "yellow"}[role]
             if chord.same_sound(self.ringing):
                 colour = "white"
             pads[i] = PadState(colour, role, chord.name)
-        left, right = (music.name(music.wrap(self.home + d)) for d in (-1, 1))
-        pads[7] = PadState("blue", "Turn wheel", f"← {left}")
-        pads[8] = PadState("blue", "Turn wheel", f"{right} →")
-        for i, beat in enumerate(BEATS):
+        pads[7] = PadState("blue", "Style", f"← {self._neighbour(-1).name}")
+        pads[8] = PadState("blue", "Style", f"{self._neighbour(1).name} →")
+        for i, beat in enumerate(self.style.beats):
             pads[9 + i] = PadState("white" if i == self.beat else "yellow", "Beat", beat)
         pads[PAD_FILL] = PadState("cyan" if self.playing else "off", "", "Fill")
         pads[PAD_START] = (
@@ -228,53 +245,78 @@ class Jam:
 
     def view(self) -> dict[str, object]:
         """Everything the page shows. The page works nothing out for itself."""
-        now_chords = music.chords(self.home)
+        now_chords = self.chords()
         in_key = any(c.same_sound(self.ringing) for c in now_chords)
-        guitar = self.ringing if in_key and self.ringing else now_chords[1]
+        guitar = self.ringing if in_key and self.ringing else now_chords[self.style.home_pad - 1]
         if in_key:  # use this key's spelling
             guitar = next(c for c in now_chords if c.same_sound(guitar))
-        shape = music.guitar_shape(guitar, self.home)
-        fret, open_key = music.capo(self.home)
+        bass, bass_notes = music.bass_shape(guitar)
+        capo = "No capo"
+        if self.style.capo:
+            shape = music.guitar_shape(guitar, self.tonic)
+            frets = music.SHAPES[shape]
+            fret, open_key = music.capo(self.tonic)
+            if fret:
+                capo = f"Capo {fret}, {music.name(open_key)} shapes"
+        else:
+            shape, frets = guitar.name, music.movable_shape(guitar)
         return {
-            "home": music.name(self.home),
+            "home": music.name(self.tonic),
+            "style": self.style.name,
             "wheel": self._wheel(),
             "chord": self.ringing.name if self.ringing else None,
             "guitar": {
                 "ringing": in_key,
                 "shape": shape,
-                "frets": music.SHAPES[shape],
-                "capo": f"Capo {fret}, {music.name(open_key)} shapes" if fret else "No capo",
+                "frets": frets,
+                "capo": capo,
             },
-            "scale": music.scale_names(self.home),
+            "bass": {"frets": bass, "notes": bass_notes},
+            "scale": [music.name(note) for note in self.style.scale_notes(self.home)],
+            "scale_name": self.style.scale_name,
             "keys": self._keys(),
-            "beat": {"name": BEATS[self.beat], "bpm": self.bpm, "playing": self.playing},
+            "beat": {"name": self.style.beats[self.beat], "bpm": self.bpm, "playing": self.playing},
             "dials": self.dial_view(),
         }
 
     def _wheel(self) -> list[dict[str, object]]:
-        """Twelve places clockwise from home, each with a major chord and its minor."""
+        """Twelve places clockwise from the top, each with a major chord and its minor."""
+        chords = self.chords()
+        home = chords[self.style.home_pad - 1]
+        top = home.root - 3 if home.minor else home.root  # minor chords are on the inner ring
         places = []
         for step in range(12):
-            offset = step if step <= 6 else step - 12
-            near = abs(offset) <= 1
-            root = self.home + offset if near else music.wrap(self.home + offset)
-            place: dict[str, object] = {"near": near, "home": offset == 0}
-            for kind, chord in (("major", Chord(root, False)), ("minor", Chord(root + 3, True))):
-                place[kind] = chord.name
-                place[f"{kind}_ringing"] = near and chord.same_sound(self.ringing)
+            place: dict[str, object] = {}
+            for ring, kind, start in (("major", "", 0), ("minor", "m", 3)):
+                root = music.wrap(top + step) + start
+                here = [
+                    c for c in chords
+                    if c.minor == bool(kind) and music.pitch_class(c.root) == music.pitch_class(root)
+                ]  # fmt: skip
+                colour = "far"
+                if here:
+                    colour = "magenta" if home in here else "cyan" if kind else "yellow"
+                    root = here[0].root
+                if any(c.same_sound(self.ringing) for c in here):
+                    colour = "white"
+                place[ring] = {"name": Chord(music.spell(root), kind).name, "colour": colour}
             places.append(place)
         return places
 
+    def _safe_notes(self) -> dict[int, str]:
+        """Pitch class and name of each note that may sound."""
+        return {music.pitch_class(n): music.name(n) for n in self.style.scale_notes(self.home)}
+
     def _keys(self) -> list[dict[str, object]]:
-        safe = music.safe_notes(self.home)
-        tones = self.ringing.triad() if self.ringing else []
+        safe = self._safe_notes()
+        tones = self.ringing.pitch_classes() if self.ringing else []
         keys = []
         for i in range(KEY_COUNT):
             pc = i % 12
             kind = "silent"
             if pc in safe:
                 kind = "chord" if pc in tones else "safe"
-                kind = "home" if pc == music.pitch_class(self.home) else kind
+                kind = "home" if pc == music.pitch_class(self.tonic) else kind
             keys.append(
                 {"kind": kind, "name": safe.get(pc, ""), "held": self.lowest_key + i in self.held}
             )
@@ -290,7 +332,7 @@ class Jam:
         }
         wheel = (self.home - music.HOME_MIN) / (music.HOME_MAX - music.HOME_MIN)
         view: list[dict[str, object]] = [
-            {"number": 1, "label": "Wheel", "value": wheel, "text": music.name(self.home)}
+            {"number": 1, "label": "Wheel", "value": wheel, "text": music.name(self.tonic)}
         ]
         for number, dial in self.dials.items():
             text = words.get(number, f"{dial.number}%")

@@ -92,7 +92,7 @@ keep the lights of the mode they are in, so outside Call mode the bar is the pla
 
 | Control | Jam | Code | Call |
 |---|---|---|---|
-| Pads 1-8 | 6 chords, turn the wheel left or right | One Claude session each | Call controls (section 6) |
+| Pads 1-8 | 6 chords, previous or next style | One Claude session each | Call controls (section 6) |
 | Pads 9-16 | 4 beats, fill, start/stop, tap tempo | Quick actions | Off |
 | Keys | Safe notes only | Quiet playing | Silent |
 | Dial 1 | Turn the wheel | Select session | Headset or speakers |
@@ -140,29 +140,46 @@ a set number of minutes before the end.
 
 ## 4. Jam
 
-- **Wheel:** pads 1-6 play IV, I, V, ii, vi and iii of the home key. On the line of fifths
-  with home at `n`, these sit at `n-1`, `n`, `n+1`, `n+2`, `n+3` and `n+4`. Pads 7 and 8
-  move home one step.
+- **Styles:** pads 7 and 8 pick one of six. A style sets the chords on pads 1-6, the notes that
+  sound, the beats on pads 9-12 and the shapes the guitarist sees. Dial 1 moves home.
+
+  | Style | Notes that sound, in C | Pads 1-6, in C | Guitar shapes |
+  |---|---|---|---|
+  | Folk | C D E G A | F C G Dm Am Em | Open, with a capo |
+  | Rock | C E♭ F G B♭ | F5 C5 G5 B♭5 E♭5 A♭5 | Power chords |
+  | Blues | C E♭ F G♭ G B♭ | F7 C7 G7 Cm7 Fm7 A♭7 | Movable sevenths |
+  | Country | C D E♭ E G A | F C G7 D7 Am C7 | Open, with a capo |
+  | Funk | C E♭ F G B♭ | F9 Cm7 Gm7 Dm7 E♭maj7 B♭ | Movable sevenths and ninths |
+  | Jazz | C D E G A | Dm7 G7 Cmaj7 Am7 Fmaj7 Em7 | Movable sevenths |
+
+  Jazz has no pentatonic scale of its own, so it uses the major one. The sixth note in Blues
+  and Country is there to pass through, and sounds tense when held.
+- **Bass:** every style shows the root and fifth of the chord on four strings.
+- **Where the styles come from:** [borrowed chords in rock](https://en.wikipedia.org/wiki/Borrowed_chord),
+  [blues scales](https://www.musicradar.com/how-to/12-bar-blues-guitar-lesson),
+  [the II7 chord in country](https://dummies.com/article/basics-of-secondary-dominants-on-the-guitar-155177),
+  [funk chords](https://www.premierguitar.com/rhythm-rules-atypical-funk) and
+  [root and fifth on bass](https://www.elixirstrings.com/node/3286). Minor blues (pads 4-6 in
+  Blues) and the order of the pads are our own choice. No player has judged the styles yet.
 - **Chords have two modes.** Sticky: a chord rings until the next one, and pressing the same pad
   again stops it. Hold: it sounds only while its pad is held. A tap on dial 1 switches between
   them, and so does pad 16, which shows the mode. It starts as sticky.
-- **Chord sound:** an electric piano
-  gives the attack and a warm pad holds the note, because piano sounds fade within seconds.
+- **Chord sound:** an electric piano gives the attack and a warm pad holds the note, because piano sounds fade within seconds.
   Harder hits are louder. In 281 hits on the real pads half read 15 or less out of 127 and the
   hardest 107, so soft hits are raised.
 - **Voicing:** a bass root plus the inversion closest to the last chord.
-- **Lights:** majors yellow, home magenta, minors cyan, turn pads blue, the ringing chord
+- **Lights:** majors yellow, home magenta, minors cyan, style pads blue, the ringing chord
   white. The chosen beat is white and the others yellow. Fill is cyan while the beat plays;
   start is green, stop is red, tap tempo is blue, pad 16 is yellow for
   sticky and cyan for hold.
-- **Safe notes:** only the home key's major pentatonic sounds, positions `n` to `n+4`.
-  In G that is G, A, B, D, E. Every other key is silent.
+- **Safe notes:** only the notes of the style's scale sound. Every other key is silent.
 - **After a reconnect** every note stops, and a key still held stays silent until pressed again.
 - **The strips do nothing**, because pitch bend could turn a safe note into a wrong one.
-- **Turning the wheel** changes the pads and safe notes at once. Notes already sounding
+- **Turning the wheel or changing the style** changes the pads and safe notes at once. Notes already sounding
   finish normally.
 - **Display:** the wheel, the current chord in large type, a keyboard with live keys
-  bright and named, and the guitarist's chord shape with a capo hint.
+  bright and named, the guitarist's chord shape with a capo hint,
+  and the root and fifth for a bass.
 
 ## 5. Code
 
@@ -355,23 +372,7 @@ by hand.
 
 ## 9. Later, if wanted
 
-**Asked for by the player:**
-
-- Choosing the instrument the keys play.
-- **Styles for playing with a guitarist** on electric, acoustic or bass. Pads 7 and 8 pick the
-  style, and the key stays on dial 1. A style sets the safe notes, the chords on pads 1-6, a
-  matching beat and what the guitarist sees. The plan, in the order of building:
-
-  | Style | Safe notes | Chords | Guitarist sees |
-  |---|---|---|---|
-  | Folk | Major pentatonic | As in stage 1 | Open shapes with a capo |
-  | Rock | Minor pentatonic | Power chords | Power chord shapes, no capo |
-  | Blues | Minor pentatonic and the flat fifth | Sevenths on I, IV and V first | Seventh shapes |
-  | Country | Major pentatonic and the flat third | Major, with sevenths | Open shapes with a capo |
-  | Funk | Minor pentatonic | Minor seventh and ninth | Small shapes high on the neck |
-  | Jazz | Major pentatonic | Sevenths, with ii, V and I side by side | Seventh shapes |
-
-  Every style also shows the bass player the root and fifth of the chord on four strings.
+**Asked for by the player:** choosing the instrument the keys play.
 
 Teams, Slack and Zoom in the browser; calls and sessions on the laptop; Mac support; a second screen
 for the guitarist; tmux; practice breaks while Claude works. None of these shape the first

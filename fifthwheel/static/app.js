@@ -28,15 +28,14 @@ function drawWheel(state) {
   state.wheel.forEach((place, i) => {
     const a = i * 30;
     for (const [kind, outer, inner, size] of [["major", 276, 186, 34], ["minor", 184, 104, 23]]) {
-      const colour = place[`${kind}_ringing`] ? "white" : !place.near ? "far"
-        : kind === "minor" ? "cyan" : place.home ? "magenta" : "yellow";
+      const { name, colour } = place[kind];
       const fill = colour === "far" ? "#46384f" : `var(--${colour})`;
       const [p, q, r, s] = [point(outer, a - 15), point(outer, a + 15), point(inner, a + 15), point(inner, a - 15)];
       parts.push(svg("path", { fill, stroke: "#231a2e", "stroke-width": 5,
         d: `M${p} A${outer} ${outer} 0 0 1 ${q} L${r} A${inner} ${inner} 0 0 0 ${s} Z` }));
       const [x, y] = point((outer + inner) / 2, a);
       labels.push(svg("text", { x, y, "text-anchor": "middle", "dominant-baseline": "central", "font-size": size,
-        "font-weight": 700, fill: colour === "far" ? "#d3c8de" : "#231a2e" }, place[kind]));
+        "font-weight": 700, fill: colour === "far" ? "#d3c8de" : "#231a2e" }, name));
     }
   });
   $("wheel").replaceChildren(...parts, ...labels,
@@ -44,20 +43,35 @@ function drawWheel(state) {
     svg("text", { y: 30, "text-anchor": "middle", "dominant-baseline": "central", "font-size": 68, "font-weight": 700, fill: "#f8f3ff" }, state.home));
 }
 
-function drawGuitar(guitar) {
-  $("capo").textContent = guitar.capo;
-  const frets = [...guitar.frets].map((c) => (c === "x" ? -1 : Number(c)));
+// Fills `id` with a chart of strings and frets, and returns the fret it starts at.
+function drawFrets(id, shape, names = []) {
+  const frets = [...shape].map((c) => (c === "x" ? -1 : Number(c)));
   const highest = Math.max(...frets);
   const first = highest > 4 ? Math.min(...frets.filter((f) => f > 0)) : 1;
-  const parts = [svg("path", { stroke: "#c3b6d1", "stroke-width": 2, fill: "none",
-    d: "M20 26H160M20 60H160M20 94H160M20 128H160M20 162H160M20 26V162M48 26V162M76 26V162M104 26V162M132 26V162M160 26V162" })];
+  const right = 20 + (frets.length - 1) * 28;
+  const lines = [0, 1, 2, 3, 4].map((i) => `M20 ${26 + i * 34}H${right}`)
+    .concat(frets.map((_, i) => `M${20 + i * 28} 26V162`));
+  const parts = [svg("path", { stroke: "#c3b6d1", "stroke-width": 2, fill: "none", d: lines.join("") })];
+  let named = 0;
   frets.forEach((fret, i) => {
     const x = 20 + i * 28;
-    if (fret > 0) parts.push(svg("circle", { cx: x, cy: 26 + (fret - first + 0.5) * 34, r: 11, fill: "#ffd24a" }));
-    else parts.push(svg("text", { x, y: 16, "text-anchor": "middle", "font-size": 16, fill: "#f8f3ff" }, fret < 0 ? "×" : "○"));
+    const note = fret >= 0 && names.length ? names[named++] : "";
+    const y = 26 + (fret - first + 0.5) * 34;
+    if (fret > 0) {
+      parts.push(svg("circle", { cx: x, cy: y, r: note ? 13 : 11, fill: "#ffd24a" }));
+      parts.push(svg("text", { x, y, "text-anchor": "middle", "dominant-baseline": "central", "font-size": 14, "font-weight": 700, fill: "#231a2e" }, note));
+    } else parts.push(svg("text", { x, y: 16, "text-anchor": "middle", "font-size": 16, fill: "#f8f3ff" }, fret < 0 ? "×" : note || "○"));
   });
-  $("frets").replaceChildren(...parts);
-  $("shape").textContent = `${guitar.ringing ? "Play" : "Up next:"} ${guitar.shape} shape${first > 1 ? `, fret ${first}` : ""}`;
+  $(id).replaceChildren(...parts);
+  return first > 1 ? `, fret ${first}` : "";
+}
+
+function drawGuitar(guitar, bass) {
+  $("capo").textContent = guitar.capo;
+  const at = drawFrets("frets", guitar.frets);
+  $("shape").textContent = `${guitar.ringing ? "Play" : "Up next:"} ${guitar.shape}${at}`;
+  const bassAt = drawFrets("bass", bass.frets, bass.notes);
+  $("bass-notes").textContent = `${bass.notes.join(" and ")}${bassAt}`;
 }
 
 function drawKeys(keys) {
@@ -95,11 +109,12 @@ function draw(state) {
   $("mic").className = { live: "green", muted: "red", unknown: "off" }[state.mic];
   drawWheel(state);
   $("chord").textContent = state.chord ?? "Pick a chord";
-  $("chord").className = state.chord ? "" : "none";
-  drawGuitar(state.guitar);
-  $("scale").textContent = `${state.home} pentatonic: ${state.scale.join(" ")}`;
+  const length = state.chord?.length ?? 0;
+  $("chord").className = !state.chord ? "none" : length > 4 ? "longest" : length > 2 ? "long" : "";
+  drawGuitar(state.guitar, state.bass);
+  $("scale").textContent = `${state.home} ${state.scale_name}: ${state.scale.join(" ")}`;
   drawKeys(state.keys);
-  $("beat").replaceChildren(`${state.beat.name}, `, el("strong", "", `${state.beat.bpm} BPM`), `, ${state.beat.playing ? "playing" : "stopped"}`);
+  $("beat").replaceChildren(el("strong", "", state.style), ` style, ${state.beat.name} beat, `, el("strong", "", `${state.beat.bpm} BPM`), `, ${state.beat.playing ? "playing" : "stopped"}`);
   $("dials").style.setProperty("--count", state.dials.length);
   $("dials").replaceChildren(...state.dials.map(drawDial));
   $("pads").replaceChildren(...state.pads.slice(0, 8).map(drawPad));
