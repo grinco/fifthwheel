@@ -414,6 +414,18 @@ async def test_one_failed_read_is_tried_again(desk, monkeypatch):
     await until(lambda: app.mixer.mic == "live")
 
 
+async def test_a_key_read_just_before_unplugging_does_not_sound_on(monkeypatch):
+    app = Fifthwheel(sound.Synth(driver=None))
+    monkeypatch.setattr(app.minilab, "read", lambda: iter([[0x90, 62, 80]]))
+    reading = app._read()
+    reading.send(None)  # one look for messages
+    app.jam.stop()  # what a disconnect does
+    await asyncio.sleep(0.01)
+    assert app.jam.held == set()
+    reading.close()
+    await app.close()
+
+
 async def test_unplugging_a_busy_minilab(rig):
     """Closing a port while messages pour in once froze the whole program."""
     app, fake = rig
