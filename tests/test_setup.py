@@ -118,6 +118,17 @@ def test_a_start_without_sounds_or_library_names_the_command(run):
     assert result.stderr == refusal("FluidSynth is missing or does not load")
 
 
+def test_damaged_sounds_are_refused(monkeypatch, file):
+    file.parent.mkdir(parents=True)
+    file.write_bytes(SOUNDS)
+    monkeypatch.setattr(setup, "SOUNDFONT", file)
+    monkeypatch.setattr(setup, "loads", lambda module: True)
+    monkeypatch.setattr(setup, "SHA256", RIGHT)
+    assert setup.cannot_start() is None
+    file.write_bytes(SOUNDS[:-1])
+    assert "damaged" in setup.cannot_start()
+
+
 def test_shows_the_extension_folder(run):
     folder = run("--extension").stdout.strip()
     assert os.path.exists(f"{folder}/manifest.json")

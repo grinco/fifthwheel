@@ -1,0 +1,54 @@
+name: Publish
+
+# Puts the package on PyPI when a GitHub release is published, and at no other time.
+# PyPI trusts this file, this repository and the environment "pypi", so there is no password.
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - name: Check that the release is named after the version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: test "$TAG" = "v$(uv version --short)"
+      - run: uv build
+      - name: Check that the program starts
+        run: |
+          uv tool run --python 3.12 --from dist/*.whl fifthwheel --help
+          unzip -l dist/*.whl | grep fifthwheel/extension/manifest.json
+          unzip -l dist/*.whl | grep fifthwheel/static/index.html
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment:
+      name: pypi
+      url: https://pypi.org/project/fifthwheel/
+    permissions:
+      id-token: write # this is what PyPI checks
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

@@ -59,8 +59,14 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   after PipeWire and ends with the session. After a crash it starts again 3 s later, and gives up
   after 5 starts in a minute. The mute safety of push-to-talk (section 6.2) will add its stop step
   to it. Without the service, Fifthwheel is started in a terminal.
-- Python packages come from uv, FluidSynth from Homebrew. The sounds are GeneralUser GS,
-  downloaded at setup.
+- **Installing.** Python packages come from uv. FluidSynth comes from Homebrew, which is used first,
+  or from the system. `fifthwheel --setup` downloads the sounds, GeneralUser GS, from a pinned
+  address, and puts them in place only if their SHA-256 is right. It names what else is missing but
+  never installs system packages. Without the sounds or FluidSynth, a start ends with one sentence
+  that names this command.
+- **The package** holds the program, its page and the Chrome extension, so that the extension always
+  fits the program. Publishing a GitHub release sends it to PyPI (`publish.yml`), with no stored
+  password. Nothing has been published yet.
 
 ### Why Python
 
@@ -77,7 +83,11 @@ terminal, which is short in Python and quick to change while the feel is being t
 
 Checked on 2026-12-24: with Python 3.12, `python-rtmidi` and `pyfluidsynth` install and
 FluidSynth renders a chord and a drum hit. On 3.13 `python-rtmidi` has to be compiled and
-failed, so the version is pinned to 3.12. Type hints are checked in tests.
+failed, so the version is pinned to 3.12. Looked at again on 2026-12-25: `python-rtmidi` 1.5.8 has
+ready-made builds for 3.8 to 3.12 only. On 3.13 and 3.14 it needs a compiler and the ALSA headers.
+The tests that open no MIDI port also pass on 3.11, but uv fetches 3.12 anyway. `uv tool install`
+ignores the upper limit and takes the newest Python, so it needs `--python 3.12`.
+Type hints are checked in tests.
 
 The extension and the page are plain JavaScript, which needs no build step. If stage 0 shows
 Python adds noticeable delay, only the Device and Sound parts would be rewritten.
@@ -423,7 +433,8 @@ It is built and tested on a made-up page only. It has never been tried on a real
 - Meet offers no public interface for this, so a Meet redesign can break it. The buttons are
   found by structure, not by label text, so Meet's language does not matter. A button that is
   missing, there twice, or without a clear state is unknown and is never pressed.
-  [The extension's page](../extension/README.md) lists what it looks for and how sure we are.
+  [The extension's page](../fifthwheel/extension/README.md) lists what it looks for and how
+  sure we are.
 - **Leaving** presses Meet's leave button. If Meet then asks whether to end the call for
   everyone, the answer is left to the mouse.
 - **Two calls at once:** mute and camera off act on all of them. Everything else is off, and the
@@ -432,9 +443,9 @@ It is built and tested on a made-up page only. It has never been tried on a real
 - **More apps later:** each site is one file that answers the same questions: in a call, mute,
   camera, hand, leave. A site may answer "not supported", and that pad stays off. Teams, Slack
   and Zoom would need their browser versions; an extension cannot reach desktop apps.
-- It is installed by hand from the repository with Chrome's developer mode, not from the Chrome
-  Web Store. Its manifest pins a `key`, so its id is the same on every install. It asks for no
-  permissions beyond running on `meet.google.com`.
+- It is installed by hand with Chrome's developer mode, not from the Chrome Web Store. It comes with
+  the package, and `fifthwheel --extension` prints its folder. Its manifest pins a `key`, so its id
+  is the same on every install. It asks for no permissions beyond running on `meet.google.com`.
 
 ## 7. Safety and privacy
 
@@ -706,3 +717,7 @@ where it is code.
 | Meet: slow timers in a long-hidden tab delay the end of push-to-talk by a minute | Not a defect: Chrome [exempts pages in a WebRTC call](https://developer.chrome.com/blog/timer-throttling-in-chrome-88). A real call will test it |
 | Meet: letting go could undo an unmute made while holding | Cannot happen: while pad 2 is held, pad 1 and dial 9 only mute |
 | Meet: a second Chrome profile can clear the warning about a lost one | Accepted: it needs Meet open in two profiles and one of them to fail |
+| Package: damaged sounds on the disk are used, and nothing sounds | Fixed: they are refused at the start |
+| Package: nothing checks that the extension is in it | Fixed: publishing stops without it |
+| Package: the publishing job may not fetch what the first job built | Not a defect: within one run it needs no extra permission |
+| Package: PipeWire's library may not be found by its name | Not a defect: FluidSynth has loaded it by then. Tried in clean Ubuntu and Fedora |

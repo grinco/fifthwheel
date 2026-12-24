@@ -77,6 +77,8 @@ def cannot_start() -> str | None:
         lacks = "FluidSynth is missing or does not load"
     elif not loads("rtmidi"):
         lacks = "the ALSA library is missing"
+    elif _sha256(SOUNDFONT) != SHA256:  # takes about 0.03 s, and a damaged file is only silent
+        lacks = "the sounds are damaged"
     else:
         return None
     return f"Fifthwheel cannot start because {lacks}; run `fifthwheel --setup` first."

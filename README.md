@@ -6,7 +6,7 @@
 into an instrument a beginner can play with a guitarist. Later it will also control calls
 and Claude Code sessions from the same pads and dials.
 
-![The Jam screen, playing blues in G: the wheel of fifths, the chord now playing, its guitar and bass shapes, the safe keys and the pads](docs/images/jam.png)
+![The Jam screen, playing blues in G: the wheel of fifths, the chord now playing, its guitar and bass shapes, the safe keys and the pads](https://raw.githubusercontent.com/grinco/fifthwheel/main/docs/images/jam.png)
 
 *The real Jam screen, while playing. The pads on the MiniLab light up to match the cards.*
 
@@ -37,30 +37,53 @@ been used in a real call. Code and Lessons are planned.
 
 | Call | Code |
 |---|---|
-| ![Mock-up of Call mode: a large Muted sign, call buttons and marks from the call](docs/images/call.png) | ![Mock-up of Code mode: one coloured card for each Claude Code session](docs/images/code.png) |
+| ![Mock-up of Call mode: a large Muted sign, call buttons and marks from the call](https://raw.githubusercontent.com/grinco/fifthwheel/main/docs/images/call.png) | ![Mock-up of Code mode: one coloured card for each Claude Code session](https://raw.githubusercontent.com/grinco/fifthwheel/main/docs/images/code.png) |
 | Mute, push-to-talk and camera in Google Meet, through a small Chrome extension. Without a call, the pad mutes the system microphone | One pad for each Claude Code session: working, needs you, done or error. Quick actions send common prompts |
 
-The [high-level design](docs/hld.md) has the details.
+The [high-level design](https://github.com/grinco/fifthwheel/blob/main/docs/hld.md) has the details.
 
 ## Set up
 
-For Linux with PipeWire and an Arturia MiniLab MkII. You need `pactl` (in the
-`pulseaudio-utils` package),
-[uv](https://docs.astral.sh/uv/) and [Homebrew](https://brew.sh). uv fetches Python 3.12 by
-itself; newer versions do not work yet.
+For Linux with PipeWire and an Arturia MiniLab MkII. You need
+[uv](https://docs.astral.sh/uv/), which fetches Python 3.12 by itself; newer versions do not work
+yet. You also need FluidSynth and `pactl`:
+
+| On | Run |
+|---|---|
+| Any Linux with [Homebrew](https://brew.sh) | `brew install fluid-synth`. `pactl` comes from your system, in `pulseaudio-utils` |
+| Ubuntu | `sudo apt install libfluidsynth3 pulseaudio-utils` |
+| Fedora | `sudo dnf install fluidsynth-libs pulseaudio-utils` |
+
+Only the Homebrew way has been played on a real MiniLab.
+
+### From the repository
 
 ```sh
 git clone https://github.com/grinco/fifthwheel.git
 cd fifthwheel
-brew install fluid-synth
-mkdir -p ~/.local/share/fifthwheel/soundfonts
-curl -fL -o ~/.local/share/fifthwheel/soundfonts/GeneralUser-GS.sf2 \
-  https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/684543d5e5efaef08d02be50dcda8d552478fa60/GeneralUser-GS.sf2
+uv run fifthwheel --setup
 ```
+
+`--setup` downloads the sounds (31 MB) to `~/.local/share/fifthwheel/soundfonts/`, checks them, and
+says what else is missing. It never installs system packages. You can run it again at any time.
+
+### As a package
+
+**Not published yet: this does not work today.** Once Fifthwheel is on PyPI:
+
+```sh
+uv tool install --python 3.12 fifthwheel
+fifthwheel --setup
+fifthwheel
+```
+
+Every command below then works in any folder, without `uv run`. `uv tool upgrade fifthwheel` gets a
+new version. `--python 3.12` is needed: without it uv may take a newer Python, and the installation
+fails.
 
 ## Play
 
-In the `fifthwheel` folder:
+In the `fifthwheel` folder of the repository:
 
 ```sh
 uv run fifthwheel
@@ -117,7 +140,8 @@ a change the pads ignore presses. To choose modes only by hand, put this line at
 auto_call_mode = false
 ```
 
-In Call mode the pads do this instead. Camera, hand and leave need the Chrome extension:
+In Call mode the pads do this instead. Camera, hand and leave need the
+[Chrome extension](https://github.com/grinco/fifthwheel/blob/main/fifthwheel/extension/README.md). `uv run fifthwheel --extension` shows its folder:
 
 | Control | Does |
 |---|---|
@@ -137,7 +161,7 @@ uv run fifthwheel --install-service
 
 This writes a systemd user service to `~/.config/systemd/user/fifthwheel.service` and switches it
 on from your next login. It starts again after a crash, but gives up after 5 starts in a minute.
-Run the command again if you move the `fifthwheel` folder. It needs a desktop that tells systemd
+Run the command again if you move the `fifthwheel` folder or install Fifthwheel another way. It needs a desktop that tells systemd
 about the login, as GNOME and KDE do.
 
 | To | Run |
@@ -202,14 +226,14 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy
 
 The tests use a fake MiniLab and play nothing aloud. Those for the mixer
 start a private audio system, so they cannot change your volumes. Those for the
-[Chrome extension](extension/README.md) use a headless Chrome with a made-up Meet page. Those for
+[Chrome extension](https://github.com/grinco/fifthwheel/blob/main/fifthwheel/extension/README.md) use a headless Chrome with a made-up Meet page. Those for
 Code start their own GNU screen sessions with a made-up Claude. Without the sounds, a MIDI system,
 PipeWire, Chrome or GNU screen some are skipped, but not in CI.
 
-Changes go through pull requests. The [engineering tenets](docs/ENGINEERING-TENETS.md) say how
+Changes go through pull requests. The [engineering tenets](https://github.com/grinco/fifthwheel/blob/main/docs/ENGINEERING-TENETS.md) say how
 we work.
 
 ## Licence
 
-[MIT](LICENSE). The sounds are a separate download with
+[MIT](https://github.com/grinco/fifthwheel/blob/main/LICENSE). The sounds are a separate download with
 [their own licence](https://github.com/mrbumpy409/GeneralUser-GS).
