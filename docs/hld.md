@@ -428,3 +428,12 @@ four medium findings.
 | Sound file cache is never saved | Not a defect: the cache step saves when the job ends |
 | The fake sound accepts any call | Not adopted: the type checker already checks those calls in Jam |
 | Tenets name a review tool; link and section number to the design could break | Not adopted: that is the tool used, and the links work |
+
+Second review of the README and CI, same day. Verdict: **not green**, with one high and two
+medium findings.
+
+| Finding | Outcome |
+|---|---|
+| The rule that a skipped test fails CI may not work | Not a defect: tried with a skipped test, and the run failed |
+| CI hides why JACK did not start | Fixed: its messages are in the log |
+| A fake MiniLab that fails halfway leaves a port behind | Not adopted: every test uses a new port name |

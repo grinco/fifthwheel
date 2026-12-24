@@ -61,6 +61,6 @@ jobs:
         env:
           TEST_MIDI: jack
         run: |
-          jackd --no-realtime -d dummy > /dev/null 2>&1 &
+          jackd --no-realtime -d dummy &
           sleep 2
           uv run pytest -rs
