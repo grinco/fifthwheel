@@ -1,5 +1,7 @@
 from pathlib import Path
 
+from fifthwheel.pads import PadState
+
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
@@ -17,6 +19,28 @@ class FakeSound:
     def take(self) -> list[tuple]:
         calls, self.calls = self.calls, []
         return calls
+
+
+class FakeMode:
+    """A made-up mode that records its events. Pad 2 blinks."""
+
+    def __init__(self, name: str = "Other") -> None:
+        self.name = name
+        self.events: list = []
+        self.stops = 0
+
+    def handle(self, event, _now: float) -> None:
+        self.events.append(event)
+
+    def stop(self) -> None:
+        self.stops += 1
+
+    def pads(self) -> dict[int, PadState]:
+        pads = {n: PadState("off", "", "") for n in range(1, 17)}
+        return {**pads, 2: PadState("red", "Armed", "Leave", blink=True)}
+
+    def view(self) -> dict[str, object]:
+        return {"dials": [{"number": 1, "label": "Made up", "value": 0.5, "text": "Half"}]}
 
 
 def recording(name: str) -> list[list[int]]:

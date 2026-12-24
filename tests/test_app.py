@@ -4,6 +4,7 @@ import asyncio
 import contextlib
 import itertools
 import json
+import re
 import threading
 import time
 import uuid
@@ -11,7 +12,7 @@ import uuid
 import aiohttp
 import pytest
 import rtmidi
-from helpers import recording
+from helpers import FakeMode, recording
 
 from fifthwheel import sound
 from fifthwheel.app import Fifthwheel
@@ -66,6 +67,7 @@ class FakeMiniLab:
             self.keys.send_message([0xB0, 13 + number, 127 if down else 0])
 
 
+DIAL_1_DOWN, DIAL_1_UP = [0xB0, 113, 127], [0xB0, 113, 0]
 DIAL_9_DOWN, DIAL_9_UP = [0xB0, 115, 127], [0xB0, 115, 0]
 
 
@@ -78,7 +80,7 @@ async def until(check, seconds=5.0):
 
 
 @contextlib.asynccontextmanager
-async def running(port, audio=None):
+async def running(port, audio=None, other_modes=()):
     if not sound.SOUNDFONT.exists():
         pytest.skip("the sounds are not downloaded")
     name = f"FakeLab{uuid.uuid4().hex[:6]}"
@@ -86,7 +88,7 @@ async def running(port, audio=None):
         fake = FakeMiniLab(name)
     except rtmidi.RtMidiError:
         pytest.skip("no access to MIDI; log in to the desktop")
-    app = Fifthwheel(sound.Synth(driver=None), audio, port, name)
+    app = Fifthwheel(sound.Synth(driver=None), audio, port, name, other_modes)
     task = asyncio.create_task(app.run())
     await until(lambda: len(fake.lights) == 16)
     yield app, fake
@@ -460,3 +462,121 @@ async def test_hold_mode_through_the_whole_app(rig):
     fake.pad(3, down=False)
     await until(lambda: fake.lights[3] == "yellow")
     assert app.jam.ringing is None
+
+
+@pytest.fixture
+async def two_modes(unused_tcp_port, monkeypatch):
+    monkeypatch.setattr("fifthwheel.app.SCAN_SECONDS", 0.05)
+    other = FakeMode()
+    async with running(unused_tcp_port, other_modes=[other]) as (app, fake):
+        yield app, fake, other
+
+
+def menu_lights(current):
+    lights = dict.fromkeys(range(1, 17), "off")
+    for pad in (1, 2, 9, 10):
+        lights[pad] = "white" if (pad - 1) % 8 + 1 == current else "blue"
+    return lights
+
+
+async def test_menu_opens_while_dial_1_is_held_and_changes_the_mode(two_modes):
+    app, fake, other = two_modes
+    async with aiohttp.ClientSession() as session:
+        page = await open_page(session, app.display.port)
+        fake.pad(2)
+        fake.pad(2, down=False)
+        await until(lambda: app.jam.ringing is not None)
+        fake.keys.send_message(DIAL_1_DOWN)
+        await until(lambda: fake.lights == menu_lights(current=1))  # nothing else was sent
+        state = await page.settle()
+        assert (state["mode"], state["menu"]) == ("Jam", ["Jam", "Other"])
+        assert fake.lights == cards(state)
+        assert [p["label"] for p in state["pads"]][:3] == ["Jam", "Other", ""]
+        fake.keys.send_message(DIAL_1_UP)
+        fake.pad(10)
+        fake.pad(10, down=False)
+        await until(lambda: app.modes.current is other)
+        assert (app.jam.ringing, app.jam.sticky) == (None, True)
+        await until(lambda: fake.lights[1] == "off")
+        await page.settle()
+        assert (page.state["mode"], page.state["menu"]) == ("Other", None)
+        assert [d["number"] for d in page.state["dials"]] == [1, 16]
+        assert other.events == []  # neither the pad nor dial 1 was meant for it
+
+
+async def test_menu_closes_by_itself_with_the_dial_still_held(two_modes, monkeypatch):
+    monkeypatch.setattr("fifthwheel.modes.MENU_SECONDS", 0.6)
+    app, fake, _other = two_modes
+    fake.keys.send_message(DIAL_1_DOWN)
+    await until(lambda: fake.lights == menu_lights(current=1))
+    await until(lambda: fake.lights[2] == "magenta" and fake.lights[16] == "cyan")
+    await asyncio.sleep(0.6)
+    fake.keys.send_message(DIAL_1_UP)
+    await asyncio.sleep(0.1)
+    assert (app.modes.open, app.jam.sticky) == (False, True)
+
+
+async def test_blinking_light_matches_its_card(two_modes):
+    app, fake, other = two_modes
+    async with aiohttp.ClientSession() as session:
+        page = await open_page(session, app.display.port)
+        app.modes.change(other)
+        seen = []
+        for _ in range(100):
+            await asyncio.sleep(0.02)
+            if not seen or seen[-1] != fake.lights[2]:
+                seen.append(fake.lights[2])
+        assert {"red", "off"} <= set(seen)
+        assert 5 <= len(seen) <= 11  # 2 s of 0.25 s on and off
+        state = await page.settle()
+        assert [p["number"] for p in state["pads"] if p["blink"]] == [2]
+        assert cards(state)[2] == "red"
+        others = {n: c for n, c in cards(state).items() if n != 2}
+        assert {n: c for n, c in fake.lights.items() if n != 2} == others
+
+
+async def test_own_volume_works_in_every_mode(two_modes):
+    app, fake, other = two_modes
+    app.modes.change(other)
+    for position in (100, 0):
+        fake.keys.send_message([0xB0, 72, position])
+    await until(lambda: app.jam.dials[16].value == 0)
+    assert other.events == []
+
+
+async def test_unplugging_closes_the_menu_and_stops_the_current_mode(two_modes):
+    app, fake, other = two_modes
+    app.modes.change(other)
+    fake.keys.send_message(DIAL_1_DOWN)
+    await until(lambda: app.modes.open)
+    fake.unplug()
+    await until(lambda: not app.minilab.connected)
+    assert (other.stops, app.modes.open) == (1, False)
+    fake.plug_in()
+    await until(lambda: app.minilab.connected)
+
+
+async def test_mixer_comes_before_the_menu(two_modes):
+    app, fake, _other = two_modes
+    fake.keys.send_message(DIAL_1_DOWN)
+    await until(lambda: app.modes.open)
+    fake.keys.send_message(DIAL_9_DOWN)
+    await until(lambda: app.mixer.held)
+    assert app.view()["menu"] is None
+    fake.pad(8)  # Fifthwheel's own mute, not a mode
+    await until(lambda: app.jam.muted)
+    assert app.pads() == app.mixer.pads()
+    fake.keys.send_message(DIAL_9_UP)
+    await until(lambda: not app.mixer.held)
+
+
+async def test_the_files_of_the_page_are_served(rig):
+    app, _fake = rig
+    base = f"http://127.0.0.1:{app.display.port}/"
+    async with aiohttp.ClientSession() as session:
+        async with session.get(base) as response:
+            page = await response.text()
+        for file in re.findall(r'(?:src|href)="([^"]+)"', page):
+            async with session.get(base + file) as response:
+                assert response.status == 200, file
+        assert 'src="jam.js"' in page and 'id="jam"' in page

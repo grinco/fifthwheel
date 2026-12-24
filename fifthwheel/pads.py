@@ -10,3 +10,4 @@ class PadState:
     colour: str
     role: str
     label: str
+    blink: bool = False

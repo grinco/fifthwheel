@@ -1,0 +1,113 @@
+"""The modes, and the menu on dial 1 that switches between them. Pure logic."""
+
+from collections.abc import Sequence
+from typing import Protocol
+
+from .device import Click, DialTurn, Event, Key, Pad
+from .dial import Press
+from .pads import PadState
+
+HOLD_SECONDS = Press.TAP_SECONDS  # a shorter press is a tap, which belongs to the mode
+MENU_SECONDS = 2.0
+
+
+class Mode(Protocol):
+    @property
+    def name(self) -> str: ...
+    def handle(self, event: Event, now: float) -> None: ...
+    def stop(self) -> None: ...
+    def pads(self) -> dict[int, PadState]: ...
+    def view(self) -> dict[str, object]: ...
+
+
+def control(event: Event) -> tuple[tuple[str, int], bool] | None:
+    """Which pad, key or dial was pressed (True) or let go (False)."""
+    match event:
+        case Pad(number, down):
+            return ("pad", number), down
+        case Key(note, velocity):
+            return ("key", note), velocity > 0
+        case Click(number, down):
+            return ("dial", number), down
+    return None
+
+
+class Modes:
+    def __init__(self, modes: Sequence[Mode]) -> None:
+        self.modes = modes  # at most 8, in the order of the pads
+        self.current = modes[0]
+        self._pressed: float | None = None  # when dial 1 went down, if that may open the menu
+        self._closes: float | None = None  # when the open menu closes by itself
+        # What the current mode saw go down. It gets no release without its press.
+        self._held: set[tuple[str, int]] = set()
+
+    @property
+    def open(self) -> bool:
+        return self._closes is not None
+
+    def tick(self, now: float) -> bool:
+        """Call it often: time alone opens and closes the menu. True when it did."""
+        if self._closes is not None and now >= self._closes:
+            self._closes = None
+            return True
+        if self._pressed is not None and now - self._pressed >= HOLD_SECONDS:
+            self._pressed, self._closes = None, now + MENU_SECONDS
+            # The pads are the menu's now, so the mode sees them let go. This ends push-to-talk.
+            for kind, number in sorted(self._held):
+                if kind == "pad":
+                    self._pass_on(Pad(number, False), now)
+            return True
+        return False
+
+    def handle(self, event: Event, now: float) -> None:
+        self.tick(now)
+        match event:
+            case Pad(number, True) if self.open:
+                if (number - 1) % 8 < len(self.modes):
+                    self.change(self.modes[(number - 1) % 8])
+                return
+            case Click(1, True) | DialTurn(1, _) if self.open:
+                return
+            case Click(1, True):
+                self._pressed = now
+            case Click(1, False) | DialTurn(1, _):
+                self._pressed = None
+        self._pass_on(event, now)
+
+    def _pass_on(self, event: Event, now: float) -> None:
+        match control(event):
+            case (what, True):
+                self._held.add(what)
+            case (what, False):
+                if what not in self._held:
+                    return
+                self._held.remove(what)
+        self.current.handle(event, now)
+
+    def change(self, mode: Mode) -> None:
+        """Goes to this mode and closes the menu. Choosing the current one leaves it playing."""
+        self._pressed = self._closes = None
+        if mode is not self.current:
+            self.stop()
+            self.current = mode
+
+    def stop(self) -> None:
+        """For a mode change, a lost device or shutdown."""
+        self.current.stop()
+        self._pressed = self._closes = None
+        self._held.clear()
+
+    def pads(self) -> dict[int, PadState]:
+        if not self.open:
+            return self.current.pads()
+        pads = {number: PadState("off", "", "") for number in range(1, 17)}
+        for number, mode in enumerate(self.modes, start=1):
+            here = mode is self.current
+            pads[number] = pads[number + 8] = PadState(
+                "white" if here else "blue", "Now" if here else "Mode", mode.name
+            )
+        return pads
+
+    def menu(self) -> list[str] | None:
+        """The names to choose from while the menu is open."""
+        return [mode.name for mode in self.modes] if self.open else None
