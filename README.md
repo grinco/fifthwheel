@@ -104,6 +104,16 @@ In Lessons these controls differ:
 | Keys | In the last two steps, only the notes to press now make a sound |
 | Dials 2-5 | Tempo, and the volume of drums, chords and keys |
 
+In Call mode the pads do this instead. Camera, hand and leave need the Chrome extension:
+
+| Control | Does |
+|---|---|
+| Pad 1 | Mute or unmute |
+| Pad 2 | Talk while held, if you are muted |
+| Pad 3 | Camera: hold for half a second to turn on, press once to turn off |
+| Pads 4 and 5 | Raise or lower your hand; leave with two presses within 3 s |
+| Pads 6-8 | Mark an action item, a decision or a question, with the time, in `~/.local/share/fifthwheel/marks/` |
+
 The bank button on the MiniLab switches between pads 1-8 and 9-16.
 
 ### Start it by itself after login
