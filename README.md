@@ -1,36 +1,48 @@
 # Fifthwheel
 
-Turns an Arturia MiniLab MkII into a jam and practice instrument, and into a desk
-controller for Claude Code sessions and calls.
+[![CI](https://github.com/grinco/fifthwheel/actions/workflows/ci.yml/badge.svg)](https://github.com/grinco/fifthwheel/actions/workflows/ci.yml)
 
-**Status:** Jam works and has been played on a real MiniLab, though not yet in a jam with a
-guitarist. Code, Call, Mixer and Lessons below are planned, and so is switching between modes.
+**Jam along on your first day, with no wrong notes.** Fifthwheel turns an Arturia MiniLab MkII
+into an instrument a beginner can play with a guitarist. Later it will also control calls,
+volumes and Claude Code sessions from the same pads and dials.
 
-![Wheel jam screen: the wheel of fifths, the current chord, a guitar shape and the safe keys](docs/images/jam.png)
+![The Jam screen in the key of G: the wheel of fifths, the chord now playing, its guitar shape, the safe keys and the pads](docs/images/jam.png)
 
-- **Jam:** six pads hold the chords that fit the current key, and two turn the wheel of
-  fifths. Only pentatonic notes sound on the keys. A shared screen shows the
-  guitarist their chord and capo.
-- **Dials:** a job in every mode. Jam uses dials 1-8 and 16.
-- **Code:** each pad shows a Claude Code session: working, needs you, done or error.
-  Quick actions send common prompts.
-- **Call:** mute, push-to-talk and camera inside Google Meet, through a small Chrome extension.
-  Without a call, the pad mutes the system microphone.
-- **Mixer:** the second row of dials always controls the mic, speakers and app volumes.
-- **Lessons (last stage):** learn a popular song, from one-finger pads to real chords.
+*The real Jam screen, while playing. The pads on the MiniLab light up to match the cards.*
 
-The first version runs on a Linux desktop only.
+- **One pad, one chord.** Six pads hold the chords that fit the key. Two more turn the wheel of
+  fifths to a new key.
+- **No wrong notes.** Only the five safe notes of the key make a sound, and the screen shows
+  where they are.
+- **A screen for the guitarist.** It shows the chord, its shape and where to put the capo.
+- **A drummer.** Four beats, a fill and tap tempo.
 
-Read the [high-level design](docs/hld.md). More mock-ups: [lesson](docs/images/lesson.png),
-[code](docs/images/code.png), [call](docs/images/call.png). Session names and call
-content in them are examples.
+**Status:** Jam works and has been played on a real MiniLab, though not yet with a guitarist.
+It runs on a Linux desktop only.
+
+## What comes next
+
+These are mock-ups of modes that are planned but not built. Their content is made up.
+
+| Call | Code | Lessons |
+|---|---|---|
+| ![Mock-up of Call mode: a large Muted sign, call buttons and marks from the call](docs/images/call.png) | ![Mock-up of Code mode: one coloured card for each Claude Code session](docs/images/code.png) | ![Mock-up of a lesson: the chords of a song and the keys to press next](docs/images/lesson.png) |
+| Mute, push-to-talk and camera in Google Meet, through a small Chrome extension. Without a call, the pad mutes the system microphone | One pad for each Claude Code session: working, needs you, done or error. Quick actions send common prompts | Learn a popular song, from one-finger pads to real chords |
+
+There will also be a **mixer**: in every mode, the second row of dials will control the
+microphone, speakers and app volumes.
+
+The [high-level design](docs/hld.md) has the details.
 
 ## Set up
 
-For Linux with PipeWire. You need [uv](https://docs.astral.sh/uv/) and
-[Homebrew](https://brew.sh). uv fetches Python 3.12 by itself; newer versions do not work yet.
+For Linux with PipeWire and an Arturia MiniLab MkII. You need
+[uv](https://docs.astral.sh/uv/) and [Homebrew](https://brew.sh). uv fetches Python 3.12 by
+itself; newer versions do not work yet.
 
 ```sh
+git clone https://github.com/grinco/fifthwheel.git
+cd fifthwheel
 brew install fluid-synth
 mkdir -p ~/.local/share/fifthwheel/soundfonts
 curl -fL -o ~/.local/share/fifthwheel/soundfonts/GeneralUser-GS.sf2 \
@@ -38,6 +50,8 @@ curl -fL -o ~/.local/share/fifthwheel/soundfonts/GeneralUser-GS.sf2 \
 ```
 
 ## Play
+
+In the `fifthwheel` folder:
 
 ```sh
 uv run fifthwheel
