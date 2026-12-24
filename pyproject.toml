@@ -3,6 +3,8 @@ name = "fifthwheel"
 version = "0.1.0"
 description = "Turns an Arturia MiniLab MkII into a jam instrument and desk controller"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = "==3.12.*"
 dependencies = ["aiohttp>=3.10", "pyfluidsynth>=1.4", "python-rtmidi>=1.5.8"]
 
