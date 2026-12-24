@@ -488,3 +488,8 @@ findings.
 | A muted microphone that goes away and comes back live stays live | Fixed: it is muted again |
 | One failed `pactl` call stops the whole app | Not a defect: a failed call returns nothing and raises no error |
 | Several writes before a read keep the page out of date for longer | Not adopted: a write takes about 7 ms, and there is rarely more than one |
+
+**Found by CI, same day:** closing a MIDI port while messages came in could freeze the whole
+program, on the desktop too. rtmidi waits for its own thread, and that thread waits for Python.
+Fifthwheel now fetches messages itself every millisecond. That adds about 1 ms to a key press:
+1.8 ms instead of 0.7 ms on a busy computer, and no more in the worst case.

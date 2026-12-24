@@ -4,7 +4,7 @@ The numbers were read from the real device. See section 8 of docs/hld.md.
 """
 
 import logging
-from collections.abc import Callable
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 import rtmidi
@@ -105,8 +105,7 @@ def light_message(pad: int, colour: str) -> list[int]:
 class MiniLab:
     """Finds the MiniLab, and finds it again after it is unplugged."""
 
-    def __init__(self, on_message: Callable[[list[int]], None], port_name: str = "MiniLab"):
-        self._on_message = on_message
+    def __init__(self, port_name: str = "MiniLab") -> None:
         self._port_name = port_name
         self._in: rtmidi.MidiIn | None = None
         self._out: rtmidi.MidiOut | None = None
@@ -145,15 +144,20 @@ class MiniLab:
             midi_out.delete()
             return False
         midi_in.ignore_types(sysex=False)
-        midi_in.set_callback(self._receive)
         self._in, self._out = midi_in, midi_out
         self._waiting = False
         log.info("MiniLab connected")
         return True
 
-    def _receive(self, event: tuple[list[int], float], _data: object) -> None:
-        self._waiting = False
-        self._on_message(event[0])
+    def read(self) -> Iterator[list[int]]:
+        """The messages that came in since the last call.
+
+        rtmidi could call us instead, but closing a port while it does freezes the program:
+        each waits for the other.
+        """
+        while self._in is not None and (event := self._in.get_message()):
+            self._waiting = False
+            yield event[0]
 
     def _find(self, port: rtmidi.MidiIn | rtmidi.MidiOut) -> int:
         return next(i for i, p in enumerate(port.get_ports()) if self._port_name in p)
