@@ -609,7 +609,7 @@ async def test_mixer_comes_before_the_menu(two_modes):
     await until(lambda: app.modes.open)
     fake.keys.send_message(DIAL_9_DOWN)
     await until(lambda: app.mixer.held)
-    assert app.view()["menu"] is None
+    assert (app.view()["menu"], app.modes.open) == (None, False)  # nor when dial 9 is let go
     fake.pad(8)  # Fifthwheel's own mute, not a mode
     await until(lambda: app.jam.muted)
     assert app.pads() == app.mixer.pads()

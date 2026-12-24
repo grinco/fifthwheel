@@ -10,7 +10,7 @@ and Claude Code sessions from the same pads and dials.
 
 *The real Jam screen, while playing. The pads on the MiniLab light up to match the cards.*
 
-- **One pad, one chord.** Six pads hold the chords that fit the key. A dial turns the wheel of
+- **One pad, one chord.** Six pads hold the chords of the key and style. A dial turns the wheel of
   fifths to a new key.
 - **Six styles.** Folk, rock, blues, country, funk and jazz. Each brings its own chords, safe
   notes and beats.
@@ -84,7 +84,7 @@ a distance.
 | Pad 16 | Next instrument for the keys: piano, electric piano, organ, strings, vibraphone, synth lead |
 | Tap dial 1 | Switch chords between sticky and hold |
 | Hold dial 1 for half a second, press a pad | Choose a mode from the menu: Jam, Lessons or Call |
-| Keys | Only the notes that fit the key make a sound |
+| Keys | Only the notes that fit the key and style make a sound |
 | Dials 1-4 | Wheel, tempo, drum volume, chord volume |
 | Dials 5-7 | Key volume, tone, strum speed |
 | Dial 8 | Colour: bare, full or seventh chords |

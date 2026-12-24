@@ -84,9 +84,12 @@ class Modes:
                 self._held.remove(what)
         self.current.handle(event, now)
 
+    def close_menu(self) -> None:
+        self._pressed = self._closes = None
+
     def change(self, mode: Mode) -> None:
         """Goes to this mode and closes the menu. Choosing the current one leaves it playing."""
-        self._pressed = self._closes = None
+        self.close_menu()
         if mode is not self.current:
             self.stop()
             self.current = mode
@@ -94,7 +97,7 @@ class Modes:
     def stop(self) -> None:
         """For a mode change, a lost device or shutdown."""
         self.current.stop()
-        self._pressed = self._closes = None
+        self.close_menu()
         self._held.clear()
 
     def pads(self) -> dict[int, PadState]:
