@@ -68,14 +68,18 @@ async def hear(socket):
 
 
 def test_the_id_follows_from_the_key_in_the_manifest():
-    manifest = json.loads((Path(__file__).parent.parent / "extension/manifest.json").read_text())
+    manifest = json.loads(
+        (Path(__file__).parent.parent / "fifthwheel/extension/manifest.json").read_text()
+    )
     digest = hashlib.sha256(base64.b64decode(manifest["key"])).hexdigest()[:32]
     ident = "".join(chr(ord("a") + int(c, 16)) for c in digest)
     assert f"chrome-extension://{ident}" == meet.ORIGIN
 
 
 def test_the_extension_asks_for_nothing_but_meet():
-    manifest = json.loads((Path(__file__).parent.parent / "extension/manifest.json").read_text())
+    manifest = json.loads(
+        (Path(__file__).parent.parent / "fifthwheel/extension/manifest.json").read_text()
+    )
     assert not {"permissions", "host_permissions", "optional_permissions"} & set(manifest)
     assert [s["matches"] for s in manifest["content_scripts"]] == [["https://meet.google.com/*"]]
 

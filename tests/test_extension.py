@@ -19,7 +19,7 @@ import pytest
 from fifthwheel import meet
 from fifthwheel.server import Display
 
-EXTENSION = Path(__file__).parent.parent / "extension"
+EXTENSION = Path(__file__).parent.parent / "fifthwheel/extension"
 PAGE = (Path(__file__).parent / "fixtures/meet.html").read_bytes()
 FLATPAK = "com.google.Chrome"
 

@@ -12,7 +12,8 @@ sends only button states, one set for each open call. It never reads names, titl
 ## Install
 
 1. Open `chrome://extensions` and switch on **Developer mode**.
-2. Press **Load unpacked** and choose this `extension` folder.
+2. Press **Load unpacked** and choose this folder. `fifthwheel --extension` prints where it is;
+   from the repository, that is `uv run fifthwheel --extension`.
 3. Check that the id is `jphjjoehlmdeiimngkaokbaaaglidhbk`.
 4. Reload every open Meet tab. Do this again whenever you reload the extension.
 
