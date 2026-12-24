@@ -209,3 +209,46 @@ async def test_other_sites_are_refused(rig):
         assert await status("/../app.py") == 404
         async with session.post(base + "/") as response:
             assert response.status == 405
+
+
+async def test_failed_send_does_not_stop_the_app(rig):
+    app, fake = rig
+
+    class Broken:
+        def send_message(self, _message):
+            raise rtmidi.RtMidiError("unplugged")
+
+        def delete(self):
+            real.delete()
+
+    real, app.minilab._out = app.minilab._out, Broken()
+    fake.lights = {}
+    fake.pad(2)
+    await until(lambda: len(fake.lights) == 16)  # connected again by itself
+    assert fake.lights[2] == "magenta"  # reconnecting stops the chord
+    fake.pad(2)
+    await until(lambda: fake.lights[2] == "white")
+
+
+async def test_stuck_page_does_not_hold_back_the_others(rig, monkeypatch):
+    monkeypatch.setattr("fifthwheel.server.SEND_SECONDS", 0.05)
+    app, fake = rig
+    async with aiohttp.ClientSession() as session:
+        stuck = await open_page(session, app.display.port)
+        await stuck.settle()
+        (server_side,) = app.display._pages
+
+        async def never(_text):
+            await asyncio.Event().wait()
+
+        monkeypatch.setattr(server_side, "send_str", never)
+        good = await open_page(session, app.display.port)
+        await good.settle()
+        fake.pad(2)
+        await until(lambda: server_side not in app.display._pages)
+        state = await good.settle()
+        assert cards(state)[2] == "white"
+        message = await stuck.socket.receive(timeout=2)
+        while message.type is aiohttp.WSMsgType.TEXT:
+            message = await stuck.socket.receive(timeout=2)
+        assert message.type in (aiohttp.WSMsgType.CLOSE, aiohttp.WSMsgType.CLOSED)

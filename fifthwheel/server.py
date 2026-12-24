@@ -1,5 +1,6 @@
 """Serves the page and pushes state to it. Nothing sent here can change anything."""
 
+import asyncio
 import json
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -13,6 +14,7 @@ HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Cache-Control": "no-store",
 }
+SEND_SECONDS = 1.0  # a page that cannot keep up must not hold back the others
 FILES = {"/": "index.html", "/app.js": "app.js", "/style.css": "style.css"}
 
 
@@ -46,11 +48,15 @@ class Display:
         if text == self._latest:
             return
         self._latest = text
-        for page in list(self._pages):
-            try:
-                await page.send_str(text)
-            except (ConnectionError, RuntimeError):
-                self._pages.discard(page)
+        await asyncio.gather(*(self._send(page, text) for page in self._pages))
+
+    async def _send(self, page: web.WebSocketResponse, text: str) -> None:
+        try:
+            await asyncio.wait_for(page.send_str(text), SEND_SECONDS)
+        except (ConnectionError, RuntimeError, TimeoutError):
+            self._pages.discard(page)  # it connects again by itself if it is still open
+            if page.task is not None:
+                page.task.cancel()
 
     @web.middleware
     async def _guard(

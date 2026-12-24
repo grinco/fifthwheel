@@ -3,7 +3,8 @@
 Turns an Arturia MiniLab MkII into a jam and practice instrument, and into a desk
 controller for Claude Code sessions and calls.
 
-**Status:** Jam works. Everything else below is planned.
+**Status:** Jam works and has been played on a real MiniLab, though not yet in a jam with a
+guitarist. Everything else below is planned.
 
 ![Wheel jam screen: the wheel of fifths, the current chord, a guitar shape and the safe keys](docs/images/jam.png)
 
@@ -26,7 +27,8 @@ content in them are examples.
 
 ## Set up
 
-For Linux with PipeWire, [uv](https://docs.astral.sh/uv/) and [Homebrew](https://brew.sh).
+For Linux with PipeWire. You need [uv](https://docs.astral.sh/uv/) and
+[Homebrew](https://brew.sh). uv fetches Python 3.12 by itself; newer versions do not work yet.
 
 ```sh
 brew install fluid-synth
@@ -47,12 +49,21 @@ Run it on the computer the MiniLab is plugged into, while logged in to its deskt
 | Control | Does |
 |---|---|
 | Pads 1-6 | Play a chord. Press it again to stop |
-| Pads 7, 8 | Turn the wheel to the next key |
+| Pad 7 | Turn the wheel left, to the key shown on its card |
+| Pad 8 | Turn the wheel right |
 | Pads 9-12 | Choose a beat |
-| Pads 13, 14, 15 | Fill, start or stop the beat, tap the tempo |
+| Pad 13 | Drum fill, while the beat plays |
+| Pad 14 | Start or stop the beat |
+| Pad 15 | Tap two or more times to set the tempo |
+| Pad 16 | Not used |
 | Keys | Only the notes that fit the key make a sound |
-| Dials 1-8 | Wheel, tempo, drums, chords, keys, tone, strum, chord colour |
-| Dial 16 | Overall volume |
+| Dials 1-4 | Wheel, tempo, drum volume, chord volume |
+| Dials 5-7 | Key volume, tone, strum speed |
+| Dial 8 | Colour: bare, full or seventh chords |
+| Dial 16 | Fifthwheel's overall volume |
+| Dials 9-15 and the strips | Not used in Jam yet |
+
+The bank button on the MiniLab switches between pads 1-8 and 9-16.
 
 ## Develop
 
