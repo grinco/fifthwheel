@@ -53,7 +53,7 @@ class Jam:
             6: Dial("Tone", 0.5),
             7: Dial("Strum", 0.17, 0, 120),
             8: Dial("Colour", 0.5, 0, 2),
-            16: Dial("Master", 0.7),
+            16: Dial("Fifthwheel", 0.7),
         }
         for number in (2, 3, 4, 5, 6, 16):
             self._apply(number)
@@ -152,9 +152,10 @@ class Jam:
             self.sound.beat_change(self.beat, self.bpm)
         elif number == 6:
             self.sound.tone(dial.value)
-        elif number in (3, 4, 5, 16):
-            silent = number == 16 and self.muted
-            self.sound.level(dial.label.lower(), 0 if silent else dial.value)
+        elif number in (3, 4, 5):
+            self.sound.level(dial.label.lower(), dial.value)
+        elif number == 16:
+            self.sound.level("master", 0 if self.muted else dial.value)
 
     # State
 

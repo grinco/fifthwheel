@@ -1,7 +1,7 @@
 # Fifthwheel: high-level design
 
 Status: stage 1 (Jam) is built and has been played on the real MiniLab. The mixer and mute from
-stage 2 are built and tested in software only. It still needs
+stage 2 are built, and the player has tried them on the real microphone and speakers. It still needs
 a real jam. Reviews are in section 10.
 
 Fifthwheel turns an Arturia MiniLab MkII into a jam instrument for a beginner and a desk
@@ -31,7 +31,7 @@ One Python program does everything. A browser page shows what it is doing.
 ```
 MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ──> PipeWire ──> sound card
                          │  ^  │
-        display page <───┘  │  └──> wpctl (mute, volumes), GNU screen (quick actions)
+        display page <───┘  │  └──> pactl (mute, volumes), GNU screen (quick actions)
                             │
         Claude Code hooks (HTTP), Chrome extension (WebSocket) ── Google Meet tab
 ```
@@ -117,11 +117,12 @@ keep the lights of the mode they are in, so outside Call mode the bar is the pla
 | 15 | Every other app |
 | 16 | Fifthwheel's own sound (built in stage 1) |
 
-- **Hold dial 9 down and every pad mutes one channel**, in the order of the table: pad 1 or 9 is
-  the microphone, pad 8 or 16 is Fifthwheel. Green is on, red is muted, dark is not playing.
+- **Hold dial 9 down and every pad mutes one channel**, in the order of dials 9-16: pad 1 is the
+  microphone and pad 8 is Fifthwheel. Pads 9-16 do the same, so the bank does not matter. Green is on, red is muted, dark is not playing.
   Only dials 1 and 9 can be pressed on the MiniLab, so the others cannot mute by themselves.
 - **The page always says whether the mic is live, muted or unknown.** It says muted only when
-  every microphone in use is, as reported by PipeWire. From unknown, a tap mutes.
+  every microphone in use is, as reported by PipeWire. A tap
+  on a muted mic makes it live. A tap on a live or unknown one mutes it.
 - App dials act on that app's PipeWire streams. When none of an app's streams is running, its
   dial is dim and does nothing. Which app each of 11-14 controls is
   fixed for now; a config file can come later.
@@ -228,6 +229,8 @@ Meet's state counts only during a call the extension controls.
 - **Unmute** clears both, so nobody talks into a Meet that looks live while the system mic is
   off. The page always says which of the two is muting.
 - Changes made elsewhere, in Meet or in the desktop, show on the pad.
+- **Dial 9** follows the same rule once calls can be controlled: its tap does what pad 1 does.
+  Until then it acts on the system microphone only.
 - System mute acts on the microphone the call records from, or the default one if nothing
   is recording. The page names it. If the source changes while muted, the new one is muted.
 - **Losing the extension mid-call:** unless the last state was confirmed live without
@@ -272,9 +275,9 @@ Meet's state counts only during a call the extension controls.
   the extension's pinned id as `Origin`, which a web page cannot fake. The worker opens the
   connection, because one opened from the Meet tab would carry Meet's origin.
 - The network can report session events and call state, and read the display. Call state can
-  open Call mode, unless `auto_call_mode` is off, or cause a mute. Nothing sent to the server can type, unmute the system mic
-  or change any other setting. This assumes other programs run by the same
-  user are trusted.
+  open Call mode (unless `auto_call_mode` is off) and can cause a mute. Nothing sent to the
+  server can type, unmute the system mic or change any other setting. Only the MiniLab can
+  unmute it. This assumes other programs run by the same user are trusted.
 - The extension sends button states and the number of open calls. It never reads or sends
   names, chat, meeting titles or links.
 - From hooks it keeps only session id, folder name, state, tool name and window, in memory.
@@ -333,6 +336,11 @@ Each stage is usable on its own. The order can change after stage 1.
 - **First play of Jam, 2026-12-24:** the player reported that pads, keys, beat and dials work,
   lights seem to match the cards, keys and chords sound instant, and the dial steps feel right.
   After unplugging and plugging back in with a key held, the note stopped.
+- **First try of the mixer, 2026-12-24:** the player reported that the microphone level and mute
+  work and the page agrees with the desktop, that dials 10 and 12 change the speakers and
+  Spotify, and that the pads show the channels while dial 9 is held. Not tried: muting a channel
+  with a pad, games, Chrome and Slack. The player did not know what "Master" on dial 16 was, so
+  it is now called Fifthwheel, like its pad.
 - **Not isolated:** whether a press wipes a pad's colour. The app sends a pad's colour again
   after each release, and all 16 after the bank button, so it works either way.
 
@@ -444,3 +452,14 @@ medium findings.
 | The rule that a skipped test fails CI may not work | Not a defect: tried with a skipped test, and the run failed |
 | CI hides why JACK did not start | Fixed: its messages are in the log |
 | A fake MiniLab that fails halfway leaves a port behind | Not adopted: every test uses a new port name |
+
+Review of this design and the README after the mixer, same day. Verdict: **not green**, with one
+high and four medium findings.
+
+| Finding | Outcome |
+|---|---|
+| Unmuting by tap is not squared with the rule that the network cannot unmute | Fixed in 3 and 7: both directions of the tap are stated, and only the MiniLab can unmute |
+| README leaves out the unknown state and that the tap works in any mode | Fixed |
+| Which pad mutes which channel is unclear | Fixed in 3 and the README |
+| Dial 9 is missing from the rule for calls | Fixed in 6.2 |
+| README does not say the mixer is untested | Out of date: the player has tried it. The README says which parts were not tried |
