@@ -4,6 +4,8 @@ import asyncio
 import contextlib
 import itertools
 import json
+import threading
+import time
 import uuid
 
 import aiohttp
@@ -32,15 +34,24 @@ class FakeMiniLab:
         self.keys.open_virtual_port("out")
         self.lamps = rtmidi.MidiIn(name=self.name)
         self.lamps.ignore_types(sysex=False)
-        self.lamps.set_callback(self._light)
         self.lamps.open_virtual_port("in")
+        self.plugged = True
+        self.listener = threading.Thread(target=self._listen, daemon=True)
+        self.listener.start()
 
     def unplug(self):
-        self.lamps.delete()  # first, because it answers through the other port
+        self.plugged = False
+        self.listener.join()
+        self.lamps.delete()
         self.keys.delete()
 
-    def _light(self, event, _data):
-        message = event[0]
+    def _listen(self):
+        while self.plugged:
+            while event := self.lamps.get_message():
+                self._light(event[0])
+            time.sleep(0.001)
+
+    def _light(self, message):
         if message == IDENTITY_REQUEST:
             self.keys.send_message(IDENTITY)
             return
@@ -398,6 +409,17 @@ async def test_one_failed_read_is_tried_again(desk, monkeypatch):
     app._audio_changed.set()
     await until(lambda: app.mixer.mic == "unknown")
     await until(lambda: app.mixer.mic == "live")
+
+
+async def test_unplugging_a_busy_minilab(rig):
+    """Closing a port while messages pour in once froze the whole program."""
+    app, fake = rig
+    for step in range(20):
+        for position in range(300):
+            fake.keys.send_message([0xB0, 1, position % 128])
+        app.minilab.close()
+        await until(lambda: app.minilab.connected)
+        await asyncio.sleep(0.002 * (step % 3))
 
 
 async def test_unplugging_while_dial_9_is_held(desk):

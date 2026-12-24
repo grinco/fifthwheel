@@ -18,6 +18,7 @@ log = logging.getLogger(__name__)
 PORT = 8765
 PUMP_SECONDS = 0.025
 SCAN_SECONDS = 2.0
+READ_SECONDS = 0.001  # between two looks for messages from the MiniLab
 LIGHT_SECONDS = 0.01  # between two light messages, as tested on the MiniLab
 SETTLE_SECONDS = 0.05  # for the MiniLab to finish changing a pad's light itself
 AUDIO_SECONDS = 0.02  # the least time between two looks at the volumes
@@ -39,15 +40,11 @@ class Fifthwheel:
         self.mixer = Mixer(self.jam)
         self.display = Display(port)
         self._loop = asyncio.get_running_loop()
-        # rtmidi calls from its own thread; everything is handed to the loop.
-        self.minilab = MiniLab(self._hand_over, device_name)
+        self.minilab = MiniLab(device_name)
         self._changed = asyncio.Event()
         self._lit: dict[int, str] = {}  # what each pad was last sent
         self._light_changed = asyncio.Event()
         self._audio_changed = asyncio.Event()
-
-    def _hand_over(self, message: list[int]) -> None:
-        self._loop.call_soon_threadsafe(self.on_message, message)
 
     def on_message(self, message: list[int]) -> None:
         event = decode(message)
@@ -93,6 +90,7 @@ class Fifthwheel:
         self._changed.set()
         async with asyncio.TaskGroup() as tasks:
             tasks.create_task(self._watch_device())
+            tasks.create_task(self._read())
             tasks.create_task(self._pump())
             tasks.create_task(self._light())
             tasks.create_task(self._draw())
@@ -109,6 +107,12 @@ class Fifthwheel:
                 self._relight(*range(1, 17))
                 self._changed.set()
             await asyncio.sleep(SCAN_SECONDS)
+
+    async def _read(self) -> None:
+        while True:
+            for message in self.minilab.read():
+                self._loop.call_soon(self.on_message, message)
+            await asyncio.sleep(READ_SECONDS)
 
     async def _light(self) -> None:
         while True:
