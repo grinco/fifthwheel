@@ -111,7 +111,11 @@ class Fifthwheel:
     async def _read(self) -> None:
         while True:
             for message in self.minilab.read():
-                self._loop.call_soon(self.on_message, message)
+                # At once: later could be after a disconnect, and leave a note sounding.
+                try:
+                    self.on_message(message)
+                except Exception:
+                    log.exception("Could not handle %s", message)
             await asyncio.sleep(READ_SECONDS)
 
     async def _light(self) -> None:

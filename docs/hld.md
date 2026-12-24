@@ -493,3 +493,11 @@ findings.
 program, on the desktop too. rtmidi waits for its own thread, and that thread waits for Python.
 Fifthwheel now fetches messages itself every millisecond. That adds about 1 ms to a key press:
 1.8 ms instead of 0.7 ms on a busy computer, and no more in the worst case.
+
+Review of that fix. Verdict: **not green**, with one high and two medium findings.
+
+| Finding | Outcome |
+|---|---|
+| A key fetched just before an unplug is played after everything was stopped, and sounds on | Fixed: messages are handled at once, with a test |
+| Reading from a MiniLab that is gone raises an error and stops the app | Not a defect: reading only empties a list in memory. The unplugging tests cover it |
+| Old messages can answer the question for a dead connection, for ever | Not a defect: they are read once, so the next question finds the dead connection 2 s later |
