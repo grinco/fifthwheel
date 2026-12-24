@@ -9,6 +9,7 @@ from .pads import PadState
 
 HOLD_SECONDS = Press.TAP_SECONDS  # a shorter press is a tap, which belongs to the mode
 MENU_SECONDS = 2.0
+IGNORE_SECONDS = 0.5  # pads, after a change that the player did not make
 
 
 class Mode(Protocol):
@@ -40,6 +41,9 @@ class Modes:
         self._closes: float | None = None  # when the open menu closes by itself
         # What the current mode saw go down. It gets no release without its press.
         self._held: set[tuple[str, int]] = set()
+        self._in_call = False
+        self._back: Mode | None = None  # where to go after the call, until the player switches
+        self.ignore_until = 0.0  # pad presses, which were meant for the mode before
 
     @property
     def open(self) -> bool:
@@ -62,6 +66,8 @@ class Modes:
     def handle(self, event: Event, now: float) -> None:
         self.tick(now)
         match event:
+            case Pad(_, True) if now < self.ignore_until:
+                return
             case Pad(number, True) if self.open:
                 if (number - 1) % 8 < len(self.modes):
                     self.change(self.modes[(number - 1) % 8])
@@ -93,6 +99,20 @@ class Modes:
         if mode is not self.current:
             self.stop()
             self.current = mode
+            self._back = None
+
+    def follow_call(self, in_call: bool, mode: Mode, now: float) -> bool:
+        """Opens this mode when a call starts, and goes back after it. True when it did."""
+        if in_call == self._in_call:
+            return False
+        self._in_call = in_call
+        old, new = self.current, mode if in_call else self._back
+        if new is None or new is old:
+            return False
+        self.change(new)
+        self._back = old if in_call else None
+        self.ignore_until = now + IGNORE_SECONDS
+        return True
 
     def stop(self) -> None:
         """For a mode change, a lost device or shutdown."""

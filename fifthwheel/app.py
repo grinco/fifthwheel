@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import cast
 
-from .apps import config_file, describe, load
+from .apps import auto_call_mode, config_file, describe, load
 from .audio import MIC, Audio, Target
 from .call import DATA, Call, mute_if_left_open, watch_camera
 from .device import BankButton, DialAt, MiniLab, Pad, decode
@@ -45,6 +45,7 @@ class Fifthwheel:
         device_name: str = "MiniLab",
         other_modes: Sequence[Mode] = (),  # after the built-in ones, in the order of the menu
         data: Path = DATA,  # for the marks, and the marker that push-to-talk leaves
+        auto_call: bool = True,  # a Meet call opens Call mode
     ) -> None:
         self.synth = synth
         self.audio = audio
@@ -53,6 +54,7 @@ class Fifthwheel:
         self.data = data
         self.link = Link(self._follow_call)
         self.call = Call(self.mixer, self.link, data)
+        self.auto_call = auto_call
         self.modes = Modes([self.jam, Lessons(synth, self.jam.dials), self.call, *other_modes])
         self.display = Display(port, self.link)
         self._loop = asyncio.get_running_loop()
@@ -232,7 +234,13 @@ class Fifthwheel:
             await asyncio.sleep(PUMP_SECONDS)
 
     def _follow_call(self) -> None:
-        if self.call.tick(time.monotonic()):
+        now = time.monotonic()
+        changed = self.call.tick(now)  # first, because it ends push-to-talk when a call ends
+        if self.auto_call:
+            # A lost extension does not end the call, and Call mode has the warnings.
+            in_call = self.link.calls > 0 or self.link.lost
+            changed |= self.modes.follow_call(in_call, self.call, now)
+        if changed:
             self._light_changed.set()
             self._changed.set()
         if self.mixer.pending:
@@ -258,7 +266,8 @@ class Fifthwheel:
 
 
 async def serve(port: int) -> None:
-    app = Fifthwheel(Synth(), Audio(apps=load(config_file())), port)
+    file = config_file()
+    app = Fifthwheel(Synth(), Audio(apps=load(file)), port, auto_call=auto_call_mode(file))
     running = asyncio.create_task(app.run())
     for number in (signal.SIGINT, signal.SIGTERM):
         asyncio.get_running_loop().add_signal_handler(number, running.cancel)
