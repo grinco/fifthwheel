@@ -6,6 +6,7 @@ from helpers import FakeSound, recording
 from fifthwheel import music
 from fifthwheel.device import LIGHT_VALUES, Click, DialAt, DialTurn, Key, Pad, decode
 from fifthwheel.dial import Dial
+from fifthwheel.instruments import INSTRUMENTS
 from fifthwheel.jam import Jam, loudness
 from fifthwheel.styles import STYLES
 
@@ -293,9 +294,9 @@ def test_switching_the_chord_mode_never_leaves_one_ringing(jam):
     jam.handle(Pad(1, True), 0)
     jam.handle(Pad(1, False), 0)
     tap_dial_1(jam)
-    assert (jam.ringing, jam.pads()[16].label) == (None, "Hold")
-    jam.handle(Pad(16, True), 0)
-    assert (jam.sticky, jam.pads()[16].label) == (True, "Sticky")
+    assert (jam.ringing, jam.view()["chord_mode"]) == (None, "Held chords")
+    tap_dial_1(jam)
+    assert (jam.sticky, jam.view()["chord_mode"]) == (True, "Sticky chords")
     jam.handle(Pad(1, True), 0)
     tap_dial_1(jam)  # while the pad is still held
     assert jam.ringing
@@ -371,3 +372,29 @@ def test_wheel_shows_the_chords_of_the_style(jam, style):
     assert [c["name"] for c in cells if c["colour"] == "white"] == (
         ["Gm"] if style.name == "Funk" else ["G"]
     )
+
+
+def test_pad_16_steps_through_the_instruments(jam):
+    names = []
+    for _ in INSTRUMENTS:
+        names.append(jam.pads()[16].label)
+        press(jam, 16)
+    assert names == [i.name for i in INSTRUMENTS]
+    assert jam.pads()[16].label == names[0]
+    assert jam.sound.take() == [("instrument", n) for n in (1, 2, 3, 4, 5, 0)]
+
+
+def test_a_key_held_through_an_instrument_change_is_let_go(jam):
+    press(jam, 2)
+    jam.handle(Key(67, 90), 0)
+    jam.sound.take()
+    press(jam, 16)
+    jam.handle(Key(67, 0), 0)
+    assert jam.sound.take() == [("instrument", 1), ("key_off", 67)]
+    assert jam.view()["chord"] == "G"
+
+
+def test_the_instrument_is_kept_after_a_stop(jam):
+    press(jam, 16)
+    jam.stop()
+    assert jam.pads()[16].label == INSTRUMENTS[1].name

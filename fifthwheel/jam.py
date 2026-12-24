@@ -6,6 +6,7 @@ from typing import Protocol
 from . import music
 from .device import Click, DialAt, DialTurn, Event, Key, Pad
 from .dial import Dial, Press
+from .instruments import INSTRUMENTS
 from .music import Chord
 from .pads import PadState
 from .styles import STYLES, Style
@@ -14,6 +15,7 @@ from .styles import STYLES, Style
 class Sound(Protocol):
     def key_on(self, note: int, velocity: int) -> None: ...
     def key_off(self, note: int) -> None: ...
+    def instrument(self, number: int) -> None: ...
     def chord_on(self, notes: list[int], strum_ms: int, velocity: int) -> None: ...
     def chord_off(self) -> None: ...
     def level(self, part: str, value: float) -> None: ...
@@ -26,7 +28,7 @@ class Sound(Protocol):
 
 
 RICHNESS = ("Bare", "Full", "Sevenths")
-PAD_FILL, PAD_START, PAD_TAP, PAD_STICKY = 13, 14, 15, 16
+PAD_FILL, PAD_START, PAD_TAP, PAD_INSTRUMENT = 13, 14, 15, 16
 # Half of the hits on real pads read 15 or less and the hardest 107, so soft ones are raised.
 HIT_SOFTEST, HIT_HARDEST = 11, 107
 LOUD_SOFTEST, LOUD_HARDEST = 70, 120
@@ -53,6 +55,7 @@ class Jam:
         self.chord_pad: int | None = None  # the pad that started the chord, while held
         self._press = Press()  # of dial 1
         self.voiced: list[int] = []
+        self.instrument = 0  # the one the keys play, a place in INSTRUMENTS
         self.held: set[int] = set()
         self.lowest_key = 48  # moves with the octave buttons, which only show in the notes
         self.beat = 0
@@ -169,8 +172,9 @@ class Jam:
                 self.sound.beat_stop()
         elif number == PAD_TAP:
             self._tap(now)
-        elif number == PAD_STICKY:
-            self._toggle_sticky()
+        elif number == PAD_INSTRUMENT:
+            self.instrument = (self.instrument + 1) % len(INSTRUMENTS)
+            self.sound.instrument(self.instrument)
 
     def _tap(self, now: float) -> None:
         if self.taps and not TAP_SHORTEST <= now - self.taps[-1] <= TAP_LONGEST:
@@ -238,9 +242,7 @@ class Jam:
             else PadState("green", "", "Start beat")
         )
         pads[PAD_TAP] = PadState("blue", "", "Tap tempo")
-        pads[PAD_STICKY] = PadState(
-            "yellow" if self.sticky else "cyan", "", "Sticky" if self.sticky else "Hold"
-        )
+        pads[PAD_INSTRUMENT] = PadState("cyan", "", INSTRUMENTS[self.instrument].name)
         return pads
 
     def view(self) -> dict[str, object]:
@@ -265,6 +267,7 @@ class Jam:
             "style": self.style.name,
             "wheel": self._wheel(),
             "chord": self.ringing.name if self.ringing else None,
+            "chord_mode": "Sticky chords" if self.sticky else "Held chords",
             "guitar": {
                 "ringing": in_key,
                 "shape": shape,
