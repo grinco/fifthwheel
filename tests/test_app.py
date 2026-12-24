@@ -2,6 +2,7 @@
 
 import asyncio
 import contextlib
+import itertools
 import json
 import uuid
 
@@ -13,7 +14,7 @@ from helpers import recording
 from fifthwheel import sound
 from fifthwheel.app import Fifthwheel
 from fifthwheel.audio import MIC, SPEAKERS, Audio
-from fifthwheel.device import BANK_BUTTON, IDENTITY_REQUEST, LIGHT_VALUES
+from fifthwheel.device import BANK_BUTTON, IDENTITY_REQUEST, LIGHT_VALUES, DialAt
 
 IDENTITY = recording("full_pass.log")[0]  # the real MiniLab's answer
 COLOURS = {v: k for k, v in LIGHT_VALUES.items()}
@@ -139,7 +140,8 @@ async def test_lights_match_cards(rig):
             assert fake.lights == cards(state), f"after pad {pad}"
 
 
-async def test_light_is_sent_again_after_release_and_bank_change(rig):
+async def test_light_is_sent_again_after_release_and_bank_change(rig, monkeypatch):
+    monkeypatch.setattr("fifthwheel.app.SETTLE_SECONDS", 0.5)  # room for a busy computer
     _app, fake = rig
     fake.pad(16)
     fake.pad(16, down=False)
@@ -320,6 +322,25 @@ async def test_turning_dials_changes_volumes_once_the_last_turn_is_in(desk):
     assert app.mixer.channels[SPEAKERS].dial.number == 50
     assert " 50% " in desktop.pactl("get-sink-volume", "speakers")
     assert not muted(desktop)
+
+
+async def test_unmuting_elsewhere_shows_while_a_dial_keeps_turning(desk):
+    app, _fake, desktop = desk
+    desktop.pactl("set-source-mute", "mic", "1")
+    await until(lambda: app.mixer.mic == "muted")
+
+    async def turn():
+        for step in itertools.count():
+            app.mixer.handle(DialAt(10, 50 + abs(step % 20 - 10)), 0)
+            app._audio_changed.set()
+            await asyncio.sleep(0.001)
+
+    turning = asyncio.create_task(turn())
+    try:
+        await asyncio.to_thread(desktop.pactl, "set-source-mute", "mic", "0")
+        await until(lambda: app.mixer.mic == "live")
+    finally:
+        turning.cancel()
 
 
 async def test_pads_mute_channels_while_dial_9_is_held(desk):

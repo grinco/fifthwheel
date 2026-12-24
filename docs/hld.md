@@ -463,3 +463,18 @@ high and four medium findings.
 | Which pad mutes which channel is unclear | Fixed in 3 and the README |
 | Dial 9 is missing from the rule for calls | Fixed in 6.2 |
 | README does not say the mixer is untested | Out of date: the player has tried it. The README says which parts were not tried |
+
+Review of the mixer code, same day. Verdict: **not green**, with two high and four medium
+findings.
+
+| Finding | Outcome |
+|---|---|
+| A tap on an unknown mic mutes only the default one, while a call may use another | Fixed: every microphone found in use is muted too |
+| A missing audio system logs a warning every two seconds | Fixed: it warns once |
+| A microphone that has just started shows as unknown | Not a defect: it is never shown as muted, and PipeWire reports it at once |
+| A silent audio system freezes the mixer, or hangs it for longer than two seconds | Not a defect: the first failed read clears the channels, so nothing is left to write |
+| An unknown mute state could show a percentage | Not adopted: the state cannot occur |
+
+Checking these turned up one more: while a mixer dial kept turning, changes made elsewhere were
+not read, so the page could still say muted after another program had unmuted the mic. Fixed, with
+a test in the running app.

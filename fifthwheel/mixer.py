@@ -85,8 +85,12 @@ class Mixer:
         channel = self.channels[number]
         if not channel.targets and number != MIC:
             return
+        if not channel.targets:  # an unknown microphone: mute it, and any other found in use
+            self._mic_muted, self._mics = True, set()
+            self._mute(MIC, True)
+            return
         now = channel.muted if channel.wanted is None else channel.wanted
-        self._mute(number, not now)  # unknown becomes muted
+        self._mute(number, not now)
 
     def _mute(self, number: int, muted: bool) -> None:
         self.channels[number].wanted = muted
@@ -105,13 +109,15 @@ class Mixer:
     # The audio system
 
     def update(self, snapshot: Snapshot | None) -> None:
-        """Takes in what is true now. Only call it when nothing is pending."""
+        """Takes in what is true now, except where a newer turn or press is still pending."""
         for number, channel in self.channels.items():
             channel.targets = snapshot[number] if snapshot else []
-            channel.wanted = None
             channel.muted = None
+            if (number, "mute") not in self.pending:
+                channel.wanted = None
             if channel.targets:
-                channel.dial.value = min(1.0, max(t.level for t in channel.targets))
+                if (number, "level") not in self.pending:
+                    channel.dial.value = min(1.0, max(t.level for t in channel.targets))
                 channel.muted = all(t.muted for t in channel.targets)
         self._follow_mic()
 
@@ -120,6 +126,8 @@ class Mixer:
         mic = self.channels[MIC]
         if mic.targets:
             names = {t.id for t in mic.targets}
+            if (MIC, "mute") in self.pending:
+                return  # a newer press decides
             if self._mic_muted and not mic.muted and names - self._mics:
                 self._mute(MIC, True)
             else:
