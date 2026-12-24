@@ -21,6 +21,7 @@ from fifthwheel.app import Fifthwheel
 from fifthwheel.audio import MIC, SPEAKERS, Audio
 from fifthwheel.call import marker
 from fifthwheel.device import BANK_BUTTON, IDENTITY_REQUEST, LIGHT_VALUES, DialAt
+from fifthwheel.meet import ORIGIN
 
 IDENTITY = recording("full_pass.log")[0]  # the real MiniLab's answer
 COLOURS = {v: k for k, v in LIGHT_VALUES.items()}
@@ -103,6 +104,13 @@ async def running(port, audio=None, other_modes=(), data=None):
     await until(lambda: set(fake.lights.values()) == {"off"})
     fake.unplug()
     folder.cleanup()
+
+
+@pytest.fixture(autouse=True)
+def no_desktop_notifications(monkeypatch):
+    async def quiet(_call): ...
+
+    monkeypatch.setattr("fifthwheel.app.watch_camera", quiet)
 
 
 @pytest.fixture
@@ -660,6 +668,40 @@ async def test_hold_to_talk_through_the_whole_app(desk):
         await until(lambda: muted(desktop))
         await until(lambda: not marker(app.data).exists())
         assert (await page.settle())["call"]["mic"] == "muted"
+
+
+async def test_a_meet_call_through_the_whole_app(desk):
+    """The test plays the extension: Meet is muted and its camera is on."""
+    app, fake, desktop = desk
+    url = f"http://127.0.0.1:{app.display.port}/extension"
+    states = {"mic": "off", "camera": "on", "hand": "off"}
+    async with aiohttp.ClientSession() as session:
+        page = await open_page(session, app.display.port)
+        chrome = await session.ws_connect(url, origin=ORIGIN)
+
+        async def told(wanted):
+            while (command := json.loads(await chrome.receive_str(timeout=2))) != wanted:
+                assert command == {"do": "hold", "phase": "renew"}
+
+        await chrome.send_json({"calls": [states]})
+        await until(lambda: app.link.calls == 1)
+        call = (await page.settle())["call"]
+        assert (call["in_call"], call["mic"], call["camera"]) == (True, "muted", "on")
+        app.modes.change(app.call)
+        fake.pad(2)
+        await told({"do": "hold", "phase": "start"})
+        await chrome.send_json({"calls": [states | {"mic": "on"}]})
+        await until(lambda: app.call.mic == "live")
+        await told({"do": "hold", "phase": "renew"})
+        fake.pad(2, down=False)
+        await told({"do": "hold", "phase": "end"})
+        assert not muted(desktop)
+        # Meet does not obey, so the system microphone is muted instead.
+        await until(lambda: muted(desktop))
+        await chrome.close()
+        await until(lambda: app.link.lost)
+        call = (await page.settle())["call"]
+        assert (call["mic"], call["camera"], len(call["warnings"])) == ("muted", "unknown", 2)
 
 
 async def test_the_menu_ends_hold_to_talk(desk):

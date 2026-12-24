@@ -7,6 +7,8 @@ from pathlib import Path
 
 from aiohttp import WSMsgType, web
 
+from . import meet
+
 STATIC = Path(__file__).parent / "static"
 HEADERS = {
     "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; "
@@ -32,8 +34,9 @@ FILES = {
 
 
 class Display:
-    def __init__(self, port: int) -> None:
+    def __init__(self, port: int, link: meet.Link | None = None) -> None:
         self.port = port
+        self.link = link  # None leaves the Chrome extension out
         self._latest = "{}"
         self._pages: set[web.WebSocketResponse] = set()
         self._runner: web.AppRunner | None = None
@@ -43,6 +46,8 @@ class Display:
         for path, file in FILES.items():
             app.router.add_get(path, self._file(file))
         app.router.add_get("/state", self._state)
+        if self.link:
+            app.router.add_get(meet.PATH, self.link.handle)
         return app
 
     async def start(self) -> None:
@@ -53,6 +58,8 @@ class Display:
     async def stop(self) -> None:
         for page in list(self._pages):
             await page.close()
+        if self.link:
+            await self.link.close()
         if self._runner:
             await self._runner.cleanup()
 
@@ -79,7 +86,11 @@ class Display:
     ) -> web.StreamResponse:
         hosts = {f"127.0.0.1:{self.port}", f"localhost:{self.port}"}
         origin = request.headers.get("Origin")
-        if request.host not in hosts or (origin and origin not in {f"http://{h}" for h in hosts}):
+        if request.path == meet.PATH:
+            allowed = origin == meet.ORIGIN  # not even our own page
+        else:
+            allowed = not origin or origin in {f"http://{h}" for h in hosts}
+        if request.host not in hosts or not allowed:
             raise web.HTTPForbidden
         return await handler(request)
 

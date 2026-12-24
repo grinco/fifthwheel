@@ -1,0 +1,406 @@
+"""The real extension in a headless Chrome, against a made-up Meet page and the real server.
+
+Nothing here reaches the internet, the user's own Chrome or a running Fifthwheel.
+"""
+
+import asyncio
+import base64
+import contextlib
+import fcntl
+import itertools
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from fifthwheel import meet
+from fifthwheel.server import Display
+
+EXTENSION = Path(__file__).parent.parent / "extension"
+PAGE = (Path(__file__).parent / "fixtures/meet.html").read_bytes()
+FLATPAK = "com.google.Chrome"
+
+
+def chrome_command(folder):
+    for name in ("google-chrome", "chromium", "chromium-browser"):
+        if path := shutil.which(name):
+            return [path]
+    if shutil.which("flatpak"):
+        found = subprocess.run(["flatpak", "info", FLATPAK], capture_output=True, check=False)
+        if found.returncode == 0:
+            return ["flatpak", "run", "--die-with-parent", f"--filesystem={folder}", FLATPAK]
+    return None
+
+
+async def until(check, seconds=8.0):
+    for _ in range(int(seconds / 0.02)):
+        if check():
+            return
+        await asyncio.sleep(0.02)
+    raise AssertionError("timed out")
+
+
+class Chrome:
+    """Talks to Chrome's DevTools through a pipe, the only way it takes an extension by itself."""
+
+    async def start(self, command, folder):
+        self.ids = itertools.count(1)
+        self.answers = {}
+        self.tasks = set()
+        ends = [os.pipe(), os.pipe()]
+        # High numbers, so that the shell's own 3 and 4 cannot collide with them.
+        theirs = [fcntl.fcntl(fd, fcntl.F_DUPFD, 50) for fd in (ends[0][0], ends[1][1])]
+        self.process = await asyncio.create_subprocess_exec(
+            "bash", "-c", f'exec "$@" 3<&{theirs[0]} 4>&{theirs[1]}', "chrome", *command,
+            "--headless=new", f"--user-data-dir={folder}/profile", "--no-first-run",
+            "--disable-background-networking", "--disable-component-update",
+            "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
+            "--remote-debugging-pipe", "--enable-unsafe-extension-debugging", "about:blank",
+            pass_fds=theirs, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )  # fmt: skip
+        for fd in (ends[0][0], ends[1][1], *theirs):
+            os.close(fd)
+        self.to = os.fdopen(ends[0][1], "wb", buffering=0)
+        reader = asyncio.StreamReader(limit=2**24)
+        self.transport, _ = await asyncio.get_running_loop().connect_read_pipe(
+            lambda: asyncio.StreamReaderProtocol(reader), os.fdopen(ends[1][0], "rb")
+        )
+        self.listener = asyncio.create_task(self._listen(reader))
+
+    async def _listen(self, reader):
+        with contextlib.suppress(asyncio.IncompleteReadError):
+            while True:
+                message = json.loads((await reader.readuntil(b"\0"))[:-1])
+                if message.get("id") in self.answers:
+                    self.answers.pop(message["id"]).set_result(message)
+                elif message.get("method") == "Fetch.requestPaused":
+                    task = asyncio.create_task(self._serve(message))
+                    self.tasks.add(task)
+                    task.add_done_callback(self.tasks.discard)
+
+    async def _serve(self, message):
+        await self.ask(
+            "Fetch.fulfillRequest", message["sessionId"],
+            requestId=message["params"]["requestId"], responseCode=200,
+            responseHeaders=[{"name": "Content-Type", "value": "text/html"}],
+            body=base64.b64encode(PAGE).decode(),
+        )  # fmt: skip
+
+    async def ask(self, method, session=None, **params):
+        number = next(self.ids)
+        answer = self.answers[number] = asyncio.get_running_loop().create_future()
+        message = {"id": number, "method": method, "params": params}
+        if session:
+            message["sessionId"] = session
+        self.to.write(json.dumps(message).encode() + b"\0")
+        reply = await asyncio.wait_for(answer, 15)
+        assert "error" not in reply, reply
+        return reply["result"]
+
+    async def open(self, path="/call"):
+        target = (await self.ask("Target.createTarget", url="about:blank"))["targetId"]
+        attached = await self.ask("Target.attachToTarget", targetId=target, flatten=True)
+        tab = Tab(self, target, attached["sessionId"])
+        await self.ask("Fetch.enable", tab.session, patterns=[{"urlPattern": "*"}])
+        await self.ask("Page.navigate", tab.session, url="https://meet.google.com" + path)
+        return tab
+
+    async def workers(self):
+        targets = (await self.ask("Target.getTargets"))["targetInfos"]
+        return [
+            t["targetId"]
+            for t in targets
+            if t["type"] == "service_worker" and t["url"].startswith(meet.ORIGIN)
+        ]
+
+    async def stop(self):
+        with contextlib.suppress(Exception):
+            await self.ask("Browser.close")
+        try:
+            await asyncio.wait_for(self.process.wait(), 10)
+        except TimeoutError:
+            self.process.kill()
+            await self.process.wait()
+        self.listener.cancel()
+        self.transport.close()
+        self.to.close()
+
+
+class Tab:
+    def __init__(self, chrome, target, session):
+        self.chrome, self.target, self.session = chrome, target, session
+
+    async def run(self, script):
+        reply = await self.chrome.ask(
+            "Runtime.evaluate", self.session, expression=script, returnByValue=True
+        )
+        assert "exceptionDetails" not in reply, reply
+        return reply["result"].get("value")
+
+    async def muted(self):
+        return await self.run("value('mic')") == "true"
+
+    async def until_muted(self, muted=True, seconds=5.0):
+        """How long it took."""
+        loop = asyncio.get_running_loop()
+        start = loop.time()
+        while loop.time() - start < seconds:
+            if await self.muted() == muted:
+                return loop.time() - start
+            await asyncio.sleep(0.02)
+        raise AssertionError("still live" if muted else "still muted")
+
+    async def stays_muted(self, seconds):
+        for _ in range(int(seconds / 0.05)):
+            assert await self.muted()
+            await asyncio.sleep(0.05)
+
+    async def close(self):
+        await self.chrome.ask("Target.closeTarget", targetId=self.target)
+
+
+class Rig:
+    async def start(self, chrome, port):
+        self.chrome, self.port = chrome, port
+        self.link = meet.Link()
+        self.display = Display(port, self.link)
+        await self.display.start()
+
+    async def call(self):
+        tab = await self.chrome.open()
+        await until(lambda: self.link.calls == 1)
+        assert self.link.mic == "muted"
+        return tab
+
+    async def hold(self, seconds):
+        """Holds push-to-talk without letting go."""
+        for _ in range(int(seconds / 0.2)):
+            self.link.hold_mic(True)
+            await asyncio.sleep(0.2)
+
+
+@pytest.fixture
+async def rig(unused_tcp_port, tmp_path):
+    command = chrome_command(tmp_path)
+    if command is None:
+        pytest.skip("Chrome is not installed")
+    # A copy with this test's port. The original would talk to a running Fifthwheel.
+    copy = shutil.copytree(EXTENSION, tmp_path / "extension")
+    worker = (copy / "worker.js").read_text()
+    assert worker.count(":8765/") == 1
+    (copy / "worker.js").write_text(worker.replace(":8765/", f":{unused_tcp_port}/"))
+    chrome, rig = Chrome(), Rig()
+    await rig.start(chrome, unused_tcp_port)
+    await chrome.start(command, tmp_path)
+    try:
+        loaded = await chrome.ask("Extensions.loadUnpacked", path=str(copy))
+        assert f"chrome-extension://{loaded['id']}" == meet.ORIGIN
+        yield rig
+    finally:
+        await chrome.stop()
+        await rig.display.stop()
+
+
+async def test_a_whole_call(rig):
+    link = rig.link
+    tab = await rig.chrome.open("/lobby")
+    await asyncio.sleep(2)
+    assert link.calls == 0
+    await tab.run("join()")
+    await until(
+        lambda: (link.calls, link.mic, link.camera, link.hand) == (1, "muted", "off", "down")
+    )
+
+    link.set_mic(False)  # already so, and pressing would unmute
+    await asyncio.sleep(0.5)
+    assert await tab.run("presses.mic") == 0
+    link.set_mic(True)
+    link.set_camera(True)
+    link.set_hand(True)
+    await until(lambda: (link.mic, link.camera, link.hand) == ("live", "on", "up"))
+    assert await tab.run("presses") == {"mic": 1, "camera": 1, "hand": 1, "leave": 0}
+    link.set_mic(False)
+    link.set_camera(False)
+    link.set_hand(False)
+    await until(lambda: (link.mic, link.camera, link.hand) == ("muted", "off", "down"))
+
+    await tab.run("flip('mic')")  # by hand, in Meet
+    await until(lambda: link.mic == "live")
+    link.leave()
+    await until(lambda: link.calls == 0)
+    assert not link.lost
+    assert await tab.run("presses.leave") == 1
+
+
+async def test_what_cannot_be_read_is_unknown_and_never_pressed(rig):
+    tab = await rig.call()
+    for broken in (
+        "get('mic').removeAttribute('data-is-muted')",
+        "get('mic').setAttribute('data-is-muted', 'maybe')",
+        "add('mic', 'true')",
+        "get('mic').remove()",
+    ):
+        await tab.run(broken)
+        await until(lambda: rig.link.mic == "unknown")
+        rig.link.set_mic(True)
+        rig.link.set_mic(False)
+        await asyncio.sleep(0.3)
+        assert await tab.run("presses.mic") == 0, broken
+        await tab.run("join()")
+        await until(lambda: rig.link.mic == "muted")
+
+
+async def test_a_press_without_effect_is_unknown(rig):
+    tab = await rig.call()
+    await tab.run("deaf = 1")
+    rig.link.set_camera(True)
+    await until(lambda: rig.link.camera == "unknown", 3)
+    await until(lambda: rig.link.camera == "off", 4)
+    assert await tab.run("presses.camera") == 1
+
+
+async def test_muting_is_tried_again(rig):
+    tab = await rig.call()
+    rig.link.set_mic(True)
+    await until(lambda: rig.link.mic == "live")
+    await tab.run("deaf = 1")
+    rig.link.set_mic(False)
+    await tab.until_muted()
+    await until(lambda: rig.link.mic == "muted")
+
+
+async def test_push_to_talk_ends_muted(rig):
+    tab = await rig.call()
+    await rig.hold(1.6)
+    assert not await tab.muted()
+    assert rig.link.mic == "live"
+    rig.link.hold_mic(False)
+    assert await tab.until_muted() < 0.8
+
+    # Let go before Meet has shown the first press.
+    rig.link.hold_mic(True)
+    await asyncio.sleep(0.05)
+    rig.link.hold_mic(False)
+    await asyncio.sleep(0.5)
+    await tab.until_muted()
+    await tab.stays_muted(1)
+
+    # The same, with a Meet so slow that the press already counts as failed.
+    await tab.run("delay = 1500")
+    rig.link.hold_mic(True)
+    await asyncio.sleep(0.05)
+    rig.link.hold_mic(False)
+    await tab.until_muted(False)
+    await tab.until_muted()
+    await tab.stays_muted(2)
+
+
+async def test_push_to_talk_ends_when_renewals_stop(rig):
+    tab = await rig.call()
+    await rig.hold(1)
+    assert not await tab.muted()
+    assert await tab.until_muted() < 2
+    rig.link._send({"do": "hold", "phase": "renew"})  # one that was held up on the way
+    await tab.stays_muted(0.8)
+
+
+async def test_push_to_talk_ends_muted_once_the_button_works_again(rig):
+    tab = await rig.call()
+    for broken, mended in (
+        ("get('mic').disabled = true", "get('mic').disabled = false"),
+        (
+            "get('mic').setAttribute('aria-disabled', 'true')",
+            "get('mic').setAttribute('aria-disabled', 'false')",
+        ),
+        (
+            "get('mic').removeAttribute('data-is-muted')",
+            "get('mic').setAttribute('data-is-muted', 'false')",
+        ),
+    ):
+        await rig.hold(0.8)
+        assert not await tab.muted()
+        presses = await tab.run("presses.mic")
+        await tab.run(broken)
+        await asyncio.sleep(3.5)  # so that no timer of an earlier press is left
+        assert await tab.run("presses.mic") == presses
+        await tab.run(mended)
+        await tab.until_muted()
+        await until(lambda: rig.link.mic == "muted")
+
+
+async def test_push_to_talk_ends_in_a_hidden_tab(rig):
+    """Chrome slows the timers of hidden tabs."""
+    tab = await rig.call()
+    other = await rig.chrome.open("/lobby")
+    await rig.chrome.ask("Target.activateTarget", targetId=other.target)
+    assert await tab.run("document.hidden")
+    await rig.hold(2.4)
+    assert not await tab.muted()
+    loop = asyncio.get_running_loop()
+    start = loop.time()
+    while await tab.run("presses.mic") < 2:
+        await asyncio.sleep(0.02)
+    print("pressed after", loop.time() - start)
+    assert loop.time() - start < 3
+    await tab.until_muted()
+
+
+async def test_push_to_talk_leaves_a_live_microphone_live(rig):
+    tab = await rig.call()
+    rig.link.set_mic(True)
+    await until(lambda: rig.link.mic == "live")
+    await rig.hold(0.6)
+    rig.link.hold_mic(False)
+    await asyncio.sleep(1.5)
+    assert not await tab.muted()
+
+
+async def test_muted_and_lost_when_the_worker_dies(rig):
+    tab = await rig.call()
+    await rig.hold(0.8)
+    assert not await tab.muted()
+    (worker,) = await rig.chrome.workers()
+    await rig.chrome.ask("Target.closeTarget", targetId=worker)
+    assert await tab.until_muted() < 0.9  # sooner than the hold timer
+    await until(lambda: rig.link.lost)
+    await until(lambda: rig.link.calls == 1)  # it comes back by itself
+    assert (rig.link.lost, rig.link.mic) == (False, "muted")
+
+
+async def test_muted_and_lost_when_the_extension_is_removed(rig):
+    tab = await rig.call()
+    await rig.hold(0.8)
+    assert not await tab.muted()
+    await rig.chrome.ask("Extensions.uninstall", id=meet.ORIGIN.removeprefix("chrome-extension://"))
+    assert await tab.until_muted() < 0.9  # sooner than the hold timer
+    await until(lambda: rig.link.lost)
+
+
+async def test_muted_when_fifthwheel_stops_and_back_when_it_starts(rig):
+    tab = await rig.call()
+    await rig.hold(0.8)
+    assert not await tab.muted()
+    await rig.display.stop()
+    assert await tab.until_muted() < 2
+    await rig.start(rig.chrome, rig.port)
+    await until(lambda: rig.link.calls == 1)
+
+
+async def test_two_calls(rig):
+    first = await rig.call()
+    rig.link.set_mic(True)
+    await until(lambda: rig.link.mic == "live")
+    second = await rig.chrome.open()
+    await until(lambda: rig.link.calls == 2)
+    await second.run("flip('mic')")
+    await asyncio.sleep(0.3)
+    rig.link.set_mic(False)
+    await until(lambda: rig.link.mic == "muted")
+    assert await first.muted()
+    assert await second.muted()
+    await second.close()
+    await until(lambda: rig.link.calls == 1)
+    assert not rig.link.lost
