@@ -4,10 +4,11 @@ import argparse
 import asyncio
 import logging
 import signal
+import sys
 import time
 from collections.abc import Sequence
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from .apps import auto_call_mode, config_file, describe, load
 from .audio import MIC, Audio, Target
@@ -23,10 +24,14 @@ from .pads import PadState
 from .server import Display
 from .service import install, remove
 from .sessions import Report
-from .sound import Synth
+from .setup import cannot_start, setup
+
+if TYPE_CHECKING:
+    from .sound import Synth  # needs FluidSynth, which may be missing until after --setup
 
 log = logging.getLogger(__name__)
 PORT = 8765
+EXTENSION = Path(__file__).parent / "extension"
 PUMP_SECONDS = 0.025
 SCAN_SECONDS = 2.0
 READ_SECONDS = 0.001  # between two looks for messages from the MiniLab
@@ -41,7 +46,7 @@ BLINK_SECONDS = 0.25  # on, then the same off; style.css has the same rate
 class Fifthwheel:
     def __init__(
         self,
-        synth: Synth,
+        synth: "Synth",
         audio: Audio | None = None,  # None leaves the desktop's volumes alone
         port: int = PORT,
         device_name: str = "MiniLab",
@@ -281,6 +286,8 @@ class Fifthwheel:
 
 
 async def serve(port: int) -> None:
+    from .sound import Synth
+
     file = config_file()
     app = Fifthwheel(Synth(), Audio(apps=load(file)), port, auto_call=auto_call_mode(file))
     running = asyncio.create_task(app.run())
@@ -298,6 +305,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="fifthwheel", description=__doc__)
     parser.add_argument("--port", type=int, default=PORT, help="for the page (default %(default)s)")
     parser.add_argument("--apps", action="store_true", help="list what plays now and its dial")
+    parser.add_argument(
+        "--setup", action="store_true", help="fetch the sounds, say what is missing"
+    )
+    parser.add_argument("--extension", action="store_true", help="show the Chrome extension folder")
     parser.add_argument("--install-service", action="store_true", help="start after every login")
     parser.add_argument("--remove-service", action="store_true", help="undo --install-service")
     options = parser.parse_args()
@@ -309,4 +320,11 @@ def main() -> None:
     if options.install_service or options.remove_service:
         print(install() if options.install_service else remove())
         return
+    if options.setup:
+        sys.exit(0 if setup() else 1)
+    if options.extension:
+        print(EXTENSION)
+        return
+    if problem := cannot_start():
+        sys.exit(problem)
     asyncio.run(serve(options.port))

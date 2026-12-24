@@ -162,7 +162,7 @@ def test_tone_changes_brightness_while_ringing(synth):
 
 
 def test_missing_sounds_are_explained(tmp_path):
-    with pytest.raises(FileNotFoundError, match="README"):
+    with pytest.raises(FileNotFoundError, match="--setup"):
         sound.Synth(tmp_path / "none.sf2", driver=None)
 
 
