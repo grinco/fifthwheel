@@ -12,6 +12,7 @@ from typing import cast
 from .apps import auto_call_mode, config_file, describe, load
 from .audio import MIC, Audio, Target
 from .call import DATA, Call, mute_if_left_open, watch_camera
+from .code import Code, work
 from .device import BankButton, DialAt, MiniLab, Pad, decode
 from .jam import Jam
 from .lessons import Lessons
@@ -21,6 +22,7 @@ from .modes import Mode, Modes
 from .pads import PadState
 from .server import Display
 from .service import install, remove
+from .sessions import Report
 from .sound import Synth
 
 log = logging.getLogger(__name__)
@@ -55,8 +57,11 @@ class Fifthwheel:
         self.link = Link(self._follow_call)
         self.call = Call(self.mixer, self.link, data)
         self.auto_call = auto_call
-        self.modes = Modes([self.jam, Lessons(synth, self.jam.dials), self.call, *other_modes])
-        self.display = Display(port, self.link)
+        self.code = Code()
+        self.modes = Modes(
+            [self.jam, Lessons(synth, self.jam.dials), self.call, self.code, *other_modes]
+        )
+        self.display = Display(port, self.link, self._hear)
         self._loop = asyncio.get_running_loop()
         self.minilab = MiniLab(device_name)
         self._changed = asyncio.Event()
@@ -119,6 +124,15 @@ class Fifthwheel:
             self._lit.pop(pad, None)
         self._light_changed.set()
 
+    def _refresh(self) -> None:
+        self._light_changed.set()
+        self._changed.set()
+
+    def _hear(self, report: Report) -> None:
+        """A Claude Code session changed. Heard in every mode, so Code is right when opened."""
+        self.code.hear(report, time.monotonic())
+        self._refresh()
+
     async def run(self) -> None:
         if self.audio:
             await mute_if_left_open(self.audio, self.data)
@@ -133,6 +147,7 @@ class Fifthwheel:
             tasks.create_task(self._blink())
             tasks.create_task(self._draw())
             tasks.create_task(watch_camera(self.call))
+            tasks.create_task(work(self.code, self._refresh))
             if self.audio:
                 tasks.create_task(self._listen(self.audio))
                 tasks.create_task(self._mix(self.audio))
@@ -178,8 +193,8 @@ class Fifthwheel:
         while True:
             await asyncio.sleep(BLINK_SECONDS)
             self._blink_on = not self._blink_on
-            self._light_changed.set()
-            self._changed.set()
+            self.code.tick(time.monotonic())
+            self._refresh()
 
     async def _listen(self, audio: Audio) -> None:
         warned = False

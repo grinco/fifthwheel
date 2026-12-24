@@ -1,0 +1,338 @@
+"""Code mode: a pad for each Claude Code session, and quick actions. Pure logic, except `work`."""
+
+import asyncio
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass
+from functools import partial
+
+from . import terminal
+from .device import DialAt, DialTurn, Event, Pad
+from .dial import Dial
+from .pads import PadState
+from .sessions import (
+    DONE,
+    ERROR,
+    NEEDS_YOU,
+    PADS,
+    UNKNOWN,
+    WORKING,
+    Place,
+    Report,
+    Session,
+    Sessions,
+)
+from .terminal import Refused
+
+log = logging.getLogger(__name__)
+ARMED_SECONDS = 3.0
+TURN_TICKS = 4  # dial 1 ticks for the next session, as for the wheel in Jam
+LOOKS = {
+    WORKING: ("blue", False),
+    NEEDS_YOU: ("yellow", True),
+    DONE: ("green", False),
+    ERROR: ("red", True),
+    UNKNOWN: ("white", False),
+}
+# Harmless if they land anywhere else. terminal.SAFE_TEXT says which characters are allowed.
+ACTIONS: dict[str, dict[str, str]] = {
+    "Daily": {
+        "Continue": "Continue with the next step",
+        "Run tests": "Run the tests and tell me the result",
+        "Review diff": "Review the current diff and list any problems",
+        "Summarise": "Summarise what you did and what is left",
+        "Commit": "Commit the changes with a clear message",
+        "Explain": "Explain the last change in simple words",
+        "Plan first": "Make a short plan and wait for my answer",
+        "Update docs": "Update the docs to match the changes",
+    },
+    "Checking": {
+        "Find bugs": "Look for bugs in the last change",
+        "Add tests": "Add tests for the last change",
+        "Edge cases": "List edge cases the last change does not handle",
+        "Simplify": "Simplify the last change without changing what it does",
+        "Security": "Check the last change for security problems",
+        "Lint": "Run the linters and fix what they find",
+        "Try it": "Run the program and check that the last change works",
+        "What next": "Suggest what to do next and wait for my answer",
+    },
+}
+SETS = list(ACTIONS)
+
+
+@dataclass(frozen=True)
+class Request:
+    """Something to do in a terminal: type `text`, or without one only show the window."""
+
+    session: str
+    folder: str
+    place: Place
+    text: str = ""
+
+
+@dataclass(frozen=True)
+class Armed:
+    pad: int
+    label: str
+    request: Request
+    until: float
+
+
+class Code:
+    name = "Code"
+
+    def __init__(self, sessions: Sessions | None = None) -> None:
+        self.sessions = sessions or Sessions(terminal.running)
+        self.selected: str | None = None
+        self.armed: Armed | None = None
+        self.message = ""
+        self.request: Request | None = None  # for `work`, until it is finished or cancelled
+        self.wanted = asyncio.Event()
+        self.set = Dial("Action set", 0, 0, len(SETS) - 1)
+        self.ticks = 0
+        self.now = 0.0
+
+    # Events
+
+    def hear(self, report: Report, now: float) -> None:
+        self.sessions.hear(report, now)
+        self._tidy(now)
+
+    def tick(self, now: float) -> None:
+        """Time alone disarms, makes a session Unknown and finds the ones that ended."""
+        self.sessions.tick(now)
+        self._tidy(now)
+
+    def handle(self, event: Event, now: float) -> None:
+        self._tidy(now)
+        match event:
+            case Pad(number, True) if number <= PADS:
+                if session := self.sessions.pads.get(number):
+                    self._select(session)
+                    self._show(session)
+            case Pad(number, True):
+                self._press_action(number, now)
+            case DialTurn(1, ticks):
+                self._turn(ticks)
+            case DialAt(5, position):
+                old = self.set.number
+                self.set.value = self.set.follow(position)
+                if self.set.number != old:
+                    self.armed = None
+
+    def stop(self) -> None:
+        """Disarms, and holds back the Enter of anything being typed."""
+        self.armed = self.request = None
+        self.message, self.ticks = "", 0
+
+    def _tidy(self, now: float) -> None:
+        self.now = now
+        visible = [self.sessions.pads[n].id for n in sorted(self.sessions.pads) if n <= PADS]
+        if self.selected not in visible:
+            self.selected = visible[0] if visible else None
+            self.armed = None
+        if self.armed and (now >= self.armed.until or self._refusal(self.armed.request)):
+            self.armed = None
+
+    def _select(self, session: Session) -> None:
+        self.selected, self.armed, self.message = session.id, None, ""
+
+    def _turn(self, ticks: int) -> None:
+        if ticks * self.ticks < 0:
+            self.ticks = 0
+        self.ticks += ticks
+        steps = int(self.ticks / TURN_TICKS)
+        self.ticks -= steps * TURN_TICKS
+        pads = [n for n in sorted(self.sessions.pads) if n <= PADS]
+        if steps and pads:
+            here = next(i for i, n in enumerate(pads) if self._chosen(self.sessions.pads[n]))
+            there = min(len(pads) - 1, max(0, here + steps))
+            if there != here:
+                self._select(self.sessions.pads[pads[there]])
+
+    def _chosen(self, session: Session) -> bool:
+        return session.id == self.selected
+
+    def _show(self, session: Session) -> None:
+        if self.request and self.request.text:
+            self.message = "Selected. Still sending the last action"
+        elif not session.place or not session.place.sty:
+            self.message = "Its window cannot be shown: it is not in a GNU screen window"
+        else:
+            self._ask(Request(session.id, session.folder, session.place))
+
+    def _press_action(self, pad: int, now: float) -> None:
+        armed, self.armed = self.armed, None
+        self.message = ""
+        if self.request and self.request.text:
+            self.message = "Not sent. Still sending the last action"
+        elif armed and armed.pad == pad:
+            self.message = f"Sending to {armed.request.folder}"
+            self._ask(armed.request)
+        else:
+            label, text = list(ACTIONS[self._set_name].items())[pad - PADS - 1]
+            session = self.sessions.find(self.selected or "")
+            if session is None:
+                self.message = "Not sent. No session is selected"
+            elif not session.place or not session.place.sty:
+                self.message = "Not sent. It is not in a GNU screen window"
+            else:
+                request = Request(session.id, session.folder, session.place, text)
+                if why := self._refusal(request):
+                    self.message = f"Not sent. {why}"
+                else:
+                    self.armed = Armed(pad, label, request, now + ARMED_SECONDS)
+
+    def _refusal(self, request: Request) -> str:
+        """Why this action may not be sent now, or nothing."""
+        session = self.sessions.find(request.session)
+        if session is None:
+            return "The session ended"
+        state = session.state(self.now)
+        if state != DONE:
+            return f"The session must be Done, and it is: {state}"
+        if session.place != request.place:
+            return "The session moved to another window"
+        return ""
+
+    def _ask(self, request: Request) -> None:
+        self.request = request
+        self.wanted.set()
+
+    # For `work`
+
+    def check(self, request: Request) -> None:
+        if self.request is not request:
+            raise Refused("It was cancelled")
+        if why := self._refusal(request):
+            raise Refused(why)
+
+    def finish(self, request: Request, message: str) -> None:
+        if self.request is request:
+            self.request = None
+        if self.request is None:
+            self.message = message  # also after stop(), as the text may still be at a prompt
+
+    # State
+
+    @property
+    def _set_name(self) -> str:
+        return SETS[self.set.number]
+
+    def _name(self, session: Session) -> str:
+        """The folder, with the window's number when two sessions share the folder."""
+        same = [s for s in self.sessions.pads.values() if s.folder == session.folder]
+        folder = session.folder or "No name"
+        if len(same) > 1 and session.place and session.place.sty:
+            return f"{folder} {session.place.number}"
+        return folder
+
+    def pads(self) -> dict[int, PadState]:
+        pads = {}
+        for number in range(1, PADS + 1):
+            session = self.sessions.pads.get(number)
+            if session is None:
+                pads[number] = PadState("off", "Empty", "No session")
+                continue
+            state = session.state(self.now)
+            colour, blink = LOOKS[state]
+            role = f"{state}, selected" if self._chosen(session) else state
+            pads[number] = PadState(colour, role, self._name(session), blink)
+        chosen = self.sessions.find(self.selected or "")
+        ready = chosen and chosen.place and chosen.place.sty and chosen.state(self.now) == DONE
+        for number, label in enumerate(ACTIONS[self._set_name], start=PADS + 1):
+            if self.armed and self.armed.pad == number:
+                pads[number] = PadState("yellow", "Armed", f"{label}? Again", True)
+            else:
+                role = "Action" if ready else "Not now"
+                pads[number] = PadState("cyan" if ready else "off", role, label)
+        return pads
+
+    def view(self) -> dict[str, object]:
+        """Everything the page shows. The page works nothing out for itself."""
+        chosen = self.sessions.find(self.selected or "")
+        extra = sum(n > PADS for n in self.sessions.pads)
+        armed = self.armed
+        ready = self.pads()[PADS + 1].colour != "off"
+        return {
+            "title": self._title(),
+            "extra": f"{extra} more without a pad" if extra else "",
+            "selected": {
+                "name": self._name(chosen), "detail": self._detail(chosen),
+            } if chosen else None,
+            "set": self._set_name,
+            "ready": "Ready to send" if ready else "Not now: the session must be Done",
+            "actions": [
+                {"pad": n, "label": label, "text": text, "armed": bool(armed and armed.pad == n)}
+                for n, (label, text) in enumerate(ACTIONS[self._set_name].items(), start=PADS + 1)
+            ],
+            "armed": {
+                "label": armed.label, "text": armed.request.text, "to": armed.request.folder,
+                "window": f"GNU screen window {armed.request.place.number}",
+            } if armed else None,
+            "message": self.message,
+            "dials": self.dial_view(),
+        }  # fmt: skip
+
+    def _title(self) -> str:
+        sessions = [self.sessions.pads[n] for n in sorted(self.sessions.pads)]
+        for state, words in ((NEEDS_YOU, "needs you"), (ERROR, "stopped on an error")):
+            names = [self._name(s) for s in sessions if s.state(self.now) == state]
+            if names:
+                return f"{names[0]} {words}" + (f", and {len(names) - 1} more" * (len(names) > 1))
+        return "Nothing needs you" if sessions else "No sessions yet"
+
+    def _detail(self, session: Session) -> str:
+        state = session.state(self.now)
+        minutes = int((self.now - session.since) / 60)
+        ago = "just now" if minutes < 1 else f"{minutes} min ago"
+        if state == NEEDS_YOU:
+            return f"Needs you: {session.tool}" if session.tool else "Needs you"
+        if state == UNKNOWN:
+            return "Unknown. It was working, but said nothing for 10 minutes"
+        if state == WORKING:
+            return f"Working for {minutes} min" if minutes else "Working"
+        return f"{state}, {ago}"
+
+    def dial_view(self) -> list[dict[str, object]]:
+        shown = [self.sessions.pads[n] for n in sorted(self.sessions.pads) if n <= PADS]
+        here = next((i for i, s in enumerate(shown) if self._chosen(s)), 0)
+        used: dict[int, tuple[str, float, str]] = {
+            1: (
+                "Session",
+                here / max(1, len(shown) - 1),
+                self._name(shown[here]) if shown else "None",
+            ),
+            5: (self.set.label, self.set.value, self._set_name),
+        }
+        view: list[dict[str, object]] = []
+        for number in range(1, 9):
+            label, value, text = used.get(number, ("Free", 0.0, "Not used"))
+            view.append({"number": number, "label": label, "value": value, "text": text})
+        return view
+
+
+async def work(code: Code, changed: Callable[[], None]) -> None:
+    """Does what Code asks for in the terminal. Runs for as long as the app."""
+    while True:
+        await code.wanted.wait()
+        code.wanted.clear()
+        request = code.request
+        if request is None:
+            continue
+        try:
+            if request.text:
+                await terminal.send(request.place, request.text, partial(code.check, request))
+                message = f"Sent to {request.folder}: {request.text}"
+            else:
+                await terminal.show(request.place)
+                message = ""
+        except Refused as why:
+            message = f"{'Not sent' if request.text else 'Its window was not shown'}. {why}"
+        except OSError:
+            message = "The terminal could not be reached"
+        except Exception:  # one failed action must not stop the whole app
+            log.exception("A quick action failed")
+            message = "Something went wrong. Look at the window before trying again"
+        code.finish(request, message)
+        changed()

@@ -83,7 +83,7 @@ a distance.
 | Pad 15 | Tap two or more times to set the tempo |
 | Pad 16 | Next instrument for the keys: piano, electric piano, organ, strings, vibraphone, synth lead |
 | Tap dial 1 | Switch chords between sticky and hold |
-| Hold dial 1 for half a second, press a pad | Choose a mode from the menu: Jam, Lessons or Call |
+| Hold dial 1 for half a second, press a pad | Choose a mode from the menu: Jam, Lessons, Call or Code |
 | Keys | Only the notes that fit the key and style make a sound |
 | Dials 1-4 | Wheel, tempo, drum volume, chord volume |
 | Dials 5-7 | Key volume, tone, strum speed |
@@ -92,6 +92,9 @@ a distance.
 | Dials 10-15 | Volume of the speakers, Chrome, Spotify, games, Slack and every other app. [Dials 11-14 can be changed](#choose-the-apps-for-dials-11-14) |
 | Dial 16 | Volume of everything Fifthwheel plays: chords, keys and drums together |
 | Hold dial 9, press a pad | Mute one channel. Pads 1-8 stand for dials 9-16, so pad 1 is the microphone and pad 2 the speakers |
+| In Code: pads 1-8 | Select a Claude Code session and bring its GNU screen window forward |
+| In Code: pads 9-16 | Quick actions. Press once to check, again within 3 seconds to send |
+| In Code: dials 1 and 5 | Select a session, choose the set of quick actions |
 | Touch strips | Never used: bending could turn a safe note into a wrong one |
 
 In Lessons these controls differ:
@@ -178,6 +181,18 @@ about the login, as GNOME and KDE do.
 - If the file has a mistake, Fifthwheel says what is wrong in the terminal, or in the service's log, and uses the usual
   four apps.
 
+## Claude Code sessions
+
+```sh
+uv run fifthwheel-hooks
+```
+
+This shows what it would add to `~/.claude/settings.json`, asks first and keeps a backup. Claude Code
+then tells Fifthwheel when a session works, needs you or is done, but never your prompts or code.
+Quick actions need the session to run in GNU screen 5. They refuse when Claude's prompt is not
+empty, and its grey suggestions count as text: turn off "Prompt suggestions" in Claude Code's
+`/config` to avoid that. Code mode has not been tried with real sessions yet.
+
 ## Develop
 
 ```sh
@@ -187,8 +202,9 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy
 
 The tests use a fake MiniLab and play nothing aloud. Those for the mixer
 start a private audio system, so they cannot change your volumes. Those for the
-[Chrome extension](extension/README.md) use a headless Chrome with a made-up Meet page. Without
-the sounds, a MIDI system, PipeWire or Chrome some are skipped, but not in CI.
+[Chrome extension](extension/README.md) use a headless Chrome with a made-up Meet page. Those for
+Code start their own GNU screen sessions with a made-up Claude. Without the sounds, a MIDI system,
+PipeWire, Chrome or GNU screen some are skipped, but not in CI.
 
 Changes go through pull requests. The [engineering tenets](docs/ENGINEERING-TENETS.md) say how
 we work.

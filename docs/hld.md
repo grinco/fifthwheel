@@ -104,7 +104,7 @@ when a mode is chosen.
 - **On the page** each mode has its own section and script. The header, dials and pads are shared.
   Dial 16 is there in every mode.
 
-Jam, Lessons and Call are in the menu. It has been tested with a fake MiniLab, not yet on the real one.
+Jam, Lessons, Call and Code are in the menu. It has been tested with a fake MiniLab, not yet on the real one.
 
 **Joining a Meet call opens Call mode**, and leaving it returns to the mode before. Pads
 ignore presses for half a second after an automatic change, so a press meant for the old mode
@@ -172,8 +172,10 @@ keep the lights of the mode they are in, so outside Call mode the bar is the pla
 - Turning a dial never changes mute. Level and mute are separate settings
   in PipeWire. Mic level stops at 5%, so a live light never hides a silent mic.
 
-The focus timer in Code counts down on the page and plays the alert sound at the end, then
-does the same for the break. The meeting timer, when built, does the same in Call, with an on-page warning
+In Code only dials 1 and 5 are built. The page calls the others "Not used".
+
+The focus timer in Code will count down on the page and play the alert sound at the end, then
+do the same for the break. The meeting timer, when built, does the same in Call, with an on-page warning
 a set number of minutes before the end.
 
 ## 4. Jam
@@ -274,37 +276,64 @@ Bad Moon Rising.
 
 ## 5. Code
 
-Claude Code hooks report events to Fifthwheel over local HTTP.
+Claude Code [hooks](https://code.claude.com/docs/en/hooks) report events to Fifthwheel over local
+HTTP. This is built and tested with a made-up Claude in real GNU screen sessions. It has not been
+tried with a real Claude Code session.
 
 | State | Pad | Hook event |
 |---|---|---|
-| Working | Blue | Prompt submitted, or a tool finished |
-| Needs you | Yellow, blinking | Permission or question waiting |
-| Done | Green | Claude stopped |
-| Error | Red, blinking | Claude stopped on a failure |
+| Working | Blue | `UserPromptSubmit`, or a tool finished: `PostToolUse`, `PostToolUseFailure`, `PostToolBatch` |
+| Needs you | Yellow, blinking | `PermissionRequest`, `Elicitation`, `PreToolUse` of a question or a plan, or a `Notification` that a prompt is waiting |
+| Done | Green | `Stop`, `Interrupt` (the user pressed Esc), `SessionStart`, or an `idle_prompt` notification |
+| Error | Red, blinking | `StopFailure` |
 | Unknown | White | Was working, but no event for 10 minutes |
-| Empty | Off | No session, or it ended |
+| Empty | Off | No session, `SessionEnd`, or its process is gone |
 
-- Hooks never affect Claude: they have a 1 s limit, return no decision, and fail quietly
-  if Fifthwheel is not running.
-- The next event for a session replaces Error or Unknown.
-- Events apply in the order they arrive. A "tool finished" event just after Done is late and
-  ignored; stage 4 measures how long "just after" is.
-- Subagent events can set Needs you, even after Done, because a background agent may still
-  ask. They never set Done.
-- No hook event was found that reports an approval, so the pad may stay yellow until the
-  approved command finishes.
-- Pressing a session pad selects it and brings its GNU screen window forward.
+- **Hooks never affect Claude.** `fifthwheel/hook.py` gives up after 0.8 s, and Claude Code stops it
+  after 1 s. It prints nothing, always succeeds, and is quiet if Fifthwheel is not running.
+- The next event from the session itself replaces Error or Unknown.
+- Events apply in the order they arrive. A "tool finished" event within 1 s after Done is late and
+  ignored. The 1 s is a guess, to be measured with real sessions.
+- A subagent can set Needs you, even after Done. Its answer brings back what the session itself
+  was doing. A subagent never sets Working, Done or Error.
+- `Interrupt` needs Claude Code 2.1.335 or later. An older one skips it, and the pad stays blue
+  after Esc until the `idle_prompt` notice a minute later.
+- Needs you ends when the tool that asked finishes, the batch of tools it was in ends, or the turn
+  ends. No hook event reports an approval, so the pad stays yellow until the approved command
+  finishes.
+- **Pads:** a session keeps its pad until it ends, also through `/clear`. A ninth session waits
+  for a free pad, and the page says so. After Fifthwheel restarts, a session appears at its next
+  event.
+- Dial 1 or a session pad selects. A pad also brings the session's GNU screen window forward, if
+  that screen session is open in a terminal. It uses the window number Claude started with, so
+  after renumbering windows it can show the wrong one. Typing does not rely on that number.
 
-**Quick actions** are saved prompts such as "continue" or "run the tests". The first press
-arms: the pad blinks and the page shows the exact text and target. A second press within
-3 s sends.
+**Quick actions** are saved prompts such as "Continue with the next step". There are two sets of
+eight in `fifthwheel/code.py`, and dial 5 picks the set. The first press arms: the pad blinks and
+the page shows the exact text and target. A second press within 3 s sends. Selecting another
+session or set, a mode change, or the session leaving Done disarms.
 
-It is sent only if the session is Done, its window still runs the same Claude process as when
-the action was armed, and its prompt is empty. All three are checked again immediately before
-typing. If any cannot be confirmed, it refuses and says why. A gap of a few milliseconds
-between check and typing remains, so saved prompts must be harmless if they land in a shell.
-This is the only code that types into a terminal.
+`fifthwheel/terminal.py` is the only code that types into a terminal. It does this, and refuses with
+a reason on the page at the first step that fails:
+
+1. The process is the same Claude as when the action was armed, by number and start time. It is in
+   front in its terminal, and below that GNU screen session's own process.
+2. Find its window. Windows can be renumbered, so for a moment Claude's own terminal gets a
+   made-up title, and GNU screen says which window has it. The old title is then put back.
+3. The window shows Claude's prompt between two lines, and it is empty.
+4. The process is still the same and in front, and the session is Done. Type the text without Enter.
+5. The prompt now holds exactly that text, and step 4 still holds. Press Enter.
+
+- It needs GNU screen 5. Version 4 leaves Claude's prompt out of the copy, so every action is
+  refused there.
+- If step 5 fails, the text may stay at the prompt without Enter, and the page says so.
+- **A grey suggestion counts as text**, because a copy of the window has no colours. Setting
+  `promptSuggestionEnabled` to false in Claude Code avoids those refusals.
+- A gap of some 50 ms between check and typing remains, so saved prompts must be harmless
+  if they land in a shell. They hold only letters, spaces, commas and full stops, because GNU
+  screen and Claude give other characters a meaning.
+- Where the screen session is open in a terminal, sending takes about 3 s. GNU screen shows each
+  answer on its message line and reads nothing from the window meanwhile.
 
 ## 6. Call
 
@@ -422,9 +451,16 @@ It is built and tested on a made-up page only. It has never been tried on a real
   unmute it. This assumes other programs run by the same user are trusted.
 - The extension sends button states and the number of open calls. It never reads or sends
   names, chat, meeting titles or links.
-- From hooks it keeps only session id, folder name, state, tool name and window, in memory.
-  Prompts and code are dropped and never logged. Text is displayed as plain text.
-- Setup shows the change to `~/.claude/settings.json`, asks first, and keeps a backup.
+- From hooks it keeps only session id, folder name, state, tool name and window, in memory. To
+  tell sessions apart it also keeps Claude's process number and start time, and which subagent
+  is asking. The hook script drops prompts and code before sending. Nothing is logged. Text is
+  displayed as plain text.
+- To check a prompt, Fifthwheel has GNU screen copy that window to a private temporary folder, and
+  deletes the copy at once. To tell when GNU screen is ready it does the same with the window in
+  front.
+- A hook request with any `Origin` is refused, even the page's own.
+- Setup (`uv run fifthwheel-hooks`) shows the change to `~/.claude/settings.json`, asks first, and
+  keeps a backup.
 
 ## 8. Stages
 
@@ -436,7 +472,7 @@ Each stage is usable on its own. The order can change after stage 1.
 | 1. Jam | Chords, wheel, safe notes, beats, display. Added after the first play: styles, held chords, louder chords for harder hits | Used in a real jam, where a guitarist finds that the styles fit; lights match cards |
 | 2. Mixer and system mute | Second dial row, mute and the mode menu (built), then push-to-talk, marks | Pad and PipeWire agree whichever changes first; a crash or mode change during push-to-talk leaves the mic muted |
 | 3. Meet extension | Mute and camera, then hand and leave | Used on real calls for one day before stage 4. Pad and Meet agree on mute and camera whichever is pressed first; stopping the extension, the worker or Fifthwheel during push-to-talk leaves the user muted; stopping the extension with the camera on shows the warning |
-| 4. Code | Session lights, then quick actions | Two live sessions show correct states; every refusal rule is tested |
+| 4. Code | Session lights and quick actions (built, not yet tried with real sessions) | Two live sessions show correct states; every refusal rule is tested |
 | 5. Lessons | Eight songs, from pads to real chords (built) | A beginner learns one of them start to finish |
 
 | Stage 0 question | If the answer is bad |
@@ -660,3 +696,7 @@ where it is code.
 | Lessons: early and late are mixed up | Not a defect: once a change was played, the next press belongs to the next change |
 | Lessons: a key still held sounds on after pad 14 | Kept: it sounds until the finger lets go, as on a piano |
 | Texts: "the sixth note" in Blues and Country could be read in two ways | Fixed: the notes are named |
+| Code: a local program could report a made-up session that points at another Claude | Accepted: a program run by the same user can type into GNU screen by itself |
+| Code: something could change between the last check and Enter | Accepted, as section 5 says: about 50 ms, and what is sent is harmless |
+| Code: an unexpected error in one action stops the whole app | Fixed: it is logged and shown, and the next action works |
+| Code: when Claude's window is not found, it can get another window's title | Accepted: only its title is wrong, and nothing is typed |
