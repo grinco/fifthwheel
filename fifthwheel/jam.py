@@ -1,11 +1,12 @@
 """Jam mode. Pure logic: device events in, sound commands and pad state out."""
 
-from dataclasses import dataclass
 from typing import Protocol
 
 from . import music
 from .device import DialAt, DialTurn, Event, Key, Pad
+from .dial import Dial
 from .music import Chord
+from .pads import PadState
 
 
 class Sound(Protocol):
@@ -20,46 +21,6 @@ class Sound(Protocol):
     def beat_stop(self) -> None: ...
     def fill(self) -> None: ...
     def silence(self) -> None: ...
-
-
-@dataclass(frozen=True)
-class PadState:
-    """The one source for both a pad's light and its card on the page."""
-
-    colour: str
-    role: str
-    label: str
-
-
-@dataclass
-class Dial:
-    label: str
-    value: float  # 0 to 1
-    low: int = 0
-    high: int = 100
-    position: int | None = None  # where the real dial is, once it has moved
-
-    @property
-    def number(self) -> int:
-        return round(self.low + self.value * (self.high - self.low))
-
-    def set(self, number: int) -> None:
-        self.value = (number - self.low) / (self.high - self.low)
-
-    def move(self, position: int) -> None:
-        """Follows the dial without jumping.
-
-        The first reading only shows where the dial is. After that, each move covers the same
-        share of the remaining range on both sides, so value and dial reach the ends together.
-        """
-        if self.position is not None and position != self.position:
-            if position > self.position:
-                share = (position - self.position) / (127 - self.position)
-                self.value += (1 - self.value) * share
-            else:
-                share = (self.position - position) / self.position
-                self.value -= self.value * share
-        self.position = position
 
 
 BEATS = ("Slow rock", "Pop", "Ballad", "Driving")
@@ -81,6 +42,7 @@ class Jam:
         self.lowest_key = 48  # moves with the octave buttons, which only show in the notes
         self.beat = 0
         self.playing = False
+        self.muted = False
         self.taps: list[float] = []
         self.ticks = 0
         self.dials = {
@@ -114,7 +76,8 @@ class Jam:
             case DialTurn(1, ticks):
                 self._turn_wheel(ticks)
             case DialAt(number, position) if number in self.dials:
-                self.dials[number].move(position)
+                dial = self.dials[number]
+                dial.value = dial.follow(position)
                 self._apply(number)
 
     def stop(self) -> None:
@@ -123,6 +86,10 @@ class Jam:
         self.ringing, self.playing = None, False
         self.held.clear()
         self.taps.clear()
+
+    def toggle_mute(self) -> None:
+        self.muted = not self.muted
+        self._apply(16)
 
     def _press_chord(self, chord: Chord) -> None:
         if chord.same_sound(self.ringing):
@@ -186,7 +153,8 @@ class Jam:
         elif number == 6:
             self.sound.tone(dial.value)
         elif number in (3, 4, 5, 16):
-            self.sound.level(dial.label.lower(), dial.value)
+            silent = number == 16 and self.muted
+            self.sound.level(dial.label.lower(), 0 if silent else dial.value)
 
     # State
 
@@ -239,8 +207,7 @@ class Jam:
             "scale": music.scale_names(self.home),
             "keys": self._keys(),
             "beat": {"name": BEATS[self.beat], "bpm": self.bpm, "playing": self.playing},
-            "pads": [{"number": n, **vars(p)} for n, p in sorted(self.pads().items())],
-            "dials": self._dial_view(),
+            "dials": self.dial_view(),
         }
 
     def _wheel(self) -> list[dict[str, object]]:
@@ -272,7 +239,7 @@ class Jam:
             )
         return keys
 
-    def _dial_view(self) -> list[dict[str, object]]:
+    def dial_view(self) -> list[dict[str, object]]:
         tone, strum = self.dials[6].value, self.dials[7].number
         words = {
             2: f"{self.bpm} BPM",
@@ -286,5 +253,7 @@ class Jam:
         ]
         for number, dial in self.dials.items():
             text = words.get(number, f"{dial.number}%")
+            if number == 16 and self.muted:
+                text = "Muted"
             view.append({"number": number, "label": dial.label, "value": dial.value, "text": text})
         return view

@@ -4,7 +4,7 @@
 
 **Jam along on your first day, with no wrong notes.** Fifthwheel turns an Arturia MiniLab MkII
 into an instrument a beginner can play with a guitarist. Later it will also control calls,
-volumes and Claude Code sessions from the same pads and dials.
+and Claude Code sessions from the same pads and dials.
 
 ![The Jam screen in the key of G: the wheel of fifths, the chord now playing, its guitar shape, the safe keys and the pads](docs/images/jam.png)
 
@@ -16,8 +16,11 @@ volumes and Claude Code sessions from the same pads and dials.
   where they are.
 - **A screen for the guitarist.** It shows the chord, its shape and where to put the capo.
 - **A drummer.** Four beats, a fill and tap tempo.
+- **A mixer.** The second row of dials controls your microphone, speakers and app volumes, and
+  the page always shows whether the microphone is live.
 
 **Status:** Jam works and has been played on a real MiniLab, though not yet with a guitarist.
+The mixer is new and has only been tested in software.
 It runs on a Linux desktop only.
 
 ## What comes next
@@ -29,14 +32,11 @@ These are mock-ups of modes that are planned but not built. Their content is mad
 | ![Mock-up of Call mode: a large Muted sign, call buttons and marks from the call](docs/images/call.png) | ![Mock-up of Code mode: one coloured card for each Claude Code session](docs/images/code.png) | ![Mock-up of a lesson: the chords of a song and the keys to press next](docs/images/lesson.png) |
 | Mute, push-to-talk and camera in Google Meet, through a small Chrome extension. Without a call, the pad mutes the system microphone | One pad for each Claude Code session: working, needs you, done or error. Quick actions send common prompts | Learn a popular song, from one-finger pads to real chords |
 
-There will also be a **mixer**: in every mode, the second row of dials will control the
-microphone, speakers and app volumes.
-
 The [high-level design](docs/hld.md) has the details.
 
 ## Set up
 
-For Linux with PipeWire and an Arturia MiniLab MkII. You need
+For Linux with PipeWire, `pactl` (usually in the `pulseaudio-utils` package) and an Arturia MiniLab MkII. You need
 [uv](https://docs.astral.sh/uv/) and [Homebrew](https://brew.sh). uv fetches Python 3.12 by
 itself; newer versions do not work yet.
 
@@ -75,7 +75,9 @@ Run it on the computer the MiniLab is plugged into, while logged in to its deskt
 | Dials 5-7 | Key volume, tone, strum speed |
 | Dial 8 | Colour: bare, full or seventh chords |
 | Dial 16 | Fifthwheel's overall volume |
-| Dials 9-15 | Not used yet |
+| Dial 9 | Microphone level. Tap it to mute or unmute |
+| Dials 10-15 | Volume of the speakers, Chrome, Spotify, games, Slack and every other app |
+| Hold dial 9, press a pad | Mute one channel: pad 1 is the microphone, pad 8 is Fifthwheel, with the order of dials 9-16 |
 | Touch strips | Never used: bending could turn a safe note into a wrong one |
 
 The bank button on the MiniLab switches between pads 1-8 and 9-16.
@@ -87,8 +89,9 @@ uv run pytest
 uv run ruff check . && uv run ruff format --check . && uv run mypy
 ```
 
-The tests use a fake MiniLab and play nothing aloud. Without the sounds or a MIDI system some
-are skipped, but not in CI.
+The tests use a fake MiniLab and play nothing aloud. Those for the
+mixer start a private audio system, so they cannot change your volumes. Without the sounds, a
+MIDI system or PipeWire some are skipped, but not in CI.
 
 Changes go through pull requests. The [engineering tenets](docs/ENGINEERING-TENETS.md) say how
 we work.

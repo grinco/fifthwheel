@@ -1,6 +1,7 @@
 """The whole app against a fake MiniLab on a virtual MIDI port, with no sound output."""
 
 import asyncio
+import contextlib
 import json
 import uuid
 
@@ -11,6 +12,7 @@ from helpers import recording
 
 from fifthwheel import sound
 from fifthwheel.app import Fifthwheel
+from fifthwheel.audio import MIC, SPEAKERS, Audio
 from fifthwheel.device import BANK_BUTTON, IDENTITY_REQUEST, LIGHT_VALUES
 
 IDENTITY = recording("full_pass.log")[0]  # the real MiniLab's answer
@@ -52,6 +54,9 @@ class FakeMiniLab:
             self.keys.send_message([0xB0, 13 + number, 127 if down else 0])
 
 
+DIAL_9_DOWN, DIAL_9_UP = [0xB0, 115, 127], [0xB0, 115, 0]
+
+
 async def until(check, seconds=5.0):
     for _ in range(int(seconds / 0.02)):
         if check():
@@ -60,9 +65,8 @@ async def until(check, seconds=5.0):
     raise AssertionError("timed out")
 
 
-@pytest.fixture
-async def rig(unused_tcp_port, monkeypatch):
-    monkeypatch.setattr("fifthwheel.app.SCAN_SECONDS", 0.05)
+@contextlib.asynccontextmanager
+async def running(port, audio=None):
     if not sound.SOUNDFONT.exists():
         pytest.skip("the sounds are not downloaded")
     name = f"FakeLab{uuid.uuid4().hex[:6]}"
@@ -70,7 +74,7 @@ async def rig(unused_tcp_port, monkeypatch):
         fake = FakeMiniLab(name)
     except rtmidi.RtMidiError:
         pytest.skip("no access to MIDI; log in to the desktop")
-    app = Fifthwheel(sound.Synth(driver=None), unused_tcp_port, name)
+    app = Fifthwheel(sound.Synth(driver=None), audio, port, name)
     task = asyncio.create_task(app.run())
     await until(lambda: len(fake.lights) == 16)
     yield app, fake
@@ -79,6 +83,24 @@ async def rig(unused_tcp_port, monkeypatch):
     await app.close()
     await until(lambda: set(fake.lights.values()) == {"off"})
     fake.unplug()
+
+
+@pytest.fixture
+async def rig(unused_tcp_port, monkeypatch):
+    monkeypatch.setattr("fifthwheel.app.SCAN_SECONDS", 0.05)
+    async with running(unused_tcp_port) as rig:
+        yield rig
+
+
+@pytest.fixture
+async def desk(desktop, unused_tcp_port, monkeypatch):
+    """The app with a private audio system in which Spotify plays."""
+    monkeypatch.setattr("fifthwheel.app.SCAN_SECONDS", 0.05)
+    monkeypatch.setattr("fifthwheel.app.RETRY_SECONDS", 0.2)
+    desktop.play("Spotify", "spotify")
+    async with running(unused_tcp_port, Audio(desktop.server)) as (app, fake):
+        await until(lambda: app.mixer.mic == "live")
+        yield app, fake, desktop
 
 
 class Page:
@@ -252,3 +274,105 @@ async def test_stuck_page_does_not_hold_back_the_others(rig, monkeypatch):
         while message.type is aiohttp.WSMsgType.TEXT:
             message = await stuck.socket.receive(timeout=2)
         assert message.type in (aiohttp.WSMsgType.CLOSE, aiohttp.WSMsgType.CLOSED)
+
+
+def muted(desktop, name="mic"):
+    return "yes" in desktop.pactl("get-source-mute", name)
+
+
+async def test_tapping_dial_9_mutes_the_mic_and_the_page_says_so(desk):
+    app, fake, desktop = desk
+    async with aiohttp.ClientSession() as session:
+        page = await open_page(session, app.display.port)
+        assert (await page.settle())["mic"] == "live"
+        for state in ("muted", "live"):
+            fake.keys.send_message(DIAL_9_DOWN)
+            fake.keys.send_message(DIAL_9_UP)
+            await until(lambda s=state: app.mixer.mic == s)
+            assert muted(desktop) == (state == "muted")
+            assert (await page.settle())["mic"] == state
+        for _ in range(2):  # a fast double tap changes nothing in the end
+            fake.keys.send_message(DIAL_9_DOWN)
+            fake.keys.send_message(DIAL_9_UP)
+        await asyncio.sleep(0.3)
+        assert (muted(desktop), app.mixer.mic) == (False, "live")
+
+
+async def test_changes_in_the_desktop_show_on_the_page(desk):
+    app, _fake, desktop = desk
+    desktop.pactl("set-source-mute", "mic", "1")
+    await until(lambda: app.mixer.mic == "muted")
+    desktop.pactl("set-sink-volume", "speakers", "33%")
+    await until(lambda: app.mixer.channels[SPEAKERS].dial.number == 33)
+    desktop.default("source", "headset")  # not muted, so it gets muted too
+    await until(lambda: muted(desktop, "headset"))
+    await until(lambda: app.mixer.mic == "muted")
+
+
+async def test_turning_dials_changes_volumes_once_the_last_turn_is_in(desk):
+    app, fake, desktop = desk
+    desktop.pactl("set-sink-volume", "speakers", "100%")
+    await until(lambda: app.mixer.channels[SPEAKERS].dial.number == 100)
+    for position in range(127, 62, -1):
+        fake.keys.send_message([0xB0, 18, position])
+        await asyncio.sleep(0.002)
+    await asyncio.sleep(0.4)
+    assert app.mixer.channels[SPEAKERS].dial.number == 50
+    assert " 50% " in desktop.pactl("get-sink-volume", "speakers")
+    assert not muted(desktop)
+
+
+async def test_pads_mute_channels_while_dial_9_is_held(desk):
+    app, fake, desktop = desk
+    async with aiohttp.ClientSession() as session:
+        page = await open_page(session, app.display.port)
+        fake.keys.send_message(DIAL_9_DOWN)
+        await until(lambda: fake.lights[4] == "green")  # Spotify
+        fake.pad(4)
+        fake.pad(4, down=False)
+        await until(lambda: fake.lights[4] == fake.lights[12] == "red")
+        assert "Mute: yes" in desktop.pactl("list", "sink-inputs")
+        fake.pad(8)  # Fifthwheel itself
+        fake.pad(8, down=False)
+        await until(lambda: fake.lights[8] == "red")
+        state = await page.settle()
+        assert fake.lights == cards(state)
+        assert [d["number"] for d in state["dials"]] == list(range(9, 17))
+        fake.keys.send_message(DIAL_9_UP)
+        await until(lambda: fake.lights[4] == "cyan")
+        assert (app.mixer.mic, app.jam.ringing) == ("live", None)
+
+
+async def test_app_that_stops_while_its_dial_turns(desk):
+    app, fake, desktop = desk
+    for position in range(100, 40, -1):
+        if position == 70:
+            desktop.apps.pop().kill()
+        fake.keys.send_message([0xB0, 16, position])
+        await asyncio.sleep(0.003)
+    await until(lambda: not app.mixer.channels[12].targets)
+    desktop.play("Spotify", "spotify")
+    await until(lambda: app.mixer.channels[12].targets)
+
+
+async def test_audio_system_restart(desk):
+    app, _fake, desktop = desk
+    desktop.stop()
+    await until(lambda: app.mixer.mic == "unknown")
+    desktop.start()
+    await until(lambda: app.mixer.mic == "live")
+    desktop.pactl("set-source-mute", "mic", "1")
+    await until(lambda: app.mixer.mic == "muted")
+
+
+async def test_unplugging_while_dial_9_is_held(desk):
+    app, fake, desktop = desk
+    fake.keys.send_message(DIAL_9_DOWN)
+    await until(lambda: app.mixer.held)
+    fake.unplug()
+    await until(lambda: not app.mixer.held)
+    fake.lights = {}
+    fake.plug_in()
+    await until(lambda: len(fake.lights) == 16 and fake.lights[2] == "magenta")
+    assert not muted(desktop)
+    assert app.mixer.channels[MIC].wanted is None

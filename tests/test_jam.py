@@ -5,7 +5,8 @@ from helpers import FakeSound, recording
 
 from fifthwheel import music
 from fifthwheel.device import LIGHT_VALUES, DialAt, DialTurn, Key, Pad, decode
-from fifthwheel.jam import Dial, Jam
+from fifthwheel.dial import Dial
+from fifthwheel.jam import Jam
 
 
 @pytest.fixture
@@ -116,16 +117,16 @@ def test_wheel_dial_needs_several_ticks(jam):
 
 def test_dial_never_jumps_and_reaches_both_ends():
     dial = Dial("Test", 0.7)
-    dial.move(10)
+    dial.value = dial.follow(10)
     assert dial.value == 0.7
     before = dial.value
     for position in range(11, 128):
-        dial.move(position)
+        dial.value = dial.follow(position)
         assert 0 <= dial.value - before < 0.02
         before = dial.value
     assert dial.value == pytest.approx(1)
     for position in range(126, -1, -1):
-        dial.move(position)
+        dial.value = dial.follow(position)
     assert dial.value == pytest.approx(0)
 
 
@@ -202,12 +203,13 @@ def test_views_are_always_drawable():
         ])  # fmt: skip
         jam.handle(event, 0)
         view = jam.view()
-        assert [p["number"] for p in view["pads"]] == list(range(1, 17))
-        assert all(p["colour"] in LIGHT_VALUES for p in view["pads"])
+        pads = jam.pads()
+        assert sorted(pads) == list(range(1, 17))
+        assert all(p.colour in LIGHT_VALUES for p in pads.values())
         assert len(view["keys"]) == 25
         assert len(view["wheel"]) == 12
         assert all(0 <= d["value"] <= 1 for d in view["dials"])
-        lit = [p for p in view["pads"][:6] if p["colour"] == "white"]
+        lit = [n for n in range(1, 7) if pads[n].colour == "white"]
         assert len(lit) == view["guitar"]["ringing"]
 
 
@@ -217,3 +219,14 @@ def test_real_recording_plays_through():
         if event := decode(message):
             jam.handle(event, 0)
     assert jam.held == set()
+
+
+def test_muting_fifthwheel_keeps_its_volume(jam):
+    jam.sound.take()
+    jam.toggle_mute()
+    jam.handle(DialAt(16, 60), 0)
+    jam.handle(DialAt(16, 0), 0)
+    jam.dials[16].value = 0.4
+    assert {c[2] for c in jam.sound.take()} == {0}
+    jam.toggle_mute()
+    assert jam.sound.take() == [("level", "master", 0.4)]

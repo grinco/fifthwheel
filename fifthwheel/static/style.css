@@ -6,6 +6,9 @@ body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; back
 header { display: flex; align-items: center; gap: 28px; padding: 14px 40px; }
 header strong { font-size: 22px; }
 .mode { padding: 8px 18px; border-radius: 22px; background: var(--text); color: var(--ink); font-weight: 500; }
+#mic:not(:empty) { margin-left: auto; padding: 6px 14px; border-radius: 8px; color: var(--ink); font-weight: 700; }
+#mic.off { color: var(--text); }
+#mic:not(:empty) + #status { margin-left: 0; }
 #status { margin-left: auto; color: var(--soft); }
 #status.bad { padding: 6px 14px; border-radius: 8px; background: var(--yellow); color: var(--ink); font-weight: 700; }
 main { flex: 1; display: flex; flex-wrap: wrap; }
@@ -33,7 +36,7 @@ h1, h2 { margin: 0; font-size: 20px; font-weight: 500; color: var(--soft); }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 16px; }
 .legend li::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 6px; border-radius: 4px; }
 footer { padding: 14px 40px 20px; background: var(--deep); display: grid; gap: 14px; }
-#dials { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 14px; }
+#dials { display: grid; grid-template-columns: repeat(var(--count, 9), minmax(0, 1fr)); gap: 14px; }
 .dial { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .dial svg { flex: none; width: 56px; height: 56px; }
 .dial span { display: block; font-size: 15px; color: var(--soft); }
@@ -41,9 +44,10 @@ footer { padding: 14px 40px 20px; background: var(--deep); display: grid; gap: 1
 .pad { min-height: 104px; padding: 12px 14px; border-radius: 14px; color: var(--ink); display: flex; flex-direction: column; justify-content: space-between; }
 .pad span { font-size: 15px; font-weight: 500; }
 .pad strong { font-size: 36px; line-height: 1; }
+.pad.long strong { font-size: 22px; }
 .small .pad { min-height: 56px; justify-content: center; }
 .small .pad span { display: none; }
-.small .pad strong { font-size: 17px; }
+.small .pad strong, .small .pad.long strong { font-size: 17px; }
 .red { background: var(--red); } .green { background: var(--green); } .yellow { background: var(--yellow); }
 .blue { background: var(--blue); } .magenta { background: var(--magenta); } .cyan { background: var(--cyan); }
 .white { background: var(--white); } .off { background: var(--off); color: var(--soft); }
@@ -66,6 +70,6 @@ footer { padding: 14px 40px 20px; background: var(--deep); display: grid; gap: 1
   #keys { height: 120px; }
   footer { padding-block: 10px 12px; gap: 10px; }
   .pad { min-height: 76px; padding-block: 8px; }
-  .pad strong { font-size: 30px; }
+  .pad strong { font-size: 30px; } .pad.long strong { font-size: 22px; }
   .small .pad { min-height: 46px; }
 }

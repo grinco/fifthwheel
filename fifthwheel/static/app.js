@@ -85,12 +85,14 @@ function drawDial(dial) {
 }
 
 function drawPad(pad) {
-  return el("div", `pad ${pad.colour}`, el("span", "", pad.role), el("strong", "", pad.label));
+  return el("div", `pad ${pad.colour}${pad.label.length > 4 ? " long" : ""}`, el("span", "", pad.role), el("strong", "", pad.label));
 }
 
 function draw(state) {
   if (!state.home) return;
   setStatus(state.connected ? "MiniLab connected" : "MiniLab not found. Plug it in.", !state.connected);
+  $("mic").textContent = `Mic ${state.mic}`;
+  $("mic").className = { live: "green", muted: "red", unknown: "off" }[state.mic];
   drawWheel(state);
   $("chord").textContent = state.chord ?? "Pick a chord";
   $("chord").className = state.chord ? "" : "none";
@@ -98,6 +100,7 @@ function draw(state) {
   $("scale").textContent = `${state.home} pentatonic: ${state.scale.join(" ")}`;
   drawKeys(state.keys);
   $("beat").replaceChildren(`${state.beat.name}, `, el("strong", "", `${state.beat.bpm} BPM`), `, ${state.beat.playing ? "playing" : "stopped"}`);
+  $("dials").style.setProperty("--count", state.dials.length);
   $("dials").replaceChildren(...state.dials.map(drawDial));
   $("pads").replaceChildren(...state.pads.slice(0, 8).map(drawPad));
   $("pads2").replaceChildren(...state.pads.slice(8).map(drawPad));
