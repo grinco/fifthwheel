@@ -30,7 +30,7 @@ jobs:
   # Needs everything the README asks for, plus a MIDI system for the fake MiniLab.
   # If any of it is missing the tests fail instead of being skipped (tests/helpers.py).
   test:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04 # the 24.04 kernel has no package with the MIDI sequencer
     timeout-minutes: 15
     env:
       SOUNDS_COMMIT: 684543d5e5efaef08d02be50dcda8d552478fa60
@@ -43,7 +43,9 @@ jobs:
       - run: uv sync --locked
       - name: Load the MIDI sequencer
         run: |
-          sudo modprobe snd-seq || { uname -r; find /lib/modules -name 'snd-seq*'; exit 1; }
+          sudo apt-get update -q
+          sudo apt-get install -yq "linux-modules-extra-$(uname -r)"
+          sudo modprobe snd-seq
           sudo chmod a+rw /dev/snd/seq
       - name: Install FluidSynth
         run: /home/linuxbrew/.linuxbrew/bin/brew install --quiet fluid-synth
