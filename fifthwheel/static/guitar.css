@@ -1,0 +1,50 @@
+/* Read from two or three metres away, so nothing is small. --u is 1% of the width, or less if
+   the window is low. */
+:root { --bg: #231a2e; --panel: #34273f; --text: #f8f3ff; --soft: #c3b6d1; --ink: #231a2e; --yellow: #ffd24a; --u: min(1vw, 1.78vh); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: calc(2.5 * var(--u))/1.2 Rubik, system-ui, sans-serif; }
+#message { height: 100vh; padding: 5vw; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+#message h1 { margin: 0; font-size: 7vw; }
+#message p { font-size: 3.4vw; color: var(--soft); }
+#stand { height: 100vh; padding: 2vw; display: flex; flex-direction: column; gap: 2vh; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 calc(3 * var(--u)); }
+header strong { font-size: calc(3.4 * var(--u)); }
+#style { font-weight: 700; }
+#beat { margin-left: auto; }
+#notice:not(:empty) { padding: 0.3em 0.6em; border-radius: 12px; background: var(--yellow); color: var(--ink); font-weight: 700; }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 32vw 23vw; gap: 2vw; }
+.chord { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+#state { font-weight: 700; }
+#chord { font-size: calc(21 * var(--u)); font-weight: 700; line-height: 1.1; white-space: nowrap; }
+#chord.long { font-size: calc(13 * var(--u)); }
+#chord.longest { font-size: calc(9 * var(--u)); }
+.chart { min-width: 0; min-height: 0; padding: 1.4vw; border-radius: 20px; background: var(--panel); display: flex; flex-direction: column; align-items: center; text-align: center; }
+.chart h2 { margin: 0; font-size: 1em; font-weight: 500; color: var(--soft); }
+.chart svg { flex: 1; min-height: 0; width: 100%; }
+#chords { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.4vw; }
+#chords li { padding: 0.3em; border: 6px solid transparent; border-radius: 16px; background: var(--panel); text-align: center; }
+#chords strong { display: block; font-size: calc(3.6 * var(--u)); }
+#chords .long strong { font-size: calc(2.7 * var(--u)); line-height: 1.6; }
+.chart span { min-height: 1.2em; }
+#chords span { display: block; min-height: 1.2em; }
+#chords .playing { background: var(--text); color: var(--ink); }
+#chords .last, #chords .next { border: 6px dashed var(--soft); }
+/* A chord that does not sound is an outline and a badge, not only a different shade. */
+.playing #state { align-self: flex-start; padding: 0.1em 0.5em; border-radius: 10px; background: var(--text); color: var(--ink); }
+body:not(.playing) #chord { color: transparent; -webkit-text-stroke: 0.35vw var(--soft); }
+@media (orientation: portrait) {
+  :root { --u: 1.8vw; }
+  main { grid-template-columns: 58fr 42fr; grid-template-rows: auto minmax(0, 1fr); }
+  .chord { grid-column: 1 / -1; }
+  .chart { padding-inline: 0.4vw; }
+  #chord { font-size: 31vw; line-height: 1; }
+  #chord.long { font-size: 28vw; }
+  #chord.longest { font-size: 24vw; }
+  #chords .long strong { font-size: calc(3.4 * var(--u)); line-height: 1.27; }
+  #chords { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #beat { margin-left: 0; }
+  #message h1 { font-size: 11vw; }
+  #message p { font-size: 6vw; }
+  body:not(.playing) #chord { -webkit-text-stroke-width: 0.6vw; }
+}

@@ -53,6 +53,9 @@ class Jam:
         self.home = 2  # G
         self.style = STYLES[0]
         self.ringing: Chord | None = None
+        self.last: Chord | None = None  # the chord ringing now or before
+        self.last_shapes: dict[str, object] = {}  # as they were when it was played
+        self.last_key = (self.home, self.style)
         self.sticky = True  # chords ring until stopped; otherwise only while the pad is held
         self.chord_pad: int | None = None  # the pad that started the chord, while held
         self._press = Press()  # of dial 1
@@ -134,7 +137,9 @@ class Jam:
         richness = self.dials[8].number
         self.voiced = music.voicing(chord.notes(richness, self.tonic), self.voiced)
         self.sound.chord_on(self.voiced, self.dials[7].number, loudness(velocity))
-        self.ringing = chord
+        self.ringing = self.last = chord
+        self.last_shapes = self._shapes(chord)
+        self.last_key = (self.home, self.style)
 
     def _end_chord(self) -> None:
         self.sound.chord_off()
@@ -256,16 +261,7 @@ class Jam:
         guitar = self.ringing if in_key and self.ringing else now_chords[self.style.home_pad - 1]
         if in_key:  # use this key's spelling
             guitar = next(c for c in now_chords if c.same_sound(guitar))
-        bass, bass_notes = music.bass_shape(guitar)
-        capo = "No capo"
-        if self.style.capo:
-            shape = music.guitar_shape(guitar, self.tonic)
-            frets = music.SHAPES[shape]
-            fret, open_key = music.capo(self.tonic)
-            if fret:
-                capo = f"Capo {fret}, {music.name(open_key)} shapes"
-        else:
-            shape, frets = guitar.name, music.movable_shape(guitar)
+        shapes = self._shapes(guitar)
         return {
             "home": music.name(self.tonic),
             "style": self.style.name,
@@ -274,16 +270,57 @@ class Jam:
             "chord_mode": "Sticky chords" if self.sticky else "Held chords",
             "guitar": {
                 "ringing": in_key,
-                "shape": shape,
-                "frets": frets,
-                "capo": capo,
+                "shape": shapes["shape"],
+                "frets": shapes["frets"],
+                "capo": shapes["capo"],
             },
-            "bass": {"frets": bass, "notes": bass_notes},
+            "bass": shapes["bass"],
+            "guitarist": self._guitarist(),
             "scale": [music.name(note) for note in self.style.scale_notes(self.home)],
             "scale_name": self.style.scale_name,
             "keys": self._keys(),
             "beat": {"name": self.style.beats[self.beat], "bpm": self.bpm, "playing": self.playing},
             "dials": self.dial_view(),
+        }
+
+    def _shapes(self, chord: Chord) -> dict[str, object]:
+        """Where to play a chord of this key on a guitar and a bass."""
+        bass, bass_notes = music.bass_shape(chord)
+        capo = "No capo"
+        if self.style.capo:
+            shape = music.guitar_shape(chord, self.tonic)
+            frets = music.SHAPES[shape]
+            fret, open_key = music.capo(self.tonic)
+            if fret:
+                capo = f"Capo {fret}, {music.name(open_key)} shapes"
+        else:
+            shape, frets = chord.name, music.movable_shape(chord)
+        return {
+            "shape": shape,
+            "frets": frets,
+            "capo": capo,
+            "bass": {"frets": bass, "notes": bass_notes},
+        }
+
+    def _guitarist(self) -> dict[str, object]:
+        """One chord, with the shapes it had when played, so that name and shape always agree.
+
+        The last chord stays after it stops, until the key or style changes.
+        """
+        chords = self.chords()
+        if self.last and (self.ringing or self.last_key == (self.home, self.style)):
+            chord, shapes = self.last, self.last_shapes
+            state = "playing" if self.ringing else "last"
+        else:
+            chord = chords[self.style.home_pad - 1]
+            shapes, state = self._shapes(chord), "next"
+        return {
+            "chord": chord.name,
+            "state": state,
+            **shapes,
+            "chords": [
+                {"name": c.name, "state": state if c.same_sound(chord) else ""} for c in chords
+            ],
         }
 
     def _wheel(self) -> list[dict[str, object]]:

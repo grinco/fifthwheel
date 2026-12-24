@@ -251,6 +251,39 @@ async def test_other_sites_are_refused(rig):
             assert response.status == 405
 
 
+async def test_guitar_page_is_served_as_safely_as_the_main_one(rig):
+    app, _fake = rig
+    base = f"http://127.0.0.1:{app.display.port}"
+    async with aiohttp.ClientSession() as session:
+        for path, script in (("/", "app.js"), ("/guitar", "guitar.js")):
+            async with session.get(base + path) as response:
+                assert response.status == 200
+                assert "default-src 'none'" in response.headers["Content-Security-Policy"]
+                files = re.findall(r'(?:src|href)="([^"]+)"', await response.text())
+            assert {"shared.js", script} <= set(files)
+            for file in files:
+                async with session.get(f"{base}/{file}") as response:
+                    assert response.status == 200, file
+        async with session.get(base + "/guitar", headers={"Host": "evil.example"}) as response:
+            assert response.status == 403
+        async with session.post(base + "/guitar") as response:
+            assert response.status == 405
+
+
+async def test_guitarist_sees_chords_while_dial_9_is_held(rig):
+    app, fake = rig
+    async with aiohttp.ClientSession() as session:
+        page = await open_page(session, app.display.port)
+        fake.pad(2)
+        fake.pad(2, down=False)
+        before = (await page.settle())["view"]["guitarist"]
+        assert (before["chord"], before["state"]) == ("G", "playing")
+        fake.keys.send_message(DIAL_9_DOWN)
+        state = await page.settle()
+        assert app.mixer.held
+        assert state["view"]["guitarist"] == before
+
+
 async def test_failed_send_does_not_stop_the_app(rig):
     app, fake = rig
 
