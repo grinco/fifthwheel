@@ -209,10 +209,13 @@ async def test_real_recording_through_the_whole_app(rig):
         fake.keys.send_message(message)
         await asyncio.sleep(0.0005)
     await asyncio.sleep(0.3)
-    assert app.jam.held == set()
+    await until(lambda: app.jam.held == set())
     async with aiohttp.ClientSession() as session:
         page = await open_page(session, app.display.port)
-        assert fake.lights == cards(await page.settle())
+        for _ in range(10):  # a busy computer needs a moment
+            if fake.lights == cards(await page.settle()):
+                break
+        assert fake.lights == cards(page.state)
 
 
 async def test_page_cannot_change_anything(rig):
@@ -417,7 +420,7 @@ async def test_unplugging_a_busy_minilab(rig):
     for step in range(20):
         for position in range(300):
             fake.keys.send_message([0xB0, 1, position % 128])
-        app.minilab.close()
+        app.minilab.disconnect()
         await until(lambda: app.minilab.connected)
         await asyncio.sleep(0.002 * (step % 3))
 

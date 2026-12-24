@@ -131,7 +131,7 @@ class MiniLab:
         if not present and not self.connected:
             return False
         if self.connected:
-            self.close()
+            self.disconnect()
             log.info("MiniLab disconnected")
             return True
         midi_in, midi_out = rtmidi.MidiIn(name="Fifthwheel"), rtmidi.MidiOut(name="Fifthwheel")
@@ -174,8 +174,13 @@ class MiniLab:
             # Unplugged a moment ago. The next check() gets no answer and reconnects.
             log.warning("Could not reach the MiniLab: %s", error)
 
-    def close(self) -> None:
+    def disconnect(self) -> None:
         for port in (self._in, self._out):
             if port is not None:
                 port.delete()
         self._in = self._out = None
+
+    def close(self) -> None:
+        """For good. The system has few MIDI connections to give out."""
+        self.disconnect()
+        self._scan_in.delete()

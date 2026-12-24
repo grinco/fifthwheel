@@ -5,6 +5,7 @@ from fifthwheel.device import (
     DialAt,
     DialTurn,
     Key,
+    MiniLab,
     Pad,
     decode,
     light_message,
@@ -53,3 +54,27 @@ def test_details():
     assert light_message(16, "white") == [
         0xF0, 0, 0x20, 0x6B, 0x7F, 0x42, 2, 0, 0x10, 0x7F, 0x7F, 0xF7,
     ]  # fmt: skip
+
+
+def test_closing_gives_back_every_midi_connection(monkeypatch):
+    opened = []
+
+    class Port:
+        def __init__(self, name):
+            opened.append(self)
+
+        def get_ports(self):
+            return ["MiniLab"]
+
+        def open_port(self, number): ...
+        def ignore_types(self, sysex): ...
+
+        def delete(self):
+            opened.remove(self)
+
+    monkeypatch.setattr("fifthwheel.device.rtmidi.MidiIn", Port)
+    monkeypatch.setattr("fifthwheel.device.rtmidi.MidiOut", Port)
+    minilab = MiniLab()
+    assert minilab.check() and len(opened) == 3
+    minilab.close()
+    assert opened == []
