@@ -22,8 +22,9 @@ approving Claude permission requests from a pad, and more than one controller.
 |---|---|---|
 | Keys | 25 small keys, velocity sensitive | From memory |
 | Pads | One row of 8, two banks (1-8 and 9-16) | From memory |
-| Knobs | 16 encoders; 1 and 9 also click | From memory |
-| Knob mode | Absolute 0-127 by default; relative mode set in Arturia's software | Search result only |
+| Dials | 16 encoders in two rows of 8; 1 and 9 also click | From memory |
+| Dial mode | Absolute 0-127 by default; relative mode set in Arturia's software, which needs the Mac once | Search result only |
+| Dial lights | None, so the screen shows dial values | From memory |
 | Strips | Pitch bend and modulation | From memory |
 | Pad colour | `F0 00 20 6B 7F 42 02 00 10 7n cc F7`, `n` = pad 0-F | Forum post only |
 | Colours | black 00, red 01, green 04, yellow 05, blue 10, magenta 11, cyan 14, white 7F | Forum post only |
@@ -33,7 +34,8 @@ three questions. Do colours survive a bank switch or a pad press? Does a bank sw
 send any MIDI? How fast can colours change? Blinking is done in software.
 
 The bank answer blocks every use of pads 9-16. If banks turn out to be unreliable,
-those controls stay on screen and pads 1-8 are unaffected.
+those controls stay on screen and pads 1-8 are unaffected. The colour rate decides how
+often lights can be resent (3.1).
 
 Run environment: Bazzite (Fedora Kinoite, KDE, PipeWire) with a USB sound card.
 macOS is a second target.
@@ -42,49 +44,85 @@ macOS is a second target.
 
 There are three modes: **Jam**, **Code** and **Call**. Lessons are part of Jam.
 
-- **Switching:** hold the click on knob 1 for 0.5 s. The mode menu opens on screen and
+- **Switching:** hold the click on dial 1 for 0.5 s. The mode menu opens on screen and
   pads 1-3 show the choices. Press one within 2 s, or the menu closes. If M0 shows
-  knob 1 can't do this, hold pad 16 for 1 s instead. Modes also switch on screen.
+  dial 1 can't do this, hold pad 16 for 1 s instead. Modes also switch on screen.
 - **Release on switch:** changing mode sends note-off for every sounding note and
   cancels any armed action.
-- **Isolation:** only the active mode receives events. Keys never trigger actions.
+- **Isolation:** the mode menu sees input first; everything else goes only to the active
+  mode. Keys never trigger actions.
 - **Start-up:** the last mode used, unless that was Call; then Code.
 
 | Control | Jam | Code | Call |
 |---|---|---|---|
 | Pads 1-8 | 6 chords, turn wheel left, turn wheel right | One Claude session each | Mute, push-to-talk, note marks |
 | Pads 9-16 | Beats, fill, start/stop, tap tempo | Quick actions | Unused |
-| Knob 1 | Turn the wheel | Select session | Mic level |
-| Knob 2 | Tempo | Master volume | Call volume |
-| Knobs 3-4 | Synth sound, volume | Unused | Volume of other apps, such as Spotify |
 | Keys | Play | Quiet practice | Silent |
 
-Knob values are treated as changes, not positions. In absolute mode a change of
-mode must not make a value jump: the knob takes effect only once it moves, and
-uses the difference between readings.
+Dials have their own map in 3.2.
 
 ### 3.1 Lights always match the screen
 
-Every pad has one on-screen card, and both are drawn from the same pad state. Nothing
-sets a light or a card directly, so they cannot disagree.
+Every pad has one on-screen card. Light and card are both drawn from one pad-state
+object: colour, on or off, blinking, label. Session state, PipeWire and a held pad all
+change that object, never a light or card directly.
 
 | Card | Light |
 |---|---|
 | Coloured | Same colour, on |
-| Blinking | Blinks in step |
+| Blinking | Blinks in step, from one clock in the Python app |
+| White, blinking, "Unknown" | The same |
 | Dim: empty or not available now | Off |
 
 - Pressing a pad or clicking its card does the same thing and changes both.
 - The app sends a pad's colour again after each press and release, in case the
-  MiniLab changes it itself, and redraws all pads on a mode change or reconnect.
+  MiniLab changes it itself, and redraws all pads on a mode change or reconnect. If M0
+  shows this is too slow, it sends only changes, plus a full redraw every 2 s.
 - Only the outline around the selected session is screen-only.
 
 | Mode | Lights |
 |---|---|
-| Jam | Majors yellow, home magenta, minors cyan, turn pads blue. The ringing chord is white |
+| Jam, pads 1-8 | Majors yellow, home magenta, minors cyan, turn pads blue. The ringing chord is white, and returns to its colour when stopped |
+| Jam, pads 9-16 | Chosen beat white, other beats yellow, fill cyan while playing, start green or stop red, tap tempo blue, pad 16 off |
+| Lessons | The chord to play now in its Jam colour, white while it rings, other chords off. Pads 7 and 8 (restart, play in time) blue |
+| Mode menu open | Pads 1-3: Jam magenta, Code blue, Call green. Others off |
 | Code, pads 1-8 | Session state (6.1) |
 | Code, pads 9-16 | White when the action can be sent, yellow blinking when armed, otherwise off |
 | Call | Mute red or green; push-to-talk off, green while held; marks yellow, magenta, cyan |
+
+### 3.2 Dials
+
+| Dial | Jam | Lessons | Code | Call |
+|---|---|---|---|---|
+| 1 | Turn the wheel | Song | Select session | Mic level |
+| 2 | Tempo | Speed, 40-100% | Focus timer | Call volume |
+| 3 | Drum volume | Loop start | Music volume | Other apps' volume |
+| 4 | Chord volume | Loop length | "Needs you" alert volume | Output: headset or speakers |
+| 5 | Keys volume | Hints: none, next chord, all notes | Practice break length | Meeting timer |
+| 6 | Tone: warm to bright | Backing volume | Action set | Wrap-up warning |
+| 7 | Strum: together to slow | Your volume | Screen brightness | Screen brightness |
+| 8 | Colour: bare, full, sevenths | Click volume | Quiet keys volume | Type of the last mark |
+| 9 | Synth sound | Synth sound | Browse saved prompts | Browse marks |
+| 10 | Echo | Free | Free | Free |
+| 11 | Room | Free | Free | Free |
+| 12 | Swing | Free | Free | Free |
+| 13-15 | Free for the user to assign | Free | Free | Free |
+| 16 | Master volume | Master volume | Master volume | Master volume |
+
+- **Same place, same idea:** dial 1 makes the main choice and dial 16 is always master.
+- **On screen:** dials 1-8 are always shown with their values. Turning any dial shows it
+  large for a second, including 9-16.
+- **Dials adjust or choose. They never send, delete or unmute.** The mic level cannot
+  change the mute state.
+- **Clicks:** holding dial 1 opens the mode menu. In Code, clicking dial 9 arms the
+  prompt being browsed and a second click sends it, under the same rules as 6.3.
+- **No jumps:** relative mode is preferred. In absolute mode, each move applies the
+  difference between readings, so changing mode never makes a value leap. At the end of
+  its range an absolute dial must be turned back before it can go further.
+- **Slow choices:** output device and song change 0.5 s after the dial stops.
+
+**Colour** changes only the chord pads: bare is root and fifth, sevenths adds the
+seventh that belongs to the key. Pad names and safe notes stay the same.
 
 ## 4. Jam
 
@@ -127,7 +165,7 @@ G♭ in D♭ major but F♯ in D major.
 - **Turning the wheel mid-note:** a held key keeps sounding until released, and its
   note-off releases the pitch its note-on started. A key that was silent when
   pressed stays silent until pressed again.
-- **Beat:** four patterns, 60-160 BPM. Turning tempo takes effect on the next beat.
+- **Beat:** slow rock, pop, ballad and driving, 60-160 BPM. Turning tempo takes effect on the next beat.
 
 ### 4.3 The shared screen
 
@@ -160,7 +198,9 @@ First songs, simplified and to be checked by ear: Three Little Birds, Knockin' o
 Heaven's Door, Stand By Me, Let It Be.
 
 **Practice breaks:** in Code mode, when a session starts work, the screen offers a
-90-second exercise. It never switches mode by itself. If a session needs the user,
+short exercise (90 seconds unless dial 5 says otherwise). Only a `UserPromptSubmit`
+received while in Code mode makes an offer; offers are not saved up. It never switches
+mode by itself. If a session needs the user,
 a banner appears and the exercise can finish its current loop.
 
 ## 6. Code
@@ -173,7 +213,7 @@ come from the [hooks reference](https://code.claude.com/docs/en/hooks), read on
 
 | State | Pad | Set by |
 |---|---|---|
-| Working | Blue, steady | `UserPromptSubmit`, `PostToolUse` |
+| Working | Blue, steady | `UserPromptSubmit`, `PostToolUse`, `PostToolUseFailure` |
 | Needs you | Yellow, blinking | `PermissionRequest`; `Notification` of type `permission_prompt`, `elicitation_dialog`, `agent_needs_input` |
 | Done | Green, steady | `Stop` |
 | Error | Red, blinking | `StopFailure` |
@@ -182,14 +222,18 @@ come from the [hooks reference](https://code.claude.com/docs/en/hooks), read on
 
 - Events with an `agent_id` come from subagents. They may set Needs you, but never Done.
 - **Leaving Needs you:** the app tracks who is waiting, per session and `agent_id`. That
-  wait ends at the next `PostToolUse`, `Stop` or `SubagentStop` from the same agent, or
-  a `UserPromptSubmit`. The light changes when nobody is left waiting.
+  wait ends at the next `PostToolUse`, `PostToolUseFailure`, `Stop`, `StopFailure` or
+  `SubagentStop` from the same agent, or a `UserPromptSubmit`. The light changes when nobody is left waiting.
 - **Ordering:** hooks carry no sequence number, so events apply in arrival order, with
   one guard: a `PostToolUse` within 2 s after `Stop` and with the same `prompt_id` is
-  late and ignored. After 2 s it means the session resumed.
+  late and ignored. After 2 s it means the session resumed. A `UserPromptSubmit` always
+  sets Working and ends the guard. M2 measures real hook delay and sets the window from
+  it, and confirms that `PostToolUse` carries `prompt_id`.
+- **Known limit:** no event was found for "the user approved this". A long command may
+  stay yellow after approval until it finishes. M2 looks for a better signal.
 - **Silent endings:** interrupting Claude or refusing a request may send no event. M2
-  records what happens. A session's card can always be cleared by hand, and a tmux
-  session whose pane has closed is removed within 30 s.
+  records what happens. A session's card can always be cleared by hand, and a session
+  whose terminal window has closed is removed within 30 s.
 - Done and Needs you do not expire, since both can be true for hours.
 - A session keeps its pad until it ends. With more than eight, the oldest Done
   session gives up its pad; the screen lists them all.
@@ -197,13 +241,19 @@ come from the [hooks reference](https://code.claude.com/docs/en/hooks), read on
 - After an app restart, sessions reappear at their next event, on the pad they had
   before if it is free. The session-to-pad map is saved.
 - If the app is not running, Claude must be unaffected. Hooks use a 1 s timeout and
-  never return a decision. The app replies before processing; the target is under 10 ms.
+  never return a decision. The app puts the event in a
+  queue and replies at once; the target is under 10 ms. One worker applies the queue in
+  order.
 
 ### 6.2 Jumping to a session
 
-HTTP hooks can put named environment variables in headers. The hooks send
-`TMUX_PANE`, and pressing a session pad selects that pane in tmux. Sessions outside
-tmux still get a light; pressing the pad only shows their card.
+HTTP hooks can put named environment variables in headers. The hooks send `STY` and
+`WINDOW` for GNU screen, and `TMUX_PANE` for tmux. Pressing a session pad selects that
+window.
+
+**GNU screen comes first**, because that is what runs Claude on this machine (checked
+2026-12-24). tmux is a second adapter behind the same interface. Sessions in neither
+still get a light; pressing the pad only shows their card.
 
 ### 6.3 Quick actions
 
@@ -214,21 +264,23 @@ prompts in a config file.
    text and target session.
 2. A second press within 3 s sends it. Anything else cancels.
 
-Sending is one locked operation, the only code that types into tmux. It refuses, and
+Sending is one locked operation, the only code that types into a terminal. It refuses, and
 says why on screen, unless all of these are true at that moment:
 
 - the session is Done;
-- the pane has the same id and process as when the session was linked, and runs Claude;
+- the window has the same id and process as when the session was linked, and runs Claude;
 - the visible Claude prompt is empty, so a half-typed draft is never submitted. If the
-  app can't tell, it refuses.
+  app can't tell, it refuses. M3 tests this with greyed-out suggestions showing.
 
-The text goes in as one bracketed paste followed by Enter, in a single tmux command. A
-failure disarms the action and is never retried. A tiny gap between check and send
+The text goes in as one bracketed paste followed by Enter, in a single command
+(`screen -X stuff`, or tmux paste). M3 confirms that Enter right after a paste submits.
+A failure disarms the action and is never retried. A tiny gap between check and send
 remains, so the default prompts are ones that do little harm if they arrive late.
 
 An action is never sent to a session that is working or waiting on a dialog, where
-Enter could approve something. Without tmux, the action pads stay off and the screen
-gives the reason.
+Enter could approve something. If the session leaves Done, or its
+window closes, an armed action is cancelled at once and the screen says why. Without
+screen or tmux, the action pads stay off and the reason is shown.
 
 ## 7. Call
 
@@ -246,6 +298,8 @@ gives the reason.
 - **Synth:** silent in Call mode. Keys do nothing.
 - **Note marks:** pads for action item, decision and question add a timestamped line
   to a local Markdown file. A few words can be typed after it on screen.
+  Files go in `~/.local/share/fifthwheel/calls`. If a write fails, the screen says so and
+  keeps the mark until it can be saved.
 - **Suggestion:** when an app starts recording the mic, the screen offers Call mode.
 - Camera and raise hand need per-app support and come later.
 
@@ -255,14 +309,14 @@ gives the reason.
 MiniLab ── MIDI ──> Python app ── WebSocket ──> browser screen (UI + sound)
         <─ colours ─    │  ^
                         │  └── HTTP ── Claude Code hooks
-                        ├── tmux
+                        ├── GNU screen or tmux
                         └── PipeWire
 ```
 
 - **Python app** (asyncio, installed with uv): owns the MIDI device, the state and
   the mode router. Session lights and mute work with no browser open.
 - **`theory`**, **`sessions`** and **`modes`** are pure modules: events in, commands
-  out. Adapters for MIDI, tmux, PipeWire and hooks sit at the edges.
+  out. Adapters for MIDI, terminals, PipeWire and hooks sit at the edges.
 - **Browser screen:** draws state it receives. It also makes the sound with Web
   Audio.
 - **One clock:** the browser owns the beat. It schedules sound on the audio clock,
@@ -271,9 +325,13 @@ MiniLab ── MIDI ──> Python app ── WebSocket ──> browser screen (
 - **One sound host:** the first screen where someone presses "Enable sound". If it
   disconnects, the beat stops and the other screens offer to take over. They show the
   same state without sound.
+- **If the sound host goes quiet:** it sends a heartbeat every second. After 3 s without
+  one, the state is "No sound": lights, Code and Call keep working, and a lesson pauses
+  and drops the unfinished pass.
 - **Why sound in the browser:** nothing to install on an image-based OS, and the same
   code on macOS. The cost is delay. M0 measures it: the target is under 30 ms from
   pad to sound. If missed, a FluidSynth adapter replaces it behind the same interface.
+  M0 ends with that decision, from the measured number.
 - **Why not Web MIDI only:** lights and mute must work with the page closed.
 - **Reconnect:** the app finds the MiniLab by name, retries every 2 s, and redraws
   all pads after connecting.
@@ -291,7 +349,8 @@ The app can type into a terminal, so local web pages must not be able to drive i
 - A local log records state changes, sends and mute results: time, session id, action
   and outcome only.
 - The second screen for a phone or tablet is off by default. Turning it on opens a
-  separate read-only listener with a pairing code. It shows Jam only.
+  separate read-only listener with a pairing code. It shows Jam only, and "Not jamming" in
+  other modes.
 - `fifthwheel hooks install` shows the change to `~/.claude/settings.json`, asks,
   and makes a backup. `hooks remove` undoes it.
 - Claude on another machine reaches the app through an SSH tunnel. Hook tokens can only
@@ -302,17 +361,18 @@ The app can type into a terminal, so local web pages must not be able to drive i
 
 | | Delivers | Done when |
 |---|---|---|
-| M0 | Hardware check | Section 2 is filled in from the device, including bank behaviour; sound delay is measured |
-| M1 | Wheel jam | Six chords, turning, one beat and the shared screen work for a real jam; lights match cards |
+| M0 | Hardware check | Section 2 is filled in from the device, including bank behaviour and dials; sound delay is measured and the sound engine chosen |
+| M1 | Wheel jam | Six chords, turning, one beat and the shared screen work for a real jam, with dials 1-8 and 16; lights match cards |
 | M2 | Session lights | Two live sessions show correct states; stopping the app does not affect Claude |
 | M3 | Quick actions and Call mode | Arm-and-send works; mute pad matches PipeWire after outside changes |
 | M4 | Lessons | One song can be learned from pads to keys |
-| M5 | Practice breaks, second screen, macOS | |
+| M5 | Practice breaks, second screen, macOS | A tablet pairs and sees Jam only; M0 checks pass on the Mac |
 
 ## 10. Tests
 
 - `theory`: spelling, chords and safe notes for all 12 keys, capo for all 12 keys, voicing range.
 - Lights: for every mode and state, the colours sent equal the colours on the cards.
+- Dials: no jump after a mode change in either dial mode; no dial can send or unmute.
 - `modes`: note-offs after a mode switch or wheel turn; no action from a stray press.
 - `sessions`: every state change, subagent events, out-of-order events, a ninth session.
 - Quick actions: refused when Working, when Needs you, with a draft in the prompt, and
@@ -325,7 +385,7 @@ The app can type into a terminal, so local web pages must not be able to drive i
 ## 11. Open questions
 
 1. Which call app, and are calls taken on Linux or the Mac?
-2. Are Claude sessions run in tmux? Jumping and quick actions depend on it.
+2. Do session pads need to reach Claude sessions on other machines?
 
 ## 12. Review log
 
@@ -340,7 +400,20 @@ safe notes (4.2) and matching lights (3.1) were added.
 | Mute as a toggle; push-to-talk release; mic changes | Fixed in 7 |
 | Lesson timing crosses two clocks | Fixed in 8: the browser owns the clock, instead of the suggested clock sync |
 | Escaped text, WebSocket origin, tunnel scope | Fixed in 8 |
-| tmux optional, pad banks unproven | Fallbacks in 6.3 and 2 |
+| Terminal support optional, pad banks unproven | Fallbacks in 6.3 and 2 |
 | Mode gesture, start-up wording, call volume, logging | Fixed in 3 and 8 |
 | Sequence numbers on events; expiry for every state | Not adopted: hooks send no sequence, and Done can be true for hours |
 | Fire-and-forget hook script | Not adopted: background hooks could arrive out of order. The app replies at once instead |
+
+Second review, same day. Verdict: **not green**, with five high and six medium findings.
+They are addressed below; there was no third review. It did not cover dials (3.2) or GNU
+screen support (6.2), which were added afterwards.
+
+| Finding | Outcome |
+|---|---|
+| Sound host can vanish | Fixed in 8: heartbeat, "No sound" state, lesson pauses |
+| Lights driven by things other than pad state | Fixed in 3.1: one pad-state object, one blink clock |
+| Resending colours may be too slow | Fixed in 3.1: measured in M0, with a fallback |
+| Armed action when the session changes | Fixed in 6.3: cancelled at once |
+| Late-event window is a guess | Partly fixed in 6.1: new prompts end it; M2 measures the delay |
+| Mode menu routing, practice offers, closed windows, note files, M5, hook queue | Fixed in 3, 5, 6, 7, 8 and 9 |

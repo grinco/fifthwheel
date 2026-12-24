@@ -11,6 +11,7 @@ controller for Claude Code sessions and calls.
   fifths. Only pentatonic notes sound on the keys. A shared screen shows the
   guitarist their chord and capo.
 - **Lessons:** learn popular songs, from one-finger pads to real chords.
+- **Dials:** the 16 dials have a job in every mode, from turning the wheel to mic level.
 - **Code:** each pad shows a Claude Code session: working, needs you, done or error.
   Quick actions send common prompts.
 - **Call:** system-wide mute, push-to-talk and timestamped marks.
