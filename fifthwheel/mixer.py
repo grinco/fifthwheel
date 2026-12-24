@@ -133,6 +133,8 @@ class Mixer:
             else:
                 self._mic_muted = bool(mic.muted)
             self._mics = names
+        else:
+            self._mics = set()  # the same one coming back counts as new
 
     # State
 

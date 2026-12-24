@@ -188,6 +188,14 @@ def test_new_mic_is_muted_when_the_old_one_was(mixer):
     assert take(mixer) == {(MIC, "mute"): True}
 
 
+def test_muted_mic_that_comes_back_live_is_muted_again(mixer):
+    mixer.update(snapshot(MIC=[Target("source", "mic", 0.8, True)]))
+    mixer.update(snapshot(MIC=[]))
+    mixer.update(snapshot())
+    assert mixer.mic == "live"
+    assert take(mixer) == {(MIC, "mute"): True}
+
+
 def test_unmuting_in_the_desktop_is_respected(mixer):
     mixer.update(snapshot(MIC=[Target("source", "mic", 0.8, True)]))
     mixer.update(snapshot())
