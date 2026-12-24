@@ -21,6 +21,14 @@ class Own(Protocol):
     def toggle_mute(self) -> None: ...
 
 
+class Rule(Protocol):
+    """Call mode, which knows about calls and so decides what mute means."""
+
+    @property
+    def mic(self) -> str: ...
+    def toggle(self) -> None: ...
+
+
 @dataclass
 class Channel:
     dial: Dial
@@ -41,6 +49,8 @@ class Mixer:
         self._press = Press()  # of dial 9
         self._mics: set[str] = set()
         self._mic_muted = False
+        self._mic_opening = False  # asked for, so an older "muted" may no longer be true
+        self.rule: Rule | None = None  # without one, only the system microphone counts
 
     # Events
 
@@ -79,15 +89,26 @@ class Mixer:
         if number == OWN:
             self.own.toggle_mute()
             return
+        if number == MIC and self.rule:
+            self.rule.toggle()
+            return
         channel = self.channels[number]
-        if not channel.targets and number != MIC:
-            return
-        if not channel.targets:  # an unknown microphone: mute it, and any other found in use
-            self._mic_muted, self._mics = True, set()
-            self._mute(MIC, True)
-            return
         now = channel.muted if channel.wanted is None else channel.wanted
-        self._mute(number, not now)
+        if number == MIC:
+            self.set_mic_muted(not now)
+        elif channel.targets:
+            self._mute(number, not now)
+
+    def set_mic_muted(self, muted: bool) -> None:
+        """For every microphone in use. An unknown one can only be muted."""
+        if not self.channels[MIC].targets:
+            # Mute the default one, and any other found in use later.
+            muted, self._mics = True, set()
+        if muted:
+            self._mic_muted = True
+        else:
+            self._mic_opening = True
+        self._mute(MIC, muted)
 
     def _mute(self, number: int, muted: bool) -> None:
         self.channels[number].wanted = muted
@@ -116,6 +137,7 @@ class Mixer:
                 if (number, "level") not in self.pending:
                     channel.dial.value = min(1.0, max(t.level for t in channel.targets))
                 channel.muted = all(t.muted for t in channel.targets)
+        self._mic_opening = self.pending.get((MIC, "mute")) is False
         self._follow_mic()
 
     def _follow_mic(self) -> None:
@@ -137,14 +159,31 @@ class Mixer:
 
     @property
     def mic(self) -> str:
-        return {True: "muted", False: "live", None: "unknown"}[self.channels[MIC].muted]
+        """The system microphone, as last confirmed. Never "muted" while it is being opened."""
+        muted = self.channels[MIC].muted
+        if muted and self._mic_opening:
+            return "unknown"
+        return {True: "muted", False: "live", None: "unknown"}[muted]
+
+    @property
+    def mic_wanted(self) -> bool | None:
+        """The mute asked for and not confirmed yet, or None."""
+        return self.channels[MIC].wanted
+
+    def _muted(self, number: int) -> bool | None:
+        if number == OWN:
+            return self.own.muted
+        if number == MIC:
+            mic = self.rule.mic if self.rule else self.mic
+            return {"muted": True, "live": False}.get(mic)
+        return self.channels[number].muted
 
     def pads(self) -> dict[int, PadState]:
         """The pads while dial 9 is held: both banks show the same eight channels."""
         pads = {}
         for number in range(MIC, OWN + 1):
             label = "Fifthwheel" if number == OWN else self.channels[number].dial.label
-            muted = self.own.muted if number == OWN else self.channels[number].muted
+            muted = self._muted(number)
             role = "Muted" if muted else "On"
             colour = "red" if muted else "green"
             if muted is None:
@@ -155,7 +194,7 @@ class Mixer:
     def dial_view(self) -> list[dict[str, object]]:
         view: list[dict[str, object]] = []
         for number, channel in self.channels.items():
-            text = "Muted" if channel.muted else f"{channel.dial.number}%"
+            text = "Muted" if self._muted(number) else f"{channel.dial.number}%"
             if not channel.targets:
                 text = "Unknown" if number == MIC else "Idle"
             value = channel.dial.value if channel.targets else 0

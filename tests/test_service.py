@@ -40,7 +40,7 @@ def test_install_and_remove(run, tmp_path):
     path = tmp_path / "config/systemd/user/fifthwheel.service"
     orders, said = run("--install-service")
     assert orders == ["--user daemon-reload", "--user enable fifthwheel.service"]  # not started
-    assert path.read_text() == unit(tmp_path / "venv/fifthwheel")
+    assert path.read_text() == unit(tmp_path / "venv/fifthwheel", tmp_path / "venv/python")
     assert str(path) in said
     orders, _ = run("--remove-service")
     assert orders == ["--user disable --now fifthwheel.service", "--user daemon-reload"]
@@ -77,7 +77,8 @@ def test_systemd_accepts_the_unit(tmp_path, folder):
     if not shutil.which("systemd-analyze"):
         pytest.skip("systemd-analyze is not installed")
     path = tmp_path / "fifthwheel.service"
-    path.write_text(unit(make_program(tmp_path / folder / "fifthwheel")))
+    programs = [make_program(tmp_path / folder / name) for name in ("fifthwheel", "python")]
+    path.write_text(unit(*programs))
     (tmp_path / "run").mkdir(mode=0o700)
     result = subprocess.run(
         ["systemd-analyze", "--user", "verify", path],

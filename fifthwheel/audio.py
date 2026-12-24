@@ -5,7 +5,7 @@ import json
 import logging
 import os
 from collections.abc import AsyncIterator, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +28,7 @@ class Target:
     id: str
     level: float  # 1 is 100%
     muted: bool
+    name: str = field(default="", compare=False)  # as the desktop shows it
 
 
 Snapshot = dict[int, list[Target]]  # by dial
@@ -72,6 +73,24 @@ class Audio:
 
     async def set_muted(self, target: Target, muted: bool) -> None:
         await self._pactl(f"set-{target.kind}-mute", target.id, str(int(muted)))
+
+    async def mute_microphones(self) -> set[str] | None:
+        """Mutes every microphone there is, used or not. Their names once all are confirmed muted."""
+        for name, muted in (await self._microphones() or {}).items():
+            if not muted:
+                await self._pactl("set-source-mute", name, "1")
+        found = await self._microphones()
+        return None if found is None or not all(found.values()) else set(found)
+
+    async def _microphones(self) -> dict[str, bool] | None:
+        """Which are muted, or None when the audio system does not answer."""
+        text = await self._pactl("-f", "json", "list", "sources")
+        try:
+            sources = json.loads(text or "")
+            return {s["name"]: s["mute"] for s in sources if not s["monitor_source"]}
+        except (ValueError, KeyError) as error:
+            log.warning("Could not read the microphones: %r", error)
+            return None
 
     async def changes(self) -> AsyncIterator[None]:
         """Yields whenever something may have changed, until the audio system goes away."""
@@ -143,7 +162,7 @@ def streams(everything: dict[str, Any]) -> Iterator[tuple[dict[str, Any], dict[s
 
 def _target(kind: str, id: str, item: dict[str, Any]) -> Target:
     level = max((side["value"] for side in item["volume"].values()), default=0) / FULL
-    return Target(kind, id, level, item["mute"])
+    return Target(kind, id, level, item["mute"], item.get("description") or id)
 
 
 def names_of(properties: dict[str, str]) -> list[str]:

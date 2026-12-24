@@ -5,13 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fifthwheel</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="call.css">
 <script src="shared.js" defer></script>
 <script src="jam.js" defer></script>
 <script src="lessons.js" defer></script>
+<script src="call.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
-<header><strong>Fifthwheel</strong><span id="mode"></span><span id="mic" role="status"></span><span id="status" role="status">Connecting</span></header>
+<header><strong>Fifthwheel</strong><span id="mode"></span><span id="mic" role="status"></span><span id="camera" role="status"></span><span id="status" role="status">Connecting</span></header>
+<p id="warnings" role="alert" hidden></p>
 <main>
 <section id="menu" aria-label="Choose a mode" hidden><h1>Choose a mode with a pad</h1><ol id="choices"></ol></section>
 <section id="jam" aria-label="Jam">
@@ -34,6 +37,7 @@
 </section>
 </section>
 <section id="lessons" aria-label="Lessons" hidden></section>
+<section id="call" aria-label="Call" hidden></section>
 </main>
 <footer><div id="dials"></div><div id="pads" class="pads"></div><div id="pads2" class="pads small"></div></footer>
 </body>

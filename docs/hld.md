@@ -104,7 +104,7 @@ when a mode is chosen.
 - **On the page** each mode has its own section and script. The header, dials and pads are shared.
   Dial 16 is there in every mode.
 
-Jam and Lessons are in the menu. It has been tested with a fake MiniLab, not yet on the real one.
+Jam, Lessons and Call are in the menu. It has been tested with a fake MiniLab, not yet on the real one.
 
 **Joining a Meet call opens Call mode**, and leaving it returns to the mode before. Pads
 ignore presses for half a second after an automatic change, so a press meant for the old mode
@@ -119,13 +119,13 @@ keep the lights of the mode they are in, so outside Call mode the bar is the pla
 | Pads 1-8 | 6 chords, previous or next style | The song's chords, previous or next song | One Claude session each | Call controls (section 6) |
 | Pads 9-16 | 4 beats, fill, start/stop, tap tempo, next instrument for the keys | 4 steps, and pad 14 stops the sound | Quick actions | Off |
 | Keys | Safe notes only | Only the notes to press now | Quiet playing | Silent |
-| Dial 1 | Turn the wheel to a new key. Tap: sticky or held chords | Unused | Select session | Headset or speakers |
-| Dial 2 | Tempo | Tempo | Focus timer | Meeting timer |
-| Dial 3 | Drum volume | Drum volume | Focus break length | Wrap-up warning |
-| Dial 4 | Chord volume | Chord volume | "Needs you" alert volume | Type of the last mark |
+| Dial 1 | Turn the wheel to a new key. Tap: sticky or held chords | Unused | Select session | Not built: headset or speakers |
+| Dial 2 | Tempo | Tempo | Focus timer | Not built: meeting timer |
+| Dial 3 | Drum volume | Drum volume | Focus break length | Not built: wrap-up warning |
+| Dial 4 | Chord volume | Chord volume | "Needs you" alert volume | Not built: type of the last mark |
 | Dial 5 | Keys volume | Keys volume | Quick action set | Unused |
 | Dial 6 | Tone | Unused | Keys volume | Unused |
-| Dial 7 | Strum speed | Unused | Page brightness | Page brightness |
+| Dial 7 | Strum speed | Unused | Page brightness | Not built: page brightness |
 | Dial 8 | Bare, full or seventh chords | Unused | Unused | Unused |
 
 **The second row is a mixer, the same in every mode**, in a call or not:
@@ -160,12 +160,12 @@ keep the lights of the mode they are in, so outside Call mode the bar is the pla
 - Games are programs started below Steam's launcher, which Fifthwheel finds from the process
   tree. This was tested with a made-up game, not a real one. A game it misses falls under dial 15.
 - The page shows the mixer row in place of the first row while dial 9 is held, and for two
-  seconds after a mixer dial moves. Call mode will always show it.
+  seconds after a mixer dial moves. Call mode always shows it, because its first row does nothing yet.
 - Turning a dial never changes mute. Level and mute are separate settings
   in PipeWire. Mic level stops at 5%, so a live light never hides a silent mic.
 
 The focus timer in Code counts down on the page and plays the alert sound at the end, then
-does the same for the break. The meeting timer does the same in Call, with an on-page warning
+does the same for the break. The meeting timer, when built, does the same in Call, with an on-page warning
 a set number of minutes before the end.
 
 ## 4. Jam
@@ -299,6 +299,9 @@ This is the only code that types into a terminal.
 
 ## 6. Call
 
+The pads, the mute rule and the marks are built in `fifthwheel/call.py` and tested with made-up
+microphones and a made-up Meet, not on a real call.
+
 ### 6.1 Pads
 
 | Pad | In a Meet call the extension controls | Otherwise |
@@ -316,8 +319,9 @@ Mute and camera come first. Raise hand and leave follow once those two are solid
   unknown. Hand is yellow when raised. Leave blinks red when armed.
 - **Turning the camera on takes a half-second hold**; turning it off is one press. A stray
   touch can hide the user but never show them.
-- **Marks** add a time and a type to a local Markdown file. If it cannot be written, the pad
-  blinks red and the page says the mark was not saved.
+- **Marks** add a time and a type to `~/.local/share/fifthwheel/marks/`, one Markdown file a day.
+  If it cannot be written, the pad blinks red and the page says the mark was not saved, until
+  one is.
 
 ### 6.2 One rule for mute
 
@@ -327,14 +331,17 @@ Mute and camera come first. Raise hand and leave follow once those two are solid
 | Live | Both are confirmed live | Green |
 | Unknown | Anything else | Blinking white |
 
-Meet's state counts only during a call the extension controls.
+Meet's state counts only during a call the extension controls. From the moment something is
+asked to open, its last "muted" or "off" is no longer believed, because it may be out of date.
+The state is then unknown until a new answer comes, for at most 1.5 s in Meet.
 
-- **Mute** presses Meet's button in a controlled call, and the system mute otherwise.
+- **Mute** presses Meet's button in a controlled call, and the system mute otherwise. If Meet's
+  state is unknown, or Meet is not muted 1.5 s later, the system microphone is muted too.
+- A system mute that fails is asked for again every half second until it is confirmed.
 - **Unmute** clears both, so nobody talks into a Meet that looks live while the system mic is
   off. The page always says which of the two is muting.
 - Changes made elsewhere, in Meet or in the desktop, show on the pad.
-- **Dial 9** follows the same rule once calls can be controlled: its tap does what pad 1 does.
-  Until then it acts on the system microphone only.
+- **Dial 9** follows the same rule: its tap does what pad 1 does, in every mode.
 - System mute acts on the microphone the call records from, or the default one if nothing
   is recording. The page names it. If the source changes while muted, the new one is muted.
 - **Losing the extension mid-call:** unless the last state was confirmed live without
@@ -344,11 +351,17 @@ Meet's state counts only during a call the extension controls.
   the camera pad blinks white in Call mode, and the page bar and a desktop notification say
   "Your camera may be on. Check Meet." They stay until the state is known, or the
   notification's Dismiss button is pressed.
-- **Push-to-talk** works only while muted, and mutes again on release. It also mutes if the
-  MiniLab disconnects or the mode menu opens. Fifthwheel renews the hold several times a
+- **Push-to-talk** works only while muted. It opens whichever of the two is muted, and closes
+  the same ones on release. It also mutes if the MiniLab disconnects, the mode menu opens, or a
+  call starts or ends. Fifthwheel renews the hold several times a
   second; the extension mutes Meet by itself about 1 s after the renewals stop. For the system mic,
-  a marker file is written before it opens and removed after it is muted. The service's stop
-  step and the next start both mute if they find the marker.
+  a marker file is written before it opens and removed after it is confirmed muted. Without the
+  marker it does not open. The service's stop step (`python -m fifthwheel.call`) and the next
+  start both mute every microphone if they find the marker, because the one that was open may no
+  longer be the default. The marker names it, and stays until that one is seen muted or the
+  player unmutes.
+- **A MiniLab that is unplugged** while pad 2 is held is noticed within 2 s, or
+  about 4 s if it is plugged back in at once. The microphone stays open until then.
 
 ### 6.3 The extension
 

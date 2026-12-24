@@ -6,9 +6,12 @@ body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; back
 header { display: flex; align-items: center; gap: 28px; padding: 14px 40px; }
 header strong { font-size: 22px; }
 #mode:not(:empty) { padding: 8px 18px; border-radius: 22px; background: var(--text); color: var(--ink); font-weight: 500; }
-#mic:not(:empty) { margin-left: auto; padding: 6px 14px; border-radius: 8px; color: var(--ink); font-weight: 700; }
-#mic.off { color: var(--text); }
-#mic:not(:empty) + #status { margin-left: 0; }
+#mic, #camera { padding: 6px 14px; border-radius: 8px; color: var(--ink); font-weight: 700; }
+#mic { margin-left: auto; }
+#mic:empty, #camera:empty { display: none; }
+#mic.off, #camera.off { color: var(--text); }
+#mic:not(:empty) ~ #status { margin-left: 0; }
+#warnings { margin: 0; padding: 10px 40px; background: var(--yellow); color: var(--ink); font-weight: 700; }
 #status { margin-left: auto; color: var(--soft); }
 #status.bad { padding: 6px 14px; border-radius: 8px; background: var(--yellow); color: var(--ink); font-weight: 700; }
 main { flex: 1; display: flex; }

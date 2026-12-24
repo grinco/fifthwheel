@@ -5,9 +5,11 @@ import contextlib
 import itertools
 import json
 import re
+import tempfile
 import threading
 import time
 import uuid
+from pathlib import Path
 
 import aiohttp
 import pytest
@@ -17,6 +19,7 @@ from helpers import FakeMode, recording
 from fifthwheel import sound
 from fifthwheel.app import Fifthwheel
 from fifthwheel.audio import MIC, SPEAKERS, Audio
+from fifthwheel.call import marker
 from fifthwheel.device import BANK_BUTTON, IDENTITY_REQUEST, LIGHT_VALUES, DialAt
 
 IDENTITY = recording("full_pass.log")[0]  # the real MiniLab's answer
@@ -80,7 +83,7 @@ async def until(check, seconds=5.0):
 
 
 @contextlib.asynccontextmanager
-async def running(port, audio=None, other_modes=()):
+async def running(port, audio=None, other_modes=(), data=None):
     if not sound.SOUNDFONT.exists():
         pytest.skip("the sounds are not downloaded")
     name = f"FakeLab{uuid.uuid4().hex[:6]}"
@@ -88,7 +91,9 @@ async def running(port, audio=None, other_modes=()):
         fake = FakeMiniLab(name)
     except rtmidi.RtMidiError:
         pytest.skip("no access to MIDI; log in to the desktop")
-    app = Fifthwheel(sound.Synth(driver=None), audio, port, name, other_modes)
+    folder = tempfile.TemporaryDirectory()  # never the player's own
+    data = data or Path(folder.name)
+    app = Fifthwheel(sound.Synth(driver=None), audio, port, name, other_modes, data)
     task = asyncio.create_task(app.run())
     await until(lambda: len(fake.lights) == 16)
     yield app, fake
@@ -97,6 +102,7 @@ async def running(port, audio=None, other_modes=()):
     await app.close()
     await until(lambda: set(fake.lights.values()) == {"off"})
     fake.unplug()
+    folder.cleanup()
 
 
 @pytest.fixture
@@ -335,13 +341,13 @@ async def test_tapping_dial_9_mutes_the_mic_and_the_page_says_so(desk):
     app, fake, desktop = desk
     async with aiohttp.ClientSession() as session:
         page = await open_page(session, app.display.port)
-        assert (await page.settle())["mic"] == "live"
+        assert (await page.settle())["call"]["mic"] == "live"
         for state in ("muted", "live"):
             fake.keys.send_message(DIAL_9_DOWN)
             fake.keys.send_message(DIAL_9_UP)
             await until(lambda s=state: app.mixer.mic == s)
             assert muted(desktop) == (state == "muted")
-            assert (await page.settle())["mic"] == state
+            assert (await page.settle())["call"]["mic"] == state
         for _ in range(2):  # a fast double tap changes nothing in the end
             fake.keys.send_message(DIAL_9_DOWN)
             fake.keys.send_message(DIAL_9_UP)
@@ -507,7 +513,7 @@ async def two_modes(unused_tcp_port, monkeypatch):
 
 def menu_lights(current):
     lights = dict.fromkeys(range(1, 17), "off")
-    for pad in (1, 2, 3, 9, 10, 11):
+    for pad in (1, 2, 3, 4, 9, 10, 11, 12):
         lights[pad] = "white" if (pad - 1) % 8 + 1 == current else "blue"
     return lights
 
@@ -522,12 +528,12 @@ async def test_menu_opens_while_dial_1_is_held_and_changes_the_mode(two_modes):
         fake.keys.send_message(DIAL_1_DOWN)
         await until(lambda: fake.lights == menu_lights(current=1))  # nothing else was sent
         state = await page.settle()
-        assert (state["mode"], state["menu"]) == ("Jam", ["Jam", "Lessons", "Other"])
+        assert (state["mode"], state["menu"]) == ("Jam", ["Jam", "Lessons", "Call", "Other"])
         assert fake.lights == cards(state)
-        assert [p["label"] for p in state["pads"]][:4] == ["Jam", "Lessons", "Other", ""]
+        assert [p["label"] for p in state["pads"]][:5] == ["Jam", "Lessons", "Call", "Other", ""]
         fake.keys.send_message(DIAL_1_UP)
-        fake.pad(11)
-        fake.pad(11, down=False)
+        fake.pad(12)
+        fake.pad(12, down=False)
         await until(lambda: app.modes.current is other)
         assert (app.jam.ringing, app.jam.sticky) == (None, True)
         await until(lambda: fake.lights[1] == "off")
@@ -627,6 +633,65 @@ async def test_a_lesson_from_the_menu(rig):
         assert [p["number"] for p in state["pads"] if p["blink"]] == [2]
         steady = {n: c for n, c in cards(state).items() if n != 2}
         assert {n: c for n, c in fake.lights.items() if n != 2} == steady
+
+
+async def talk(app, fake, desktop):
+    """Mutes in Call mode, then holds pad 2 until the microphone is open."""
+    app.modes.change(app.call)
+    fake.pad(1)
+    fake.pad(1, down=False)
+    await until(lambda: app.call.mic == "muted" and muted(desktop))
+    fake.pad(2)
+    await until(lambda: app.call.mic == "live")
+    assert not muted(desktop)
+    assert marker(app.data).exists()
+
+
+async def test_hold_to_talk_through_the_whole_app(desk):
+    app, fake, desktop = desk
+    async with aiohttp.ClientSession() as session:
+        page = await open_page(session, app.display.port)
+        await talk(app, fake, desktop)
+        state = await page.settle()
+        assert (state["mode"], state["call"]["mic"], state["view"]["talking"]) == (
+            "Call", "live", True,
+        )  # fmt: skip
+        fake.pad(2, down=False)
+        await until(lambda: muted(desktop))
+        await until(lambda: not marker(app.data).exists())
+        assert (await page.settle())["call"]["mic"] == "muted"
+
+
+async def test_the_menu_ends_hold_to_talk(desk):
+    app, fake, desktop = desk
+    await talk(app, fake, desktop)
+    fake.keys.send_message(DIAL_1_DOWN)
+    await until(lambda: app.modes.open)
+    await until(lambda: muted(desktop))
+
+
+async def test_unplugging_ends_hold_to_talk(desk):
+    app, fake, desktop = desk
+    await talk(app, fake, desktop)
+    fake.unplug()
+    await until(lambda: muted(desktop))
+    fake.plug_in()
+    await until(lambda: app.minilab.connected)
+
+
+async def test_stopping_the_app_ends_hold_to_talk(desktop, unused_tcp_port, tmp_path):
+    async with running(unused_tcp_port, Audio(desktop.server), data=tmp_path) as (app, fake):
+        await until(lambda: app.mixer.mic == "live")
+        await talk(app, fake, desktop)
+    assert muted(desktop)
+    assert not marker(tmp_path).exists()
+
+
+async def test_starting_after_a_crash_during_hold_to_talk(desktop, unused_tcp_port, tmp_path):
+    marker(tmp_path).write_text("mic")
+    assert not muted(desktop)
+    async with running(unused_tcp_port, Audio(desktop.server), data=tmp_path):
+        assert muted(desktop)
 
 
 async def test_the_files_of_the_page_are_served(rig):

@@ -6,10 +6,12 @@ import logging
 import signal
 import time
 from collections.abc import Sequence
+from pathlib import Path
 from typing import cast
 
 from .apps import config_file, describe, load
 from .audio import MIC, Audio, Target
+from .call import DATA, Call, mute_if_left_open
 from .device import BankButton, DialAt, MiniLab, Pad, decode
 from .jam import Jam
 from .lessons import Lessons
@@ -40,13 +42,16 @@ class Fifthwheel:
         audio: Audio | None = None,  # None leaves the desktop's volumes alone
         port: int = PORT,
         device_name: str = "MiniLab",
-        other_modes: Sequence[Mode] = (),  # after Jam and Lessons, in the order of the menu
+        other_modes: Sequence[Mode] = (),  # after the built-in ones, in the order of the menu
+        data: Path = DATA,  # for the marks, and the marker that push-to-talk leaves
     ) -> None:
         self.synth = synth
         self.audio = audio
         self.jam = Jam(synth)
-        self.modes = Modes([self.jam, Lessons(synth, self.jam.dials), *other_modes])
         self.mixer = Mixer(self.jam, audio.apps) if audio else Mixer(self.jam)
+        self.data = data
+        self.call = Call(self.mixer, data=data)
+        self.modes = Modes([self.jam, Lessons(synth, self.jam.dials), self.call, *other_modes])
         self.display = Display(port)
         self._loop = asyncio.get_running_loop()
         self.minilab = MiniLab(device_name)
@@ -63,12 +68,12 @@ class Fifthwheel:
         now = time.monotonic()
         if self.mixer.handle(event, now):
             self._loop.call_later(SHOW_SECONDS + PAGE_SECONDS, self._changed.set)
-            if self.mixer.pending:
-                self._audio_changed.set()
         elif isinstance(event, DialAt) and event.number == OWN:
             self.jam.handle(event, now)  # Fifthwheel's own volume, in every mode
         else:
             self.modes.handle(event, now)
+        if self.mixer.pending:
+            self._audio_changed.set()
         self._light_changed.set()
         self._changed.set()
         # The MiniLab may change lights itself when a pad or the bank button is used.
@@ -95,7 +100,7 @@ class Fifthwheel:
             "menu": None if self.mixer.held else self.modes.menu(),
             "dials": dials,
             "pads": [{"number": n, **vars(p)} for n, p in sorted(self.pads().items())],
-            "mic": self.mixer.mic,
+            "call": self.call.strip(),  # for the bar on every mode's page
             "connected": self.minilab.connected,
         }
 
@@ -109,6 +114,8 @@ class Fifthwheel:
         self._light_changed.set()
 
     async def run(self) -> None:
+        if self.audio:
+            await mute_if_left_open(self.audio, self.data)
         await self.display.start()
         log.info("Open http://127.0.0.1:%s", self.display.port)
         self._changed.set()
@@ -129,6 +136,8 @@ class Fifthwheel:
                 if not self.minilab.connected:
                     self.modes.stop()
                     self.mixer.release()
+                    if self.mixer.pending:
+                        self._audio_changed.set()
                 self._relight(*range(1, 17))
                 self._changed.set()
             await asyncio.sleep(SCAN_SECONDS)
@@ -210,7 +219,11 @@ class Fifthwheel:
     async def _pump(self) -> None:
         while True:
             self.synth.pump()
-            if self.modes.tick(time.monotonic()):
+            now = time.monotonic()
+            menu, call = self.modes.tick(now), self.call.tick(now)
+            if self.mixer.pending:
+                self._audio_changed.set()
+            if menu or call:
                 self._light_changed.set()
                 self._changed.set()
             await asyncio.sleep(PUMP_SECONDS)
@@ -224,6 +237,8 @@ class Fifthwheel:
 
     async def close(self) -> None:
         self.modes.stop()
+        if self.audio:  # nothing writes what the mixer still wants, so this does
+            await mute_if_left_open(self.audio, self.data)
         for pad in range(1, 17):
             self.minilab.light(pad, "off")
             await asyncio.sleep(LIGHT_SECONDS)

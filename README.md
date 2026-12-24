@@ -32,7 +32,8 @@ It runs on a Linux desktop only.
 
 ## What comes next
 
-These are mock-ups of modes that are planned but not built. Their content is made up.
+These are mock-ups, and their content is made up. The pads of Call mode are built, but have not
+been used in a real call. Code and Lessons are planned.
 
 | Call | Code |
 |---|---|
@@ -82,7 +83,7 @@ a distance.
 | Pad 15 | Tap two or more times to set the tempo |
 | Pad 16 | Next instrument for the keys: piano, electric piano, organ, strings, vibraphone, synth lead |
 | Tap dial 1 | Switch chords between sticky and hold |
-| Hold dial 1 for half a second, press a pad | Choose a mode from the menu: Jam or Lessons |
+| Hold dial 1 for half a second, press a pad | Choose a mode from the menu: Jam, Lessons or Call |
 | Keys | Only the notes that fit the key make a sound |
 | Dials 1-4 | Wheel, tempo, drum volume, chord volume |
 | Dials 5-7 | Key volume, tone, strum speed |
@@ -103,6 +104,16 @@ In Lessons these controls differ:
 | Pad 14 | Stop the sound and start the round again |
 | Keys | In the last two steps, only the notes to press now make a sound |
 | Dials 2-5 | Tempo, and the volume of drums, chords and keys |
+
+In Call mode the pads do this instead. Camera, hand and leave need the Chrome extension:
+
+| Control | Does |
+|---|---|
+| Pad 1 | Mute or unmute |
+| Pad 2 | Talk while held, if you are muted |
+| Pad 3 | Camera: hold for half a second to turn on, press once to turn off |
+| Pads 4 and 5 | Raise or lower your hand; leave with two presses within 3 s |
+| Pads 6-8 | Mark an action item, a decision or a question, with the time, in `~/.local/share/fifthwheel/marks/` |
 
 The bank button on the MiniLab switches between pads 1-8 and 9-16.
 
