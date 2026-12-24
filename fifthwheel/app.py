@@ -15,6 +15,8 @@ log = logging.getLogger(__name__)
 PORT = 8765
 PUMP_SECONDS = 0.025
 SCAN_SECONDS = 2.0
+LIGHT_SECONDS = 0.01  # between two light messages, as tested on the MiniLab
+SETTLE_SECONDS = 0.05  # for the MiniLab to finish changing a pad's light itself
 PAGE_SECONDS = 0.03  # the page is redrawn at most this often
 
 
@@ -27,6 +29,8 @@ class Fifthwheel:
         # rtmidi calls from its own thread; everything is handed to the loop.
         self.minilab = MiniLab(self._hand_over, device_name)
         self._changed = asyncio.Event()
+        self._lit: dict[int, str] = {}  # what each pad was last sent
+        self._light_changed = asyncio.Event()
 
     def _hand_over(self, message: list[int]) -> None:
         self._loop.call_soon_threadsafe(self.on_message, message)
@@ -36,14 +40,20 @@ class Fifthwheel:
         if event is None:
             return
         self.jam.handle(event, time.monotonic())
-        self._light(force=isinstance(event, BankButton))
-        if isinstance(event, Pad) and not event.down:
-            # The MiniLab may change a pad's light itself when the pad is used.
-            self.minilab.light({event.number: self.jam.pads()[event.number].colour}, force=True)
+        self._light_changed.set()
         self._changed.set()
+        # The MiniLab may change lights itself when a pad or the bank button is used.
+        if isinstance(event, BankButton):
+            self._relight(*range(1, 17))
+        elif isinstance(event, Pad) and not event.down:
+            self._relight(event.number)
+            self._loop.call_later(SETTLE_SECONDS, self._relight, event.number)
 
-    def _light(self, force: bool = False) -> None:
-        self.minilab.light({n: p.colour for n, p in self.jam.pads().items()}, force)
+    def _relight(self, *pads: int) -> None:
+        """Sends these pads again even if their colour has not changed."""
+        for pad in pads:
+            self._lit.pop(pad, None)
+        self._light_changed.set()
 
     async def run(self) -> None:
         await self.display.start()
@@ -52,17 +62,29 @@ class Fifthwheel:
         async with asyncio.TaskGroup() as tasks:
             tasks.create_task(self._watch_device())
             tasks.create_task(self._pump())
+            tasks.create_task(self._light())
             tasks.create_task(self._draw())
 
     async def _watch_device(self) -> None:
         while True:
             if self.minilab.check():
-                if self.minilab.connected:
-                    self._light(force=True)
-                else:
+                if not self.minilab.connected:
                     self.jam.stop()
+                self._relight(*range(1, 17))
                 self._changed.set()
             await asyncio.sleep(SCAN_SECONDS)
+
+    async def _light(self) -> None:
+        while True:
+            await self._light_changed.wait()
+            self._light_changed.clear()
+            while stale := [
+                (n, p.colour) for n, p in self.jam.pads().items() if self._lit.get(n) != p.colour
+            ]:
+                pad, colour = stale[0]
+                self.minilab.light(pad, colour)
+                self._lit[pad] = colour
+                await asyncio.sleep(LIGHT_SECONDS)
 
     async def _pump(self) -> None:
         while True:
@@ -78,7 +100,9 @@ class Fifthwheel:
 
     async def close(self) -> None:
         self.jam.stop()
-        self.minilab.light(dict.fromkeys(range(1, 17), "off"), force=True)
+        for pad in range(1, 17):
+            self.minilab.light(pad, "off")
+            await asyncio.sleep(LIGHT_SECONDS)
         self.minilab.close()
         await self.display.stop()
         self.synth.close()

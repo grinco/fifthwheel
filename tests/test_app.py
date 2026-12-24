@@ -11,8 +11,9 @@ from helpers import recording
 
 from fifthwheel import sound
 from fifthwheel.app import Fifthwheel
-from fifthwheel.device import BANK_PRESS, LIGHT_VALUES
+from fifthwheel.device import BANK_BUTTON, IDENTITY_REQUEST, LIGHT_VALUES
 
+IDENTITY = recording("full_pass.log")[0]  # the real MiniLab's answer
 COLOURS = {v: k for k, v in LIGHT_VALUES.items()}
 
 
@@ -37,6 +38,9 @@ class FakeMiniLab:
 
     def _light(self, event, _data):
         message = event[0]
+        if message == IDENTITY_REQUEST:
+            self.keys.send_message(IDENTITY)
+            return
         assert message[:9] == [0xF0, 0, 0x20, 0x6B, 0x7F, 0x42, 2, 0, 0x10]
         self.lights[message[9] - 0x6F] = COLOURS[message[10]]
         self.light_count += 1
@@ -115,13 +119,38 @@ async def test_lights_match_cards(rig):
 
 async def test_light_is_sent_again_after_release_and_bank_change(rig):
     _app, fake = rig
-    fake.lights[16] = "red"  # as if the device had changed it
     fake.pad(16)
     fake.pad(16, down=False)
+    await asyncio.sleep(0.03)
+    fake.lights[16] = "red"  # as if the device changed it just after the release
     await until(lambda: fake.lights[16] == "off")
+    for value in (127, 0):
+        await asyncio.sleep(0.1)
+        fake.lights = {}
+        fake.keys.send_message([*BANK_BUTTON, value, 0xF7])
+        await until(lambda: len(fake.lights) == 16)
+
+
+async def test_quick_replug_between_two_checks(rig):
+    app, fake = rig
+    fake.keys.send_message([0x90, 67, 90])
+    await until(lambda: app.jam.held == {67})
+    fake.unplug()
+    fake.lights = {}
+    fake.plug_in()
+    await until(lambda: len(fake.lights) == 16)
+    assert app.jam.held == set()
+    fake.pad(3)
+    await until(lambda: fake.lights[3] == "white")
+
+
+async def test_connection_stays_up_while_idle(rig):
+    app, fake = rig
     before = fake.light_count
-    fake.keys.send_message(BANK_PRESS)
-    await until(lambda: fake.light_count == before + 16)
+    for _ in range(30):
+        await asyncio.sleep(0.05)
+        assert app.minilab.connected
+    assert fake.light_count == before
 
 
 async def test_unplugging_silences_and_plugging_in_relights(rig):

@@ -2,11 +2,9 @@ from helpers import recording
 
 from fifthwheel.device import (
     BankButton,
-    Bend,
     DialAt,
     DialTurn,
     Key,
-    Modulation,
     Pad,
     decode,
     light_message,
@@ -36,17 +34,17 @@ def test_recording_presses_match_releases():
     assert not down
 
 
-def test_bank_button_counts_presses_only():
+def test_bank_button_presses_and_releases():
     seen = events("bank_and_mod.log")
-    assert sum(isinstance(e, BankButton) for e in seen) == 12
-    assert any(isinstance(e, Modulation) and e.value == 127 for e in seen)
+    assert sum(isinstance(e, BankButton) for e in seen) == 24
 
 
 def test_details():
     assert decode([0x90, 60, 100]) == Key(60, 100)
     assert decode([0x90, 60, 0]) == decode([0x80, 60, 0]) == Key(60, 0)
-    assert decode([0xE0, 0, 64]) == Bend(0)
-    assert decode([0xE0, 127, 127]) == Bend(8191)
+    # The strips could bend a safe note into a wrong one, so they do nothing.
+    assert decode([0xE0, 0, 90]) is None
+    assert decode([0xB0, 1, 127]) is None
     assert decode([0xB0, 112, 64]) is None
     assert decode([0xB0, 112, 62]) == DialTurn(1, -2)
     assert decode([0xA9, 36, 90]) is None  # pad pressure

@@ -83,12 +83,6 @@ class Synth:
     def key_off(self, note: int) -> None:
         self._synth.noteoff(KEYS, note)
 
-    def bend(self, value: int) -> None:
-        self._synth.pitch_bend(KEYS, value)
-
-    def modulation(self, value: int) -> None:
-        self._synth.cc(KEYS, 1, value)
-
     # Chords
 
     def chord_on(self, notes: list[int], strum_ms: int) -> None:
@@ -185,8 +179,6 @@ class Synth:
         self.chord_off()
         for channel in (KEYS, CHORDS, CHORD_PAD, DRUMS):
             self._synth.all_notes_off(channel)
-        self.bend(0)
-        self.modulation(0)
 
     def close(self) -> None:
         self.silence()
