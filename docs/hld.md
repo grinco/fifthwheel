@@ -1,6 +1,7 @@
 # Fifthwheel: high-level design
 
-Status: stage 1 (Jam) is built and has been played on the real MiniLab. It still needs
+Status: stage 1 (Jam) is built and has been played on the real MiniLab. The mixer and mute from
+stage 2 are built and tested in software only. It still needs
 a real jam. Reviews are in section 10.
 
 Fifthwheel turns an Arturia MiniLab MkII into a jam instrument for a beginner and a desk
@@ -107,7 +108,7 @@ keep the lights of the mode they are in, so outside Call mode the bar is the pla
 
 | Dial | Controls |
 |---|---|
-| 9 | Microphone level. A click mutes, and never unmutes, from any mode |
+| 9 | Microphone level. A tap mutes or unmutes, from any mode |
 | 10 | Speaker volume |
 | 11 | Chrome, including Meet |
 | 12 | Spotify |
@@ -116,14 +117,20 @@ keep the lights of the mode they are in, so outside Call mode the bar is the pla
 | 15 | Every other app |
 | 16 | Fifthwheel's own sound (built in stage 1) |
 
+- **Hold dial 9 down and every pad mutes one channel**, in the order of the table: pad 1 or 9 is
+  the microphone, pad 8 or 16 is Fifthwheel. Green is on, red is muted, dark is not playing.
+  Only dials 1 and 9 can be pressed on the MiniLab, so the others cannot mute by themselves.
+- **The page always says whether the mic is live, muted or unknown.** It says muted only when
+  every microphone in use is, as reported by PipeWire. From unknown, a tap mutes.
 - App dials act on that app's PipeWire streams. When none of an app's streams is running, its
-  dial is dim and does nothing. Which app each of 11-14 controls is set in a config file.
-- Dial 11 moves every Chrome tab together. Stage 2 checks whether PipeWire can tell them
-  apart; nothing depends on it.
-- Games are streams from programs started by Steam. Stage 2 checks that this can be told from
-  PipeWire; if not, games fall under dial 15.
-- The page shows the mixer row in Call mode, and for two seconds when a mixer dial is turned.
-- Turning a dial never sends, deletes or changes mute. Level and mute are separate settings
+  dial is dim and does nothing. Which app each of 11-14 controls is
+  fixed for now; a config file can come later.
+- Dial 11 moves every Chrome tab together.
+- Games are programs started below Steam's launcher, which Fifthwheel finds from the process
+  tree. This was tested with a made-up game, not a real one. A game it misses falls under dial 15.
+- The page shows the mixer row in place of the first row while dial 9 is held, and for two
+  seconds after a mixer dial moves. Call mode will always show it.
+- Turning a dial never changes mute. Level and mute are separate settings
   in PipeWire. Mic level stops at 5%, so a live light never hides a silent mic.
 
 The focus timer in Code counts down on the page and plays the alert sound at the end, then
@@ -282,7 +289,7 @@ Each stage is usable on its own. The order can change after stage 1.
 |---|---|---|
 | 0. Hardware check | A small test script | The table below is answered on the real device. Done, except the exact delay: the player judged it instant |
 | 1. Jam | Chords, wheel, safe notes, one beat, display | Used in a real jam; lights match cards |
-| 2. Mixer and system mute | Second dial row, mute, push-to-talk, marks | Pad and PipeWire agree whichever changes first; a crash or mode change during push-to-talk leaves the mic muted |
+| 2. Mixer and system mute | Second dial row and mute (built), then the mode menu, push-to-talk, marks | Pad and PipeWire agree whichever changes first; a crash or mode change during push-to-talk leaves the mic muted |
 | 3. Meet extension | Mute and camera, then hand and leave | Used on real calls for one day before stage 4. Pad and Meet agree on mute and camera whichever is pressed first; stopping the extension, the worker or Fifthwheel during push-to-talk leaves the user muted; stopping the extension with the camera on shows the warning |
 | 4. Code | Session lights, then quick actions | Two live sessions show correct states; every refusal rule is tested |
 | 5. Lessons | One song, from pads to real chords | The song can be learned start to finish |

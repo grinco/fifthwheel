@@ -41,13 +41,22 @@ class DialAt:
 
 
 @dataclass(frozen=True)
+class Click:
+    """Dials 1 and 9 can also be pressed."""
+
+    number: int
+    down: bool
+
+
+@dataclass(frozen=True)
 class BankButton:
     """Pressed or released. The MiniLab does not say which bank is now active."""
 
 
-Event = Pad | Key | DialTurn | DialAt | BankButton
+Event = Pad | Key | DialTurn | DialAt | Click | BankButton
 
 RELATIVE_DIALS = {112: 1, 114: 9}
+CLICKS = {113: 1, 115: 9}
 ABSOLUTE_DIALS = {
     74: 2, 71: 3, 76: 4, 77: 5, 93: 6, 73: 7, 75: 8,
     18: 10, 19: 11, 16: 12, 17: 13, 91: 14, 79: 15, 72: 16,
@@ -82,6 +91,8 @@ def decode(message: list[int]) -> Event | None:
     if first in RELATIVE_DIALS:
         # 64 means no movement and is sent between ticks.
         return DialTurn(RELATIVE_DIALS[first], second - 64) if second != 64 else None
+    if first in CLICKS:
+        return Click(CLICKS[first], second > 0)
     if first in ABSOLUTE_DIALS:
         return DialAt(ABSOLUTE_DIALS[first], second)
     return None
