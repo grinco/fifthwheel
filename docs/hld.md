@@ -1,10 +1,11 @@
 # Fifthwheel: high-level design
 
-Status: reviewed twice, fixes applied (section 10). No code exists yet.
+Status: amended with a Google Meet extension and an always-on volume row, reviewed, fixes
+applied (section 10). No code exists yet.
 
 Fifthwheel turns an Arturia MiniLab MkII into a jam instrument for a beginner and a desk
 controller for Claude Code sessions and calls. This version runs on one Linux desktop and
-nothing else. It replaces an earlier, larger
+nothing else, plus a small Chrome extension for calls. It replaces an earlier, larger
 [design](https://github.com/grinco/fifthwheel/blob/f4f1845/docs/design.md), which remains
 useful for detail but is no longer the plan.
 
@@ -13,13 +14,14 @@ useful for detail but is no longer the plan.
 1. A beginner and a guitarist can jam within a minute of starting, with no wrong notes on
    the keys.
 2. A glance at the pads shows which Claude Code sessions are working, waiting or done.
-3. One pad mutes the microphone, and its light always shows the real state.
-4. Every pad light matches its card on the screen, and the dials are useful in every mode.
-5. A stray touch never does harm.
+3. One pad mutes you and one turns the camera on or off, in the call itself when it runs in
+   Chrome. The page shows both states in every mode for as long as a call lasts.
+4. The second row of dials always controls volumes: microphone, speakers and single apps.
+5. Every pad light matches its card on the screen, and the dials are useful in every mode.
+6. A stray touch never does harm.
 
-**Not in this version:** laptop or Mac support, SSH, browser extensions, a second screen,
-control of the mute button inside Meet or Slack, tmux, practice breaks, recording. See
-section 9.
+**Not in this version:** laptop or Mac support, SSH, a second screen, call apps other than
+Google Meet, desktop call apps, tmux, practice breaks, recording. See section 9.
 
 ## 2. Shape
 
@@ -30,7 +32,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
                          │  ^  │
         display page <───┘  │  └──> wpctl (mute, volumes), GNU screen (quick actions)
                             │
-                   Claude Code hooks (HTTP)
+        Claude Code hooks (HTTP), Chrome extension (WebSocket) ── Google Meet tab
 ```
 
 | Part | Job |
@@ -40,7 +42,8 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
 | Music | Chords, safe notes and capo. Pure logic |
 | Sound | FluidSynth as a library in the same process. Its own sequencer plays the beat |
 | Sessions | Turns hook events into one state per Claude session |
-| Desktop | Reads and sets mute and volumes; types quick actions into GNU screen |
+| Desktop | Reads and sets system mute and volumes; types quick actions into GNU screen |
+| Calls | Talks to the extension, and falls back to system mute when no call can be controlled |
 | Display | Serves one local page and pushes state to it |
 
 - **The page only displays.** It has no buttons and accepts no commands, so everything is
@@ -49,7 +52,27 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
 - **One state object** per pad holds colour, on or off, blinking and label. Both the light
   and the card are drawn from it, so they cannot disagree by design.
 - **It runs as a systemd user service** in the desktop session. Python packages come from
-  uv, FluidSynth from Homebrew. A freely licensed SoundFont is downloaded at setup.
+  uv, FluidSynth from Homebrew. The sounds are GeneralUser GS, downloaded at setup.
+
+### Why Python
+
+Speed is not the deciding factor. FluidSynth, a C library, makes the sound and keeps the
+beat; Python only passes on key presses. The rest is glue between MIDI, PipeWire, HTTP and a
+terminal, which is short in Python and quick to change while the feel is being tuned.
+
+| Option | For | Against |
+|---|---|---|
+| **Python** | Maintained MIDI and FluidSynth libraries, tested on this machine; no build step | Needs uv and a pinned version; type errors show up late |
+| TypeScript | One language with the page and the extension | Native MIDI and synth add-ons are less proven here |
+| Go | One file to install; good for long-running services | MIDI and FluidSynth need C bindings and a compiler setup |
+| Rust | Best timing guarantees; one file | Slowest to change, for timing this app does not need |
+
+Checked on 2026-12-24: with Python 3.12, `python-rtmidi` and `pyfluidsynth` install and
+FluidSynth renders a chord and a drum hit. On 3.13 `python-rtmidi` has to be compiled and
+failed, so the version is pinned to 3.12. Type hints are checked in tests.
+
+The extension and the page are plain JavaScript, which needs no build step. If stage 0 shows
+Python adds noticeable delay, only the Device and Sound parts would be rewritten.
 
 ## 3. Modes
 
@@ -57,23 +80,50 @@ Hold the click on dial 1 for half a second, then press pad 1, 2 or 3. The menu c
 2 s. Opening the menu ends push-to-talk. A mode change stops all notes and cancels anything
 armed. If stage 0 shows dial 1 cannot do this, section 8 gives the replacement.
 
+**Joining a Meet call opens Call mode**, and leaving it returns to the mode before. Pads
+ignore presses for half a second after an automatic change, so a press meant for the old mode
+does nothing. The user can switch away during a call. The config
+setting `auto_call_mode`, on by default, controls this.
+
+**During a call, every mode's page keeps a bar at the top with mute and camera state.** Pads
+keep the lights of the mode they are in, so outside Call mode the bar is the place to look.
+
 | Control | Jam | Code | Call |
 |---|---|---|---|
-| Pads 1-8 | 6 chords, turn the wheel left or right | One Claude session each | Mute, push-to-talk, 3 note marks |
+| Pads 1-8 | 6 chords, turn the wheel left or right | One Claude session each | Call controls (section 6) |
 | Pads 9-16 | 4 beats, fill, start/stop, tap tempo | Quick actions | Off |
 | Keys | Safe notes only | Quiet playing | Silent |
-| Dial 1 | Turn the wheel | Select session | Mic level |
-| Dial 2 | Tempo | Focus timer | Call volume |
-| Dial 3 | Drum volume | Other apps' volume | Other apps' volume |
-| Dial 4 | Chord volume | "Needs you" alert volume | Headset or speakers |
-| Dial 5 | Keys volume | Focus break length | Meeting timer |
-| Dial 6 | Tone | Quick action set | Wrap-up warning |
+| Dial 1 | Turn the wheel | Select session | Headset or speakers |
+| Dial 2 | Tempo | Focus timer | Meeting timer |
+| Dial 3 | Drum volume | Focus break length | Wrap-up warning |
+| Dial 4 | Chord volume | "Needs you" alert volume | Type of the last mark |
+| Dial 5 | Keys volume | Quick action set | Unused |
+| Dial 6 | Tone | Keys volume | Unused |
 | Dial 7 | Strum speed | Page brightness | Page brightness |
-| Dial 8 | Bare, full or seventh chords | Keys volume | Type of the last mark |
+| Dial 8 | Bare, full or seventh chords | Unused | Unused |
 
-Dials 9-15 are unused. Dial 16 is master volume for Fifthwheel's own sound. Dials never
-send, delete or change the mute state. Mic level and mute are separate settings in PipeWire;
-the mic level stops at 5%, so a live light never hides a silent mic.
+**The second row is a mixer, the same in every mode**, in a call or not:
+
+| Dial | Controls |
+|---|---|
+| 9 | Microphone level. A click mutes, and never unmutes, from any mode |
+| 10 | Speaker volume |
+| 11 | Chrome, including Meet |
+| 12 | Spotify |
+| 13 | Games |
+| 14 | Slack |
+| 15 | Every other app |
+| 16 | Fifthwheel's own sound |
+
+- App dials act on that app's PipeWire streams. When none of an app's streams is running, its
+  dial is dim and does nothing. Which app each of 11-14 controls is set in a config file.
+- Dial 11 moves every Chrome tab together. Stage 2 checks whether PipeWire can tell them
+  apart; nothing depends on it.
+- Games are streams from programs started by Steam. Stage 2 checks that this can be told from
+  PipeWire; if not, games fall under dial 15.
+- The page shows the mixer row in Call mode, and for two seconds when a mixer dial is turned.
+- Turning a dial never sends, deletes or changes mute. Level and mute are separate settings
+  in PipeWire. Mic level stops at 5%, so a live light never hides a silent mic.
 
 The focus timer in Code counts down on the page and plays the alert sound at the end, then
 does the same for the break. The meeting timer does the same in Call, with an on-page warning
@@ -109,7 +159,7 @@ Claude Code hooks report events to Fifthwheel over local HTTP.
   if Fifthwheel is not running.
 - The next event for a session replaces Error or Unknown.
 - Events apply in the order they arrive. A "tool finished" event just after Done is late and
-  ignored; stage 3 measures how long "just after" is.
+  ignored; stage 4 measures how long "just after" is.
 - Subagent events can set Needs you, even after Done, because a background agent may still
   ask. They never set Done.
 - No hook event was found that reports an approval, so the pad may stay yellow until the
@@ -128,30 +178,89 @@ This is the only code that types into a terminal.
 
 ## 6. Call
 
-- **Mute** switches the microphone off in PipeWire, for every app at once. It acts on the
-  microphone the call is recording from, or the default one if nothing is recording. The page
-  names it. If the call switches microphone while muted, the new one is muted too.
-- The pad and page show what PipeWire reports, including changes made elsewhere: red is
-  muted, green is live, blinking white is unknown.
-- **What the call shows:** Meet and Slack have their own mute buttons, which this does not
-  move. Stage 0 checks whether either app shows a notice when the system mic is muted.
-  Until then, the Fifthwheel page and pad are the confirmation.
+### 6.1 Pads
+
+| Pad | In a Meet call the extension controls | Otherwise |
+|---|---|---|
+| 1 Mute | Meet's own mute | System microphone mute |
+| 2 Hold to talk | Meet's own mute | System microphone mute |
+| 3 Camera | Meet's own camera button | Off: Linux has no system camera switch |
+| 4 Raise hand | Raise or lower | Off |
+| 5 Leave | Two presses within 3 s | Off |
+| 6-8 Marks | Action item, decision, question | The same |
+
+Mute and camera come first. Raise hand and leave follow once those two are solid.
+
+- **Lights:** mute and camera are red when off, green when on, and blinking white when
+  unknown. Hand is yellow when raised. Leave blinks red when armed.
+- **Turning the camera on takes a half-second hold**; turning it off is one press. A stray
+  touch can hide the user but never show them.
+- **Marks** add a time and a type to a local Markdown file. If it cannot be written, the pad
+  blinks red and the page says the mark was not saved.
+
+### 6.2 One rule for mute
+
+| State | When | Pad |
+|---|---|---|
+| Muted | Meet or the system microphone is confirmed muted | Red |
+| Live | Both are confirmed live | Green |
+| Unknown | Anything else | Blinking white |
+
+Meet's state counts only during a call the extension controls.
+
+- **Mute** presses Meet's button in a controlled call, and the system mute otherwise.
+- **Unmute** clears both, so nobody talks into a Meet that looks live while the system mic is
+  off. The page always says which of the two is muting.
+- Changes made elsewhere, in Meet or in the desktop, show on the pad.
+- System mute acts on the microphone the call records from, or the default one if nothing
+  is recording. The page names it. If the source changes while muted, the new one is muted.
+- **Losing the extension mid-call:** unless the last state was confirmed live without
+  push-to-talk, Fifthwheel mutes the system microphone at once. The pads fall back to system
+  control and the page says so. When the extension returns, the rule above applies again.
+- **The camera has no fallback.** If the extension is lost while the camera is on or unknown,
+  the camera pad blinks white in Call mode, and the page bar and a desktop notification say
+  "Your camera may be on. Check Meet." They stay until the state is known or dismissed in the
+  desktop.
 - **Push-to-talk** works only while muted, and mutes again on release. It also mutes if the
-  MiniLab disconnects or the mode menu opens while the pad is held. A small marker file is written before the mic
-  opens and removed after it is muted. If Fifthwheel stops or crashes, the service's stop step
-  mutes when it finds the marker, and so does the next start.
-- **Marks** add a time and a type (action item, decision, question) to a local Markdown
-  file. If the file cannot be written, the pad blinks red and the page says the mark was not
-  saved.
+  MiniLab disconnects or the mode menu opens. Fifthwheel renews the hold several times a
+  second; the extension mutes Meet by itself about 1 s after the renewals stop. For the system mic,
+  a marker file is written before it opens and removed after it is muted. The service's stop
+  step and the next start both mute if they find the marker.
+
+### 6.3 The extension
+
+- It runs only on `meet.google.com`. It finds the mute, camera, hand and leave buttons,
+  presses one only when its state differs from what was asked, and reports the state it reads
+  back. No confirmed state within 1 s means unknown. It never guesses.
+- **Two parts:** a background worker holds the WebSocket and sends a message every 20 s,
+  which Chrome needs to keep it running. A script in the Meet tab reads and presses the
+  buttons and holds the push-to-talk timer, so it can mute even if the worker dies. Chrome
+  slows timers in hidden tabs; stage 3 measures the real delay, which must stay under 3 s.
+- **"In a call"** means the leave button is present, so the lobby does not count.
+- Meet offers no public interface for this, so a Meet redesign can break it. The buttons are
+  found by structure, not by label text, so Meet's language does not matter where possible.
+- **Two calls at once:** mute and camera off act on all of them. Everything else is off, and the
+  page says "Two calls are open", until only one is left.
+- **More apps later:** each site is one file that answers the same questions: in a call, mute,
+  camera, hand, leave. A site may answer "not supported", and that pad stays off. Teams, Slack
+  and Zoom would need their browser versions; an extension cannot reach desktop apps.
+- It is installed by hand from the repository with Chrome's developer mode, not from the Chrome
+  Web Store. Its manifest pins a `key`, so its id is the same on every install.
 
 ## 7. Safety and privacy
 
 - The server listens on 127.0.0.1 only and rejects requests with another `Host` or a
   foreign `Origin`. Hook requests must carry a custom header, which a web page cannot add
   without permission from the server.
-- The network can only report session events and read the display. Nothing sent to the
-  server can type, unmute or change a setting. This assumes other programs run by the same
+- The extension connects by WebSocket to the same address. The server accepts it only with
+  the extension's pinned id as `Origin`, which a web page cannot fake. The worker opens the
+  connection, because one opened from the Meet tab would carry Meet's origin.
+- The network can report session events and call state, and read the display. Call state can
+  open Call mode, unless `auto_call_mode` is off, or cause a mute. Nothing sent to the server can type, unmute the system mic
+  or change any other setting. This assumes other programs run by the same
   user are trusted.
+- The extension sends button states and the number of open calls. It never reads or sends
+  names, chat, meeting titles or links.
 - From hooks it keeps only session id, folder name, state, tool name and window, in memory.
   Prompts and code are dropped and never logged. Text is displayed as plain text.
 - Setup shows the change to `~/.claude/settings.json`, asks first, and keeps a backup.
@@ -164,22 +273,24 @@ Each stage is usable on its own. The order can change after stage 1.
 |---|---|---|
 | 0. Hardware check | A small test script | The table below is answered on the real device |
 | 1. Jam | Chords, wheel, safe notes, one beat, display | Used in a real jam; lights match cards |
-| 2. Call | Mute, push-to-talk, marks, volumes | Pad and PipeWire agree whichever changes first; a crash or mode change during push-to-talk leaves the mic muted |
-| 3. Code | Session lights, then quick actions | Two live sessions show correct states; every refusal rule is tested |
-| 4. Lessons | One song, from pads to real chords | The song can be learned start to finish |
+| 2. Mixer and system mute | Second dial row, mute, push-to-talk, marks | Pad and PipeWire agree whichever changes first; a crash or mode change during push-to-talk leaves the mic muted |
+| 3. Meet extension | Mute and camera, then hand and leave | Used on real calls for one day before stage 4. Pad and Meet agree on mute and camera whichever is pressed first; stopping the extension, the worker or Fifthwheel during push-to-talk leaves the user muted; stopping the extension with the camera on shows the warning |
+| 4. Code | Session lights, then quick actions | Two live sessions show correct states; every refusal rule is tested |
+| 5. Lessons | One song, from pads to real chords | The song can be learned start to finish |
 
 | Stage 0 question | If the answer is bad |
 |---|---|
 | Is pad-to-sound delay under 30 ms? | Tune PipeWire and FluidSynth buffers; otherwise try another synth |
 | Does the pad colour message work, how fast, and do colours survive a press? | Resend colours or blink more slowly; if it fails completely, the page alone shows state |
-| Do both pad banks send distinct notes? | Beats move to dials 9-12; quick actions to dial 9, which picks one, and its click, which arms and sends |
+| Do both pad banks send distinct notes? | Beats and quick actions share pads 1-8: a short tap of dial 1's click swaps between the two sets |
 | Does the dial 1 click send press and release? | Hold pad 8 for half a second to open the menu; a shorter press does its normal job on release |
+| Do all 16 dials report separately? | Hold pad 16 to switch the first row to volumes |
 | Do dials report relative turns? | Use the difference between absolute readings |
 | Can a systemd user service reach PipeWire and the MiniLab? | Start it from the desktop login instead |
-| Do Meet and Slack show a system mute? | Rely on the pad and page; see section 9 |
 
 The pad colour message comes from a forum post and the control layout from memory, so
-neither is trusted until stage 0.
+neither is trusted until stage 0. On 2026-12-24 the machine detected the MiniLab and an Audient
+iD4 interface over USB. No questions above are answered yet.
 
 **Tests:** music, modes and sessions are pure logic and tested without hardware. A fake
 MiniLab checks that lights equal cards in every state. Timing, colour and feel are checked
@@ -187,7 +298,7 @@ by hand.
 
 ## 9. Later, if wanted
 
-Mute inside Meet and Slack; calls and sessions on the laptop; Mac support; a second screen
+Teams, Slack and Zoom in the browser; calls and sessions on the laptop; Mac support; a second screen
 for the guitarist; tmux; practice breaks while Claude works. None of these shape the first
 version.
 
@@ -216,3 +327,20 @@ below were made afterwards and have not been reviewed again.
 | Microphone changes during a call | Fixed in 6 |
 | Stage 0 fallbacks unclear; timers undefined; crash not tested | Fixed in 3 and 8 |
 | Late events can undo Done | Fixed in 5, except that a subagent may still set Needs you after Done, because that request is real |
+
+**Amended after both reviews** at the user's request: the Meet extension, camera, mixer row and
+the language comparison.
+
+Third review, of the amended version, same day. Verdict: **not green**, with three high and
+eight medium findings. The fixes below have not been reviewed again.
+
+| Finding | Outcome |
+|---|---|
+| Camera and mute state invisible outside Call mode; no warning when the camera cannot be controlled | Fixed in 3 and 6.2: a bar in every mode, and a camera warning |
+| Pads 1 and 3 keep their call lights in every mode | Not adopted: they are chord or session pads there, and lights must match their cards |
+| Unknown state missing from the mute rule | Fixed in 6.2: three states, and losing an unconfirmed state mutes |
+| The MiniLab may have only 8 dials | Added to stage 0. The MkII is believed to have 16 |
+| Where the connection and timer live; extension id not fixed | Fixed in 6.3 and 7. The timer is in the Meet tab, not the worker as suggested, so it outlives the worker |
+| Wrong reason for JavaScript; Chrome tabs; dim dials | Fixed in 2 and 3 |
+| Two calls needed data the extension does not send | Simplified in 6.3 |
+| Stage 3 trial undefined and camera untested; unnamed setting | Fixed in 3, 7 and 8 |

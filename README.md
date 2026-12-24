@@ -13,7 +13,9 @@ controller for Claude Code sessions and calls.
 - **Dials:** a job in every mode, from turning the wheel to mic level.
 - **Code:** each pad shows a Claude Code session: working, needs you, done or error.
   Quick actions send common prompts.
-- **Call:** microphone mute, push-to-talk and timestamped marks.
+- **Call:** mute, push-to-talk and camera inside Google Meet, through a small Chrome extension.
+  Without a call, the pad mutes the system microphone.
+- **Mixer:** the second row of dials always controls the mic, speakers and app volumes.
 - **Lessons (last stage):** learn popular songs, from one-finger pads to real chords.
 
 The first version runs on a Linux desktop only.
