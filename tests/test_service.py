@@ -50,6 +50,15 @@ def test_install_and_remove(run, tmp_path):
     assert "Nothing to remove" in said
 
 
+def test_remove_cleans_up_after_a_lost_service_file(run, tmp_path):
+    link = tmp_path / "config/systemd/user/graphical-session.target.wants/fifthwheel.service"
+    link.parent.mkdir(parents=True)
+    link.symlink_to(link.parent.parent / "fifthwheel.service")
+    orders, _ = run("--remove-service")
+    assert orders == ["--user daemon-reload"]
+    assert not link.is_symlink()
+
+
 def test_install_without_the_program_changes_nothing(run, tmp_path):
     (tmp_path / "venv/fifthwheel").unlink()
     with pytest.raises(SystemExit, match="There is no"):

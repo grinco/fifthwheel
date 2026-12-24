@@ -105,6 +105,7 @@ about the login, as GNOME and KDE do.
 | Start it now, after stopping any other Fifthwheel | `systemctl --user start fifthwheel` |
 | Stop it until the next login | `systemctl --user stop fifthwheel` |
 | See what it says | `journalctl --user -u fifthwheel` |
+| Try again after it gave up | `systemctl --user reset-failed fifthwheel`, then start it |
 | Stop it and remove the service | `uv run fifthwheel --remove-service` |
 
 ### Choose the apps for dials 11-14

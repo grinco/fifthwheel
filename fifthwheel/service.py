@@ -61,10 +61,13 @@ def install() -> str:
 
 def remove() -> str:
     path = unit_file()
-    if not path.exists():
+    link = path.parent / "graphical-session.target.wants" / NAME  # what `enable` made
+    if not path.exists() and not link.is_symlink():
         return f"Nothing to remove: there is no {path}."
-    _systemctl("disable", "--now", NAME)
-    path.unlink()
+    if path.exists():
+        _systemctl("disable", "--now", NAME)
+    path.unlink(missing_ok=True)
+    link.unlink(missing_ok=True)
     _systemctl("daemon-reload")
     return f"Stopped the service and removed {path}."
 

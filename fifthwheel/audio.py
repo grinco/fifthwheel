@@ -58,11 +58,14 @@ class Audio:
         everything = await self._pactl("-f", "json", "list")
         if everything is None:
             return None
-        return [
-            (dial_for(properties, self.apps), names_of(properties))
-            for _, properties in streams(json.loads(everything))
-            if not is_fifthwheel(properties.get("application.process.id", ""))
-        ]
+        try:
+            return [
+                (dial_for(properties, self.apps), names_of(properties))
+                for _, properties in streams(json.loads(everything))
+                if not is_fifthwheel(properties.get("application.process.id", ""))
+            ]
+        except (ValueError, KeyError):
+            return None
 
     async def set_level(self, target: Target, level: float) -> None:
         await self._pactl(f"set-{target.kind}-volume", target.id, str(round(level * FULL)))

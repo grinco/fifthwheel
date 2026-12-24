@@ -158,6 +158,16 @@ def test_the_list_command(desktop, monkeypatch, tmp_path, capsys):
     assert json.loads(desktop.pactl("-f", "json", "list", "sink-inputs")) == json.loads(before)
 
 
+@pytest.mark.parametrize("answer", ["not json", "{}"])
+def test_the_list_survives_an_answer_it_cannot_read(monkeypatch, answer):
+    async def pactl(*_command):
+        return answer
+
+    audio = Audio()
+    monkeypatch.setattr(audio, "_pactl", pactl)
+    assert asyncio.run(audio.playing()) is None
+
+
 def test_the_list_says_when_there_is_nothing():
     assert "No app is playing" in describe([], APPS)
     assert "does not answer" in describe(None, APPS)
