@@ -124,7 +124,10 @@ class MiniLab:
         the old connection is dead. So each call also asks it a question, and hearing nothing at
         all by the next call counts as a disconnect.
         """
-        present = any(self._port_name in p for p in self._scan_in.get_ports())
+        try:
+            present = any(self._port_name in p for p in self._scan_in.get_ports())
+        except rtmidi.RtMidiError:
+            return False  # another program closed a port just now; look again next time
         if self._out is not None and present and not self._waiting:
             self._waiting = True
             self._send(IDENTITY_REQUEST)

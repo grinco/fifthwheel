@@ -1,3 +1,4 @@
+import rtmidi
 from helpers import recording
 
 from fifthwheel.device import (
@@ -78,3 +79,14 @@ def test_closing_gives_back_every_midi_connection(monkeypatch):
     assert minilab.check() and len(opened) == 3
     minilab.close()
     assert opened == []
+
+
+def test_a_port_that_vanishes_during_the_look_does_no_harm(monkeypatch):
+    class Scan:
+        def __init__(self, name): ...
+
+        def get_ports(self):
+            raise rtmidi.InvalidPortError("error looking for port name!")
+
+    monkeypatch.setattr("fifthwheel.device.rtmidi.MidiIn", Scan)
+    assert MiniLab().check() is False
