@@ -284,6 +284,10 @@ screen or tmux, the action pads stay off and the reason is shown.
 
 ## 7. Call
 
+- **Apps:** Google Meet (in a browser) and Slack calls. Mute works at the PipeWire level, so
+  it needs no code for either app. Meet's recording stream is expected to carry the
+  browser's name, not "Meet", so the screen names the browser. M3 checks what each app
+  reports, and tests mute in both.
 - **Which mic:** the source the call app is recording from, tracked by name, or the
   default source if no app is recording. If it changes while muted, the new one is
   muted too.
@@ -364,7 +368,7 @@ The app can type into a terminal, so local web pages must not be able to drive i
 | M0 | Hardware check | Section 2 is filled in from the device, including bank behaviour and dials; sound delay is measured and the sound engine chosen |
 | M1 | Wheel jam | Six chords, turning, one beat and the shared screen work for a real jam, with dials 1-8 and 16; lights match cards |
 | M2 | Session lights | Two live sessions show correct states; stopping the app does not affect Claude |
-| M3 | Quick actions and Call mode | Arm-and-send works; mute pad matches PipeWire after outside changes |
+| M3 | Quick actions and Call mode | Arm-and-send works; mute pad matches PipeWire after outside changes, in a Meet and a Slack call |
 | M4 | Lessons | One song can be learned from pads to keys |
 | M5 | Practice breaks, second screen, macOS | A tablet pairs and sees Jam only; M0 checks pass on the Mac |
 
@@ -384,7 +388,7 @@ The app can type into a terminal, so local web pages must not be able to drive i
 
 ## 11. Open questions
 
-1. Which call app, and are calls taken on Linux or the Mac?
+1. Are Meet and Slack calls taken on Linux or the Mac? The PipeWire mute only works on Linux.
 2. Do session pads need to reach Claude sessions on other machines?
 
 ## 12. Review log
