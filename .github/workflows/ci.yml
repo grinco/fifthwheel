@@ -43,9 +43,7 @@ jobs:
       - run: uv sync --locked
       - name: Load the MIDI sequencer
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -yq "linux-modules-extra-$(uname -r)"
-          sudo modprobe snd-seq
+          sudo modprobe snd-seq || { uname -r; find /lib/modules -name 'snd-seq*'; exit 1; }
           sudo chmod a+rw /dev/snd/seq
       - name: Install FluidSynth
         run: /home/linuxbrew/.linuxbrew/bin/brew install --quiet fluid-synth
