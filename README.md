@@ -76,6 +76,7 @@ Run it on the computer the MiniLab is plugged into, while logged in to its deskt
 | Pad 15 | Tap two or more times to set the tempo |
 | Pad 16 | Next instrument for the keys: piano, electric piano, organ, strings, vibraphone, synth lead |
 | Tap dial 1 | Switch chords between sticky and hold |
+| Hold dial 1 for half a second, press a pad | Choose a mode from the menu. Only Jam is there so far |
 | Keys | Only the notes that fit the key make a sound |
 | Dials 1-4 | Wheel, tempo, drum volume, chord volume |
 | Dials 5-7 | Key volume, tone, strum speed |

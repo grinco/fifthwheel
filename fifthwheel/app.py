@@ -5,11 +5,14 @@ import asyncio
 import logging
 import signal
 import time
+from collections.abc import Sequence
+from typing import cast
 
 from .audio import MIC, Audio, Target
-from .device import BankButton, MiniLab, Pad, decode
+from .device import BankButton, DialAt, MiniLab, Pad, decode
 from .jam import Jam
-from .mixer import SHOW_SECONDS, Mixer
+from .mixer import OWN, SHOW_SECONDS, Mixer
+from .modes import Mode, Modes
 from .pads import PadState
 from .server import Display
 from .sound import Synth
@@ -24,6 +27,7 @@ SETTLE_SECONDS = 0.05  # for the MiniLab to finish changing a pad's light itself
 AUDIO_SECONDS = 0.02  # the least time between two looks at the volumes
 RETRY_SECONDS = 2.0  # before asking a silent audio system again
 PAGE_SECONDS = 0.03  # the page is redrawn at most this often
+BLINK_SECONDS = 0.25  # on, then the same off; style.css has the same rate
 
 
 class Fifthwheel:
@@ -33,16 +37,19 @@ class Fifthwheel:
         audio: Audio | None = None,  # None leaves the desktop's volumes alone
         port: int = PORT,
         device_name: str = "MiniLab",
+        other_modes: Sequence[Mode] = (),  # after Jam, in the order of the menu
     ) -> None:
         self.synth = synth
         self.audio = audio
         self.jam = Jam(synth)
+        self.modes = Modes([self.jam, *other_modes])
         self.mixer = Mixer(self.jam)
         self.display = Display(port)
         self._loop = asyncio.get_running_loop()
         self.minilab = MiniLab(device_name)
         self._changed = asyncio.Event()
         self._lit: dict[int, str] = {}  # what each pad was last sent
+        self._blink_on = True
         self._light_changed = asyncio.Event()
         self._audio_changed = asyncio.Event()
 
@@ -55,8 +62,10 @@ class Fifthwheel:
             self._loop.call_later(SHOW_SECONDS + PAGE_SECONDS, self._changed.set)
             if self.mixer.pending:
                 self._audio_changed.set()
+        elif isinstance(event, DialAt) and event.number == OWN:
+            self.jam.handle(event, now)  # Fifthwheel's own volume, in every mode
         else:
-            self.jam.handle(event, now)
+            self.modes.handle(event, now)
         self._light_changed.set()
         self._changed.set()
         # The MiniLab may change lights itself when a pad or the bank button is used.
@@ -68,15 +77,27 @@ class Fifthwheel:
 
     def pads(self) -> dict[int, PadState]:
         """The one source for both the lights and the cards on the page."""
-        return self.mixer.pads() if self.mixer.held else self.jam.pads()
+        return self.mixer.pads() if self.mixer.held else self.modes.pads()
 
     def view(self) -> dict[str, object]:
-        view = self.jam.view()
+        view = self.modes.current.view()
+        dials = cast(list[dict[str, object]], view["dials"])
         if self.mixer.held or time.monotonic() < self.mixer.show_until:
-            own = [d for d in self.jam.dial_view() if d["number"] == 16]
-            view["dials"] = self.mixer.dial_view() + own
-        view["pads"] = [{"number": n, **vars(p)} for n, p in sorted(self.pads().items())]
-        return {**view, "mic": self.mixer.mic, "connected": self.minilab.connected}
+            dials = self.mixer.dial_view()
+        dials = [d for d in dials if d["number"] != OWN]
+        dials += [d for d in self.jam.dial_view() if d["number"] == OWN]
+        return {
+            "mode": self.modes.current.name,
+            "view": view,  # only the current mode's section reads this
+            "menu": None if self.mixer.held else self.modes.menu(),
+            "dials": dials,
+            "pads": [{"number": n, **vars(p)} for n, p in sorted(self.pads().items())],
+            "mic": self.mixer.mic,
+            "connected": self.minilab.connected,
+        }
+
+    def _light_colour(self, pad: PadState) -> str:
+        return "off" if pad.blink and not self._blink_on else pad.colour
 
     def _relight(self, *pads: int) -> None:
         """Sends these pads again even if their colour has not changed."""
@@ -93,6 +114,7 @@ class Fifthwheel:
             tasks.create_task(self._read())
             tasks.create_task(self._pump())
             tasks.create_task(self._light())
+            tasks.create_task(self._blink())
             tasks.create_task(self._draw())
             if self.audio:
                 tasks.create_task(self._listen(self.audio))
@@ -102,7 +124,7 @@ class Fifthwheel:
         while True:
             if self.minilab.check():
                 if not self.minilab.connected:
-                    self.jam.stop()
+                    self.modes.stop()
                     self.mixer.release()
                 self._relight(*range(1, 17))
                 self._changed.set()
@@ -123,12 +145,22 @@ class Fifthwheel:
             await self._light_changed.wait()
             self._light_changed.clear()
             while stale := [
-                (n, p.colour) for n, p in self.pads().items() if self._lit.get(n) != p.colour
+                (n, colour)
+                for n, p in self.pads().items()
+                if self._lit.get(n) != (colour := self._light_colour(p))
             ]:
                 pad, colour = stale[0]
                 self.minilab.light(pad, colour)
                 self._lit[pad] = colour
                 await asyncio.sleep(LIGHT_SECONDS)
+
+    async def _blink(self) -> None:
+        """Also looks at the mode again, so what it changes by time passing shows up."""
+        while True:
+            await asyncio.sleep(BLINK_SECONDS)
+            self._blink_on = not self._blink_on
+            self._light_changed.set()
+            self._changed.set()
 
     async def _listen(self, audio: Audio) -> None:
         warned = False
@@ -175,6 +207,9 @@ class Fifthwheel:
     async def _pump(self) -> None:
         while True:
             self.synth.pump()
+            if self.modes.tick(time.monotonic()):
+                self._light_changed.set()
+                self._changed.set()
             await asyncio.sleep(PUMP_SECONDS)
 
     async def _draw(self) -> None:
@@ -185,7 +220,7 @@ class Fifthwheel:
             await asyncio.sleep(PAGE_SECONDS)
 
     async def close(self) -> None:
-        self.jam.stop()
+        self.modes.stop()
         for pad in range(1, 17):
             self.minilab.light(pad, "off")
             await asyncio.sleep(LIGHT_SECONDS)

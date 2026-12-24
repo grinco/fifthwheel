@@ -46,6 +46,8 @@ def loudness(hit: int) -> int:
 
 
 class Jam:
+    name = "Jam"
+
     def __init__(self, sound: Sound) -> None:
         self.sound = sound
         self.home = 2  # G
@@ -109,13 +111,15 @@ class Jam:
                 self._apply(number)
 
     def stop(self) -> None:
-        """Ends every sound, for a lost device or shutdown."""
+        """Ends every sound, for a mode change, a lost device or shutdown."""
         self.sound.silence()
         self.ringing, self.playing = None, False
         self.held.clear()
         self.chord_pad = None
         self._press.release()
         self.taps.clear()
+        for dial in self.dials.values():
+            dial.position = None  # it may be turned while Jam does not see it
 
     def toggle_mute(self) -> None:
         self.muted = not self.muted

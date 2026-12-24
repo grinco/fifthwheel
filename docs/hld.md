@@ -80,11 +80,28 @@ Python adds noticeable delay, only the Device and Sound parts would be rewritten
 
 ## 3. Modes
 
-Hold the click on dial 1 for half a second, then press pad 1, 2 or 3. The menu closes after
-2 s. Opening the menu ends push-to-talk. A mode change stops all notes and cancels anything
-armed. Stage 0 confirmed that dial 1 sends its press and release. A tap shorter than half a
-second belongs to the mode: in Jam it switches between sticky and held chords. The menu is not
-built yet.
+**Hold the click on dial 1 for half a second without turning it** and the menu opens, while the
+dial is still held. All 16 pads and the page then show the menu: pad 1 is the first mode, pad 2
+the next, and pads 9-16 repeat them, so the bank does not matter. The current mode is white, the
+others blue and the rest dark. Press a pad to choose. The menu closes 2 s after it opened, or
+when a mode is chosen.
+
+- **A tap on dial 1 shorter than half a second belongs to the mode.** In Jam it switches between
+  sticky and held chords. Opening the menu never counts as a tap.
+- **Opening the menu lets go of every pad held down**, as far as the mode can tell. This ends
+  push-to-talk, and a chord in Hold. Sticky chords, the beat and the keys go on.
+- **Changing the mode** stops all notes and cancels anything armed. Choosing the current mode
+  only closes the menu. The new mode never sees the release of something pressed before it.
+- **Losing the MiniLab** closes the menu and stops the current mode.
+- **The mixer comes first:** while dial 9 is held, pads and page show the mixer, not the menu.
+- **Blinking pads** are on for 0.25 s and off for 0.25 s, the light and the card at the same rate
+  but not in step. Every 0.25 s the app also asks the mode for its pads and page again,
+  so a mode can change them by time passing.
+- **On the page** each mode has its own section and script. The header, dials and pads are shared.
+  Dial 16 is there in every mode.
+
+Only Jam is in the menu so far. The menu has been tested with a made-up second mode and a fake
+MiniLab, not yet on the real one.
 
 **Joining a Meet call opens Call mode**, and leaving it returns to the mode before. Pads
 ignore presses for half a second after an automatic change, so a press meant for the old mode
@@ -324,7 +341,7 @@ Each stage is usable on its own. The order can change after stage 1.
 |---|---|---|
 | 0. Hardware check | A small test script | The table below is answered on the real device. Done, except the exact delay: the player judged it instant |
 | 1. Jam | Chords, wheel, safe notes, beats, display. Added after the first play: styles, held chords, louder chords for harder hits | Used in a real jam, where a guitarist finds that the styles fit; lights match cards |
-| 2. Mixer and system mute | Second dial row and mute (built), then the mode menu, push-to-talk, marks | Pad and PipeWire agree whichever changes first; a crash or mode change during push-to-talk leaves the mic muted |
+| 2. Mixer and system mute | Second dial row, mute and the mode menu (built), then push-to-talk, marks | Pad and PipeWire agree whichever changes first; a crash or mode change during push-to-talk leaves the mic muted |
 | 3. Meet extension | Mute and camera, then hand and leave | Used on real calls for one day before stage 4. Pad and Meet agree on mute and camera whichever is pressed first; stopping the extension, the worker or Fifthwheel during push-to-talk leaves the user muted; stopping the extension with the camera on shows the warning |
 | 4. Code | Session lights, then quick actions | Two live sessions show correct states; every refusal rule is tested |
 | 5. Lessons | One song, from pads to real chords | The song can be learned start to finish |

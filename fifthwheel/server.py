@@ -15,7 +15,13 @@ HEADERS = {
     "Cache-Control": "no-store",
 }
 SEND_SECONDS = 1.0  # a page that cannot keep up must not hold back the others
-FILES = {"/": "index.html", "/app.js": "app.js", "/style.css": "style.css"}
+# Everything the page loads. A new mode adds its script here and in index.html.
+FILES = {
+    "/": "index.html",
+    "/style.css": "style.css",
+    "/jam.js": "jam.js",
+    "/app.js": "app.js",
+}
 
 
 class Display:
