@@ -19,6 +19,7 @@ SEND_SECONDS = 1.0  # a page that cannot keep up must not hold back the others
 FILES = {
     "/": "index.html",
     "/style.css": "style.css",
+    "/shared.js": "shared.js",
     "/jam.js": "jam.js",
     "/app.js": "app.js",
 }
