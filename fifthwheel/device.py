@@ -41,21 +41,11 @@ class DialAt:
 
 
 @dataclass(frozen=True)
-class Bend:
-    value: int  # -8192 to 8191
-
-
-@dataclass(frozen=True)
-class Modulation:
-    value: int
-
-
-@dataclass(frozen=True)
 class BankButton:
-    pass
+    """Pressed or released. The MiniLab does not say which bank is now active."""
 
 
-Event = Pad | Key | DialTurn | DialAt | Bend | Modulation | BankButton
+Event = Pad | Key | DialTurn | DialAt | BankButton
 
 RELATIVE_DIALS = {112: 1, 114: 9}
 ABSOLUTE_DIALS = {
@@ -63,7 +53,8 @@ ABSOLUTE_DIALS = {
     18: 10, 19: 11, 16: 12, 17: 13, 91: 14, 79: 15, 72: 16,
 }  # fmt: skip
 SYSEX = [0xF0, 0x00, 0x20, 0x6B, 0x7F, 0x42]
-BANK_PRESS = [*SYSEX, 0x02, 0x00, 0x00, 0x2F, 0x7F, 0xF7]
+BANK_BUTTON = [*SYSEX, 0x02, 0x00, 0x00, 0x2F]
+IDENTITY_REQUEST = [0xF0, 0x7E, 0x7F, 0x06, 0x01, 0xF7]
 
 # Name to light value. The page has a colour for each name in static/style.css.
 LIGHT_VALUES = {
@@ -73,7 +64,7 @@ LIGHT_VALUES = {
 
 
 def decode(message: list[int]) -> Event | None:
-    if message == BANK_PRESS:
+    if message[:-2] == BANK_BUTTON:
         return BankButton()
     if len(message) != 3:
         return None
@@ -84,8 +75,6 @@ def decode(message: list[int]) -> Event | None:
         if channel == 9:
             return Pad(first - 35, velocity > 0) if 36 <= first <= 43 else None
         return Key(first, velocity)
-    if kind == 0xE0:
-        return Bend((second << 7 | first) - 8192)
     if kind != 0xB0:
         return None
     if 22 <= first <= 29:
@@ -95,8 +84,6 @@ def decode(message: list[int]) -> Event | None:
         return DialTurn(RELATIVE_DIALS[first], second - 64) if second != 64 else None
     if first in ABSOLUTE_DIALS:
         return DialAt(ABSOLUTE_DIALS[first], second)
-    if first == 1:
-        return Modulation(second)
     return None
 
 
@@ -112,7 +99,7 @@ class MiniLab:
         self._port_name = port_name
         self._in: rtmidi.MidiIn | None = None
         self._out: rtmidi.MidiOut | None = None
-        self._sent: dict[int, str] = {}
+        self._waiting = False  # for an answer from the MiniLab
         self._scan_in = rtmidi.MidiIn(name="Fifthwheel scan")
 
     @property
@@ -120,11 +107,20 @@ class MiniLab:
         return self._in is not None
 
     def check(self) -> bool:
-        """Connects or disconnects as needed. True when that changed."""
+        """Connects or disconnects as needed. True when that changed. Call it every 2 s or so.
+
+        A MiniLab that was unplugged and plugged in between two calls still looks present, but
+        the old connection is dead. So each call also asks it a question, and no answer by the
+        next call counts as a disconnect.
+        """
         present = any(self._port_name in p for p in self._scan_in.get_ports())
-        if present == self.connected:
+        if self._out is not None and present and not self._waiting:
+            self._waiting = True
+            self._out.send_message(IDENTITY_REQUEST)
             return False
-        if not present:
+        if not present and not self.connected:
+            return False
+        if self.connected:
             self.close()
             log.info("MiniLab disconnected")
             return True
@@ -138,27 +134,25 @@ class MiniLab:
             midi_out.delete()
             return False
         midi_in.ignore_types(sysex=False)
-        midi_in.set_callback(lambda event, _data: self._on_message(event[0]))
+        midi_in.set_callback(self._receive)
         self._in, self._out = midi_in, midi_out
-        self._sent.clear()
+        self._waiting = False
         log.info("MiniLab connected")
         return True
+
+    def _receive(self, event: tuple[list[int], float], _data: object) -> None:
+        self._waiting = False
+        self._on_message(event[0])
 
     def _find(self, port: rtmidi.MidiIn | rtmidi.MidiOut) -> int:
         return next(i for i, p in enumerate(port.get_ports()) if self._port_name in p)
 
-    def light(self, colours: dict[int, str], force: bool = False) -> None:
-        """Sends the pads whose colour changed, or all of them when forced."""
-        if self._out is None:
-            return
-        for pad, colour in colours.items():
-            if force or self._sent.get(pad) != colour:
-                self._out.send_message(light_message(pad, colour))
-                self._sent[pad] = colour
+    def light(self, pad: int, colour: str) -> None:
+        if self._out is not None:
+            self._out.send_message(light_message(pad, colour))
 
     def close(self) -> None:
         for port in (self._in, self._out):
             if port is not None:
                 port.delete()
         self._in = self._out = None
-        self._sent.clear()

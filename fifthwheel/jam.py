@@ -4,15 +4,13 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from . import music
-from .device import Bend, DialAt, DialTurn, Event, Key, Modulation, Pad
+from .device import DialAt, DialTurn, Event, Key, Pad
 from .music import Chord
 
 
 class Sound(Protocol):
     def key_on(self, note: int, velocity: int) -> None: ...
     def key_off(self, note: int) -> None: ...
-    def bend(self, value: int) -> None: ...
-    def modulation(self, value: int) -> None: ...
     def chord_on(self, notes: list[int], strum_ms: int) -> None: ...
     def chord_off(self) -> None: ...
     def level(self, part: str, value: float) -> None: ...
@@ -70,6 +68,7 @@ PAD_FILL, PAD_START, PAD_TAP = 13, 14, 15
 WHEEL_TICKS = 4  # dial 1 ticks for one step of the wheel
 TAP_LONGEST, TAP_SHORTEST = 1.0, 0.375  # seconds: 60 to 160 BPM
 TAPS_KEPT = 4
+KEY_COUNT = 25
 
 
 class Jam:
@@ -79,6 +78,7 @@ class Jam:
         self.ringing: Chord | None = None
         self.voiced: list[int] = []
         self.held: set[int] = set()
+        self.lowest_key = 48  # moves with the octave buttons, which only show in the notes
         self.beat = 0
         self.playing = False
         self.taps: list[float] = []
@@ -116,10 +116,6 @@ class Jam:
             case DialAt(number, position) if number in self.dials:
                 self.dials[number].move(position)
                 self._apply(number)
-            case Bend(value):
-                self.sound.bend(value)
-            case Modulation(value):
-                self.sound.modulation(value)
 
     def stop(self) -> None:
         """Ends every sound, for a lost device or shutdown."""
@@ -163,6 +159,10 @@ class Jam:
             self._apply(2)
 
     def _press_key(self, note: int, velocity: int) -> None:
+        while note < self.lowest_key:
+            self.lowest_key -= 12
+        while note >= self.lowest_key + KEY_COUNT:
+            self.lowest_key += 12
         # A key keeps the choice made when it was pressed, even if the wheel turns meanwhile.
         if velocity and note % 12 in music.safe_notes(self.home):
             self.held.add(note)
@@ -260,15 +260,16 @@ class Jam:
     def _keys(self) -> list[dict[str, object]]:
         safe = music.safe_notes(self.home)
         tones = self.ringing.triad() if self.ringing else []
-        held = {n % 24 for n in self.held}
         keys = []
-        for i in range(25):
+        for i in range(KEY_COUNT):
             pc = i % 12
             kind = "silent"
             if pc in safe:
                 kind = "chord" if pc in tones else "safe"
                 kind = "home" if pc == music.pitch_class(self.home) else kind
-            keys.append({"kind": kind, "name": safe.get(pc, ""), "held": i % 24 in held})
+            keys.append(
+                {"kind": kind, "name": safe.get(pc, ""), "held": self.lowest_key + i in self.held}
+            )
         return keys
 
     def _dial_view(self) -> list[dict[str, object]]:

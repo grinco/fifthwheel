@@ -143,6 +143,7 @@ a set number of minutes before the end.
   start is green, stop is red, tap tempo is blue.
 - **Safe notes:** only the home key's major pentatonic sounds, positions `n` to `n+4`.
   In G that is G, A, B, D, E. Every other key is silent.
+- **The strips do nothing**, because pitch bend could turn a safe note into a wrong one.
 - **Turning the wheel** changes the pads and safe notes at once. Notes already sounding
   finish normally.
 - **Display:** the wheel, the current chord in large type, a keyboard with live keys
@@ -318,8 +319,9 @@ Each stage is usable on its own. The order can change after stage 1.
 - FluidSynth's PipeWire output works once `pw_init()` is called first.
 - **A systemd user service can reach** the MiniLab and the iD4, while the user is logged in to
   the desktop.
-- **Still open:** whether a press wipes a pad's colour. The app does not depend on it: it sends
-  a pad's colour again after each release, and all 16 after the bank button.
+- **Still open:** whether a press wipes a pad's colour. The app is built for
+  either answer, but untested on the device: it sends a pad's colour again after each release,
+  and all 16 after the bank button.
 
 **Tests:** music, modes and sessions are pure logic and tested without hardware. A fake
 MiniLab checks that lights equal cards in every state. Timing, colour and feel are checked

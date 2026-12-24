@@ -4,7 +4,7 @@ import pytest
 from helpers import FakeSound, recording
 
 from fifthwheel import music
-from fifthwheel.device import LIGHT_VALUES, Bend, DialAt, DialTurn, Key, Modulation, Pad, decode
+from fifthwheel.device import LIGHT_VALUES, DialAt, DialTurn, Key, Pad, decode
 from fifthwheel.jam import Dial, Jam
 
 
@@ -155,10 +155,22 @@ def test_unused_dials_do_nothing(jam):
     assert jam.sound.take() == []
 
 
-def test_strips(jam):
-    jam.handle(Bend(100), 0)
-    jam.handle(Modulation(5), 0)
-    assert jam.sound.take() == [("bend", 100), ("modulation", 5)]
+def test_held_key_shows_in_one_place(jam):
+    def held():
+        return [i for i, k in enumerate(jam.view()["keys"]) if k["held"]]
+
+    jam.home = 1  # C
+    jam.handle(Key(48, 90), 0)
+    assert held() == [0]
+    jam.handle(Key(48, 0), 0)
+    jam.handle(Key(72, 90), 0)
+    assert held() == [24]
+    jam.handle(Key(72, 0), 0)
+    jam.handle(Key(76, 90), 0)  # one octave up
+    assert held() == [16]
+    jam.handle(Key(76, 0), 0)
+    jam.handle(Key(36, 90), 0)
+    assert held() == [0]
 
 
 def test_stop_clears_everything(jam):
