@@ -220,7 +220,7 @@ def test_instruments_are_about_equally_loud(synth):
                 synth.key_off(note)
                 synth.render(1500)
         levels[instrument.name] = float(np.mean(heard))
-    assert max(levels.values()) - min(levels.values()) < 4, levels
+    assert max(levels.values()) - min(levels.values()) < 3, levels
 
 
 @pytest.mark.parametrize("number", range(len(INSTRUMENTS)))
@@ -237,7 +237,8 @@ def test_key_held_through_an_instrument_change(synth, number):
 
 def test_instruments_leave_the_chords_and_the_keys_volume_alone(synth):
     def programs():
-        return [synth._synth.channel_info(c)[1:] for c in (sound.CHORDS, sound.CHORD_PAD)]
+        channels = (sound.CHORDS, sound.CHORD_PAD, sound.DRUMS)
+        return [synth._synth.channel_info(c)[1:] for c in channels]
 
     before = programs()
     synth.level("keys", 0)
