@@ -29,9 +29,16 @@ jobs:
 
   # Needs everything the README asks for, plus a MIDI system for the fake MiniLab.
   # If any of it is missing the tests fail instead of being skipped (tests/conftest.py).
-  test:
+  desk:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The second part is everything the others leave out, so a new test file is always run.
+        files:
+          - tests/test_app.py
+          - tests --ignore=tests/test_app.py --ignore=tests/test_extension.py
     env:
       SOUNDS_COMMIT: 684543d5e5efaef08d02be50dcda8d552478fa60
       SOUNDS_SHA256: 9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe
@@ -66,7 +73,45 @@ jobs:
       - name: Test
         env:
           TEST_MIDI: jack
+          FILES: ${{ matrix.files }}
         run: |
           jackd --no-realtime -d dummy &
           sleep 2
-          uv run pytest -rs
+          # shellcheck disable=SC2086 # several arguments
+          uv run pytest -rs $FILES
+
+  # Mostly real waiting, so two halves take half the time. Chrome is part of GitHub's machine.
+  extension:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        tests: [push_to_talk, not push_to_talk]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - name: Test
+        env:
+          TESTS: ${{ matrix.tests }}
+        run: uv run pytest -rs tests/test_extension.py -k "$TESTS"
+
+  # The check that main requires. It always runs, because GitHub accepts a skipped check.
+  test:
+    needs: [desk, extension]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Every part must have passed
+        env:
+          DESK: ${{ needs.desk.result }}
+          EXTENSION: ${{ needs.extension.result }}
+        run: |
+          echo "desk: $DESK, extension: $EXTENSION"
+          test "$DESK" = success
+          test "$EXTENSION" = success

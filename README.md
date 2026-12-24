@@ -196,7 +196,7 @@ empty, and its grey suggestions count as text: turn off "Prompt suggestions" in 
 ## Develop
 
 ```sh
-uv run pytest
+uv run tools/test.py   # all tests, in three processes; or plain `uv run pytest`
 uv run ruff check . && uv run ruff format --check . && uv run mypy
 ```
 
