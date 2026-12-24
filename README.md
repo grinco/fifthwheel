@@ -177,8 +177,9 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy
 ```
 
 The tests use a fake MiniLab and play nothing aloud. Those for the mixer
-start a private audio system, so they cannot change your volumes. Without the sounds, a MIDI
-system or PipeWire some are skipped, but not in CI.
+start a private audio system, so they cannot change your volumes. Those for the
+[Chrome extension](extension/README.md) use a headless Chrome with a made-up Meet page. Without
+the sounds, a MIDI system, PipeWire or Chrome some are skipped, but not in CI.
 
 Changes go through pull requests. The [engineering tenets](docs/ENGINEERING-TENETS.md) say how
 we work.

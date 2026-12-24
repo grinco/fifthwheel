@@ -47,7 +47,7 @@ class Link:
         # One connection for each Chrome profile that has the extension.
         self._outbox: dict[web.WebSocketResponse, asyncio.Queue[str]] = {}
         self._open: dict[web.WebSocketResponse, list[Call]] = {}  # from its first message on
-        self._waiting: dict[str, asyncio.TimerHandle] = {}
+        self._waiting: dict[str, tuple[str, asyncio.TimerHandle]] = {}  # not yet obeyed
         self._doubted: dict[str, str] = {}  # what did not obey, and the state it stayed in
         self._renewed: float | None = None  # when push-to-talk was last held
 
@@ -121,24 +121,21 @@ class Link:
         if self.calls == 0 or (on and self.calls > 1):
             return
         self._forget(what)
-        self._waiting[what] = asyncio.get_running_loop().call_later(
-            CONFIRM_SECONDS, self._check, what, "on" if on else "off"
-        )
+        timer = asyncio.get_running_loop().call_later(CONFIRM_SECONDS, self._no_answer, what)
+        self._waiting[what] = ("on" if on else "off", timer)
         self._send({"do": what, "on": on})
         self._refresh()
 
     def _forget(self, what: str) -> None:
         """An earlier command no longer matters."""
         if what in self._waiting:
-            self._waiting.pop(what).cancel()
+            self._waiting.pop(what)[1].cancel()
         self._doubted.pop(what, None)
 
-    def _check(self, what: str, wanted: str) -> None:
+    def _no_answer(self, what: str) -> None:
         del self._waiting[what]
-        state = self._combined(what)
-        if state != wanted:
-            self._doubted[what] = state
-            self._refresh()
+        self._doubted[what] = self._combined(what)
+        self._refresh()
 
     def _combined(self, what: str) -> str:
         """With two calls it is on if either is, because then you can be heard or seen."""
@@ -149,6 +146,8 @@ class Link:
 
     def _shown(self, what: str) -> str:
         state = self._combined(what)
+        if what in self._waiting and self._waiting[what][0] == state:
+            self._forget(what)
         if self._doubted.get(what) == state:
             return "unknown"
         self._doubted.pop(what, None)

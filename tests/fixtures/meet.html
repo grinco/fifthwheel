@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- A made-up Meet page. Only the attributes named in extension/meet.js are like the real one. -->
+<title>Fake Meet</title>
+<div id="bar"></div>
+<script>
+  const presses = { mic: 0, camera: 0, hand: 0, leave: 0 };
+  const parts = {
+    mic: ["hw0c9", "data-is-muted"],
+    camera: ["psRWwc", "data-is-muted"],
+    hand: ["FpSaz", "aria-pressed"],
+    leave: ["CQylAd", null],
+  };
+  let delay = 300; // like the real page, a press shows only after a while
+  let deaf = 0; // this many presses do nothing
+  const get = (name) => document.querySelector(`[jsname="${parts[name][0]}"]`);
+  const value = (name) => get(name)?.getAttribute(parts[name][1]);
+  function flip(name) {
+    const [, attribute] = parts[name];
+    get(name).setAttribute(attribute, String(value(name) !== "true"));
+  }
+  function add(name, state) {
+    const button = document.createElement("button");
+    const [jsname, attribute] = parts[name];
+    button.setAttribute("jsname", jsname);
+    if (attribute) button.setAttribute(attribute, state);
+    button.onclick = () => {
+      presses[name]++;
+      if (name === "leave") lobby();
+      else if (deaf > 0) deaf--;
+      else setTimeout(flip, delay, name);
+    };
+    document.getElementById("bar").append(button);
+  }
+  function lobby() {
+    document.getElementById("bar").replaceChildren();
+    add("mic", "true");
+    add("camera", "true");
+  }
+  function join() {
+    lobby();
+    add("hand", "false");
+    add("leave");
+  }
+  if (location.pathname === "/lobby") lobby();
+  else join();
+</script>

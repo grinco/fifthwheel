@@ -211,3 +211,13 @@ async def test_a_command_without_an_answer_makes_the_state_unknown(rig, monkeypa
     assert rig.link.mic == "unknown"
     await rig.say(socket, CALL)
     assert rig.link.mic == "muted"
+
+
+async def test_a_command_that_was_obeyed_is_done(rig, monkeypatch):
+    monkeypatch.setattr(meet, "CONFIRM_SECONDS", 0.2)
+    socket = await rig.connect(CALL)
+    rig.link.set_mic(True)
+    await rig.say(socket, {**CALL, "mic": "on"})
+    await rig.say(socket, CALL)  # muted by hand, in Meet
+    await asyncio.sleep(0.3)
+    assert rig.link.mic == "muted"

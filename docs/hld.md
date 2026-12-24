@@ -365,23 +365,38 @@ The state is then unknown until a new answer comes, for at most 1.5 s in Meet.
 
 ### 6.3 The extension
 
+It is built and tested on a made-up page only. It has never been tried on a real Meet call.
+
 - It runs only on `meet.google.com`. It finds the mute, camera, hand and leave buttons,
   presses one only when its state differs from what was asked, and reports the state it reads
   back. No confirmed state within 1 s means unknown. It never guesses.
 - **Two parts:** a background worker holds the WebSocket and sends a message every 20 s,
   which Chrome needs to keep it running. A script in the Meet tab reads and presses the
-  buttons and holds the push-to-talk timer, so it can mute even if the worker dies. Chrome
-  slows timers in hidden tabs; stage 3 measures the real delay, which must stay under 3 s.
+  buttons and holds the push-to-talk timer, so it can mute even if the worker dies. It mutes at
+  once when it loses the worker, or the worker loses Fifthwheel. Chrome slows timers in hidden
+  tabs, and the delay must stay under 3 s. On a made-up page, with a tab hidden for a few seconds,
+  the press came 0.9 to 1.1 s after the renewals stopped. Stage 3 measures it on a real call.
+- **A press that Meet does not answer** is never repeated within 3 s, because two presses would
+  cancel each other out. After that, switching off is tried again. Switching on is given up
+  after 1 s. Letting go of push-to-talk before Meet has shown the first press still ends muted.
+- **A renewal that comes too late** does not open the microphone again. Only a new hold does,
+  and only from muted.
 - **"In a call"** means the leave button is present, so the lobby does not count.
 - Meet offers no public interface for this, so a Meet redesign can break it. The buttons are
-  found by structure, not by label text, so Meet's language does not matter where possible.
+  found by structure, not by label text, so Meet's language does not matter. A button that is
+  missing, there twice, or without a clear state is unknown and is never pressed.
+  [The extension's page](../extension/README.md) lists what it looks for and how sure we are.
+- **Leaving** presses Meet's leave button. If Meet then asks whether to end the call for
+  everyone, the answer is left to the mouse.
 - **Two calls at once:** mute and camera off act on all of them. Everything else is off, and the
-  page says "Two calls are open", until only one is left.
+  page says "Two calls are open", until only one is left. The mic counts as live and the camera
+  as on if either is, and as unknown if either is unknown.
 - **More apps later:** each site is one file that answers the same questions: in a call, mute,
   camera, hand, leave. A site may answer "not supported", and that pad stays off. Teams, Slack
   and Zoom would need their browser versions; an extension cannot reach desktop apps.
 - It is installed by hand from the repository with Chrome's developer mode, not from the Chrome
-  Web Store. Its manifest pins a `key`, so its id is the same on every install.
+  Web Store. Its manifest pins a `key`, so its id is the same on every install. It asks for no
+  permissions beyond running on `meet.google.com`.
 
 ## 7. Safety and privacy
 
@@ -390,7 +405,8 @@ The state is then unknown until a new answer comes, for at most 1.5 s in Meet.
   without permission from the server.
 - The extension connects by WebSocket to the same address. The server accepts it only with
   the extension's pinned id as `Origin`, which a web page cannot fake. The worker opens the
-  connection, because one opened from the Meet tab would carry Meet's origin.
+  connection, because one opened from the Meet tab would carry Meet's origin. That id opens only
+  the extension's own address, and nothing else opens that one, not even Fifthwheel's page.
 - The network can report session events and call state, and read the display. Call state can
   open Call mode (unless `auto_call_mode` is off) and can cause a mute. Nothing sent to the
   server can type, unmute the system mic or change any other setting. Only the MiniLab can
