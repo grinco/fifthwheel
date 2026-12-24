@@ -104,7 +104,7 @@ when a mode is chosen.
 - **On the page** each mode has its own section and script. The header, dials and pads are shared.
   Dial 16 is there in every mode.
 
-Jam and Lessons are in the menu. It has been tested with a fake MiniLab, not yet on the real one.
+Jam, Lessons and Call are in the menu. It has been tested with a fake MiniLab, not yet on the real one.
 
 **Joining a Meet call opens Call mode**, and leaving it returns to the mode before. Pads
 ignore presses for half a second after an automatic change, so a press meant for the old mode

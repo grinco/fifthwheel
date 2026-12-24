@@ -25,17 +25,18 @@ Restart=on-failure
 RestartSec=3
 KillMode=mixed
 TimeoutStopSec=20
-# Push-to-talk's safety step (issue 10) goes here: an ExecStopPost= that mutes the microphone
-# if the marker file exists. It runs after every stop, also after a crash.
+# Mutes the microphone if push-to-talk was cut off. It runs after every stop, also after a crash.
+ExecStopPost={python} -m fifthwheel.call
 
 [Install]
 WantedBy=graphical-session.target
 """
 
 
-def unit(program: Path) -> str:
+def unit(program: Path, python: Path) -> str:
     """Spaces and % are allowed in the path. systemd itself refuses quotes and backslashes."""
-    return UNIT.format(program=f'"{str(program).replace("%", "%%")}"')
+    start, after = (f'"{str(p).replace("%", "%%")}"' for p in (program, python))
+    return UNIT.format(program=start, python=after)
 
 
 def unit_file() -> Path:
@@ -50,7 +51,7 @@ def install() -> str:
         sys.exit(f"There is no {program} to start. Run this with `uv run fifthwheel`.")
     path = unit_file()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(unit(program))
+    path.write_text(unit(program, Path(sys.executable)))
     _systemctl("daemon-reload")
     _systemctl("enable", NAME)
     return (

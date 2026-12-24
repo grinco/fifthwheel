@@ -34,8 +34,13 @@ function drawMenu(names, current) {
 function draw(state) {
   if (!state.mode) return;
   setStatus(state.connected ? "MiniLab connected" : "MiniLab not found. Plug it in.", !state.connected);
-  $("mic").textContent = `Mic ${state.mic}`;
-  $("mic").className = { live: "green", muted: "red", unknown: "off" }[state.mic];
+  const { mic, camera, warnings } = state.call;
+  $("mic").textContent = `Mic ${mic}`;
+  $("mic").className = { live: "green", muted: "red", unknown: "off" }[mic];
+  $("camera").textContent = camera && `Camera ${camera}`;
+  $("camera").className = { on: "green", off: "red", unknown: "off" }[camera] ?? "";
+  $("warnings").textContent = warnings.join(" ");
+  $("warnings").hidden = !warnings.length || state.mode === "Call"; // Call shows them itself
   $("dials").style.setProperty("--count", state.dials.length);
   $("dials").replaceChildren(...state.dials.map(drawDial));
   $("pads").replaceChildren(...state.pads.slice(0, 8).map(drawPad));
