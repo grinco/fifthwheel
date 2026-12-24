@@ -507,7 +507,7 @@ async def two_modes(unused_tcp_port, monkeypatch):
 
 def menu_lights(current):
     lights = dict.fromkeys(range(1, 17), "off")
-    for pad in (1, 2, 9, 10):
+    for pad in (1, 2, 3, 9, 10, 11):
         lights[pad] = "white" if (pad - 1) % 8 + 1 == current else "blue"
     return lights
 
@@ -522,12 +522,12 @@ async def test_menu_opens_while_dial_1_is_held_and_changes_the_mode(two_modes):
         fake.keys.send_message(DIAL_1_DOWN)
         await until(lambda: fake.lights == menu_lights(current=1))  # nothing else was sent
         state = await page.settle()
-        assert (state["mode"], state["menu"]) == ("Jam", ["Jam", "Other"])
+        assert (state["mode"], state["menu"]) == ("Jam", ["Jam", "Lessons", "Other"])
         assert fake.lights == cards(state)
-        assert [p["label"] for p in state["pads"]][:3] == ["Jam", "Other", ""]
+        assert [p["label"] for p in state["pads"]][:4] == ["Jam", "Lessons", "Other", ""]
         fake.keys.send_message(DIAL_1_UP)
-        fake.pad(10)
-        fake.pad(10, down=False)
+        fake.pad(11)
+        fake.pad(11, down=False)
         await until(lambda: app.modes.current is other)
         assert (app.jam.ringing, app.jam.sticky) == (None, True)
         await until(lambda: fake.lights[1] == "off")
@@ -603,6 +603,32 @@ async def test_mixer_comes_before_the_menu(two_modes):
     await until(lambda: not app.mixer.held)
 
 
+async def test_a_lesson_from_the_menu(rig):
+    app, fake = rig
+    async with aiohttp.ClientSession() as session:
+        page = await open_page(session, app.display.port)
+        fake.pad(2)  # a sticky chord of Jam
+        fake.pad(2, down=False)
+        await until(lambda: app.jam.ringing is not None)
+        fake.keys.send_message(DIAL_1_DOWN)
+        await until(lambda: app.modes.open)
+        fake.keys.send_message(DIAL_1_UP)
+        fake.pad(2)
+        fake.pad(2, down=False)
+        await until(lambda: app.modes.current.name == "Lessons")
+        assert app.jam.ringing is None
+        state = await page.settle()
+        assert (state["mode"], state["view"]["say"]) == ("Lessons", "Press Am, pad 1")
+        assert [p["number"] for p in state["pads"] if p["blink"]] == [1]
+        fake.pad(1)
+        fake.pad(1, down=False)
+        await until(lambda: app.modes.current.view()["say"] == "Press G, pad 2")
+        state = await page.settle()
+        assert [p["number"] for p in state["pads"] if p["blink"]] == [2]
+        steady = {n: c for n, c in cards(state).items() if n != 2}
+        assert {n: c for n, c in fake.lights.items() if n != 2} == steady
+
+
 async def test_the_files_of_the_page_are_served(rig):
     app, _fake = rig
     base = f"http://127.0.0.1:{app.display.port}/"
@@ -612,4 +638,6 @@ async def test_the_files_of_the_page_are_served(rig):
         for file in re.findall(r'(?:src|href)="([^"]+)"', page):
             async with session.get(base + file) as response:
                 assert response.status == 200, file
-        assert 'src="jam.js"' in page and 'id="jam"' in page
+        for mode in app.modes.modes:
+            name = mode.name.lower()
+            assert f'src="{name}.js"' in page and f'id="{name}"' in page

@@ -104,8 +104,7 @@ when a mode is chosen.
 - **On the page** each mode has its own section and script. The header, dials and pads are shared.
   Dial 16 is there in every mode.
 
-Only Jam is in the menu so far. The menu has been tested with a made-up second mode and a fake
-MiniLab, not yet on the real one.
+Jam and Lessons are in the menu. It has been tested with a fake MiniLab, not yet on the real one.
 
 **Joining a Meet call opens Call mode**, and leaving it returns to the mode before. Pads
 ignore presses for half a second after an automatic change, so a press meant for the old mode
@@ -115,19 +114,19 @@ setting `auto_call_mode`, on by default, controls this.
 **During a call, every mode's page keeps a bar at the top with mute and camera state.** Pads
 keep the lights of the mode they are in, so outside Call mode the bar is the place to look.
 
-| Control | Jam | Code | Call |
-|---|---|---|---|
-| Pads 1-8 | 6 chords, previous or next style | One Claude session each | Call controls (section 6) |
-| Pads 9-16 | 4 beats, fill, start/stop, tap tempo, next instrument for the keys | Quick actions | Off |
-| Keys | Safe notes only | Quiet playing | Silent |
-| Dial 1 | Turn the wheel to a new key. Tap: sticky or held chords | Select session | Headset or speakers |
-| Dial 2 | Tempo | Focus timer | Meeting timer |
-| Dial 3 | Drum volume | Focus break length | Wrap-up warning |
-| Dial 4 | Chord volume | "Needs you" alert volume | Type of the last mark |
-| Dial 5 | Keys volume | Quick action set | Unused |
-| Dial 6 | Tone | Keys volume | Unused |
-| Dial 7 | Strum speed | Page brightness | Page brightness |
-| Dial 8 | Bare, full or seventh chords | Unused | Unused |
+| Control | Jam | Lessons | Code | Call |
+|---|---|---|---|---|
+| Pads 1-8 | 6 chords, previous or next style | The song's chords, previous or next song | One Claude session each | Call controls (section 6) |
+| Pads 9-16 | 4 beats, fill, start/stop, tap tempo, next instrument for the keys | 4 steps, and pad 14 stops the sound | Quick actions | Off |
+| Keys | Safe notes only | Only the notes to press now | Quiet playing | Silent |
+| Dial 1 | Turn the wheel to a new key. Tap: sticky or held chords | Unused | Select session | Headset or speakers |
+| Dial 2 | Tempo | Tempo | Focus timer | Meeting timer |
+| Dial 3 | Drum volume | Drum volume | Focus break length | Wrap-up warning |
+| Dial 4 | Chord volume | Chord volume | "Needs you" alert volume | Type of the last mark |
+| Dial 5 | Keys volume | Keys volume | Quick action set | Unused |
+| Dial 6 | Tone | Unused | Keys volume | Unused |
+| Dial 7 | Strum speed | Unused | Page brightness | Page brightness |
+| Dial 8 | Bare, full or seventh chords | Unused | Unused | Unused |
 
 **The second row is a mixer, the same in every mode**, in a call or not:
 
@@ -221,6 +220,48 @@ a set number of minutes before the end.
   three metres away. The last chord stays after it stops, marked as stopped, until the key or
   style changes. A chord that rings on through such a change keeps the shape it was played with.
   It opens only on this computer; showing it on a tablet needs a security design first.
+
+### 4.1 Lessons
+
+A complete beginner learns the chords of a popular song. The song always waits for the player.
+Tested in software only: nobody has learned a song with it yet.
+
+| Step, on pad | What to do | A chord is right when |
+|---|---|---|
+| Pads, 9 | Press the pad that blinks | It is the pad for this chord |
+| Beat, 10 | The same with drums, which start with the first right press | It is also within 0.35 of a beat of a chord change |
+| Root, 11 | Play the note the chord is named after on the keys | The root is pressed, in any octave. The full chord then sounds too |
+| Chords, 12 | Play the three notes together | All three are held at once, in any octave and order |
+
+- **A round with every chord right leads to the next step.** After any mistake the song still goes
+  on, and the player is asked to play the round once more. Any step can be chosen at any time.
+- **With the beat**, a missed chord change is no mistake: the next one, a few beats later, counts
+  just as well. The page says "On the beat", "A little early" or "A little late".
+- **Keys that are not wanted are silent.** They count as a mistake, and the page names the keys to
+  look for. Notes shared by two chords may stay down. The same chord twice needs a new press.
+- **Pads during the keys steps** play their chord, only to hear it.
+- **No scores.** The page shows the steps, the chords of the round, what to press in words, and
+  the keys. Steps already done have a tick. They are forgotten when Fifthwheel stops.
+- **Volumes are shared with Jam.** Each song brings its own tempo, and dial 2 changes it.
+- **Lights:** as in Jam: home magenta, majors yellow, minors cyan, the ringing chord white. The pad
+  to press blinks. Steps are white for the current one, green when done and yellow otherwise.
+
+The songs have 3 or 4 chords. The repository holds only titles, artists and chords, never words or
+tunes. Each is one part of the song, simplified, and the tempos are our own choice.
+
+| Song | One round | Each lasts | Sources |
+|---|---|---|---|
+| Riptide, Vance Joy | Am G C C, twice | 1 bar | [1](https://www.roadiemusic.com/blog/how-to-play-riptide-on-ukulele/), [2](https://ukulelego.com/songs/riptide-ukulele-lesson-vance-joy/). The record sounds a half step higher |
+| When the Saints, traditional | G G G G G G D D, G G C C G D G G | 1 bar | [1](https://en.wikibooks.org/wiki/Guitar/song_examples/Campfire_Diploma/When_the_Saints_Go_Marching_In) in D, [2](https://de.wikibooks.org/wiki/Gitarre:_Oh_When_The_Saints_durch_alle_Tonarten) with more chords |
+| Knockin' on Heaven's Door, Bob Dylan | G D Am Am, G D C C | 1 bar | [1](https://songnotes.net/lessons/88/), [2](https://tabs.ultimate-guitar.com/tab/bob-dylan/knockin-on-heavens-door-chords-66559) |
+| Stand by Me, Ben E. King | G G Em Em, C D G G | 1 bar | [1](https://www.laurenbateman.com/?p=3924), [2](https://guitarcontrol.com/?p=3180). The record is in A |
+| Brown Eyed Girl, Van Morrison | G C G D, twice | 1 bar | [1](https://beginnerguitarhq.com/brown-eyed-girl-chords), [2](https://www.laurenbateman.com/brown-eyed-girl-guitar-chord-chart/) |
+| With or Without You, U2 | D A Bm G, twice | 1 bar | [1](https://www.dummies.com/article/how-to-play-with-or-without-you-on-the-guitar-155646), [2](https://en.wikipedia.org/wiki/With_or_Without_You) |
+| Sweet Home Alabama, Lynyrd Skynyrd | D C G G, twice | 2 beats | [1](https://www.laurenbateman.com/?p=3959), [2](https://songnotes.net/lessons/43), which counts twice as fast |
+| Let It Be, The Beatles | C G Am F, C G F C | 2 beats | [1](https://richterguitar.com/let-it-be-the-beatles/), [2](https://ocw.mit.edu/courses/21m-299-the-beatles-fall-2017/9dcd1d96fd2b49c1fe042d00d2ce7bfe_MIT21M_299F17_Notes18.pdf) |
+
+Left out, because the length of each chord could not be confirmed: Zombie, Three Little Birds and
+Bad Moon Rising.
 
 ## 5. Code
 
@@ -358,7 +399,7 @@ Each stage is usable on its own. The order can change after stage 1.
 | 2. Mixer and system mute | Second dial row, mute and the mode menu (built), then push-to-talk, marks | Pad and PipeWire agree whichever changes first; a crash or mode change during push-to-talk leaves the mic muted |
 | 3. Meet extension | Mute and camera, then hand and leave | Used on real calls for one day before stage 4. Pad and Meet agree on mute and camera whichever is pressed first; stopping the extension, the worker or Fifthwheel during push-to-talk leaves the user muted; stopping the extension with the camera on shows the warning |
 | 4. Code | Session lights, then quick actions | Two live sessions show correct states; every refusal rule is tested |
-| 5. Lessons | One song, from pads to real chords | The song can be learned start to finish |
+| 5. Lessons | Eight songs, from pads to real chords (built) | A beginner learns one of them start to finish |
 
 | Stage 0 question | If the answer is bad |
 |---|---|
