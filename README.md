@@ -46,7 +46,7 @@ cd fifthwheel
 brew install fluid-synth
 mkdir -p ~/.local/share/fifthwheel/soundfonts
 curl -fL -o ~/.local/share/fifthwheel/soundfonts/GeneralUser-GS.sf2 \
-  https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/main/GeneralUser-GS.sf2
+  https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/684543d5e5efaef08d02be50dcda8d552478fa60/GeneralUser-GS.sf2
 ```
 
 ## Play
