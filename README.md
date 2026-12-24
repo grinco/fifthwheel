@@ -19,11 +19,13 @@ and Claude Code sessions from the same pads and dials.
 - **A screen for the guitarist.** It shows the chord, its shape and where to put the capo. A
   bass player sees the root and fifth.
 - **A drummer.** Four beats for each style, a fill and tap tempo.
+- **Lessons.** Eight popular songs, from pressing the pad that blinks to playing real chords on the
+  keys. The song waits for you.
 - **A mixer.** The second row of dials controls your microphone, speakers and app volumes, and
   the page always shows whether the microphone is live, muted or unknown.
 
 **Status:** Jam works and has been played on a real MiniLab, though not yet with a guitarist.
-The styles are new, and no player has judged them yet.
+The styles are new, and no player has judged them yet. Nobody has learned a song with Lessons yet.
 The mixer is new: the microphone, speakers and Spotify have been tried for real, games, Chrome
 and Slack have not.
 It runs on a Linux desktop only.
@@ -32,10 +34,10 @@ It runs on a Linux desktop only.
 
 These are mock-ups of modes that are planned but not built. Their content is made up.
 
-| Call | Code | Lessons |
-|---|---|---|
-| ![Mock-up of Call mode: a large Muted sign, call buttons and marks from the call](docs/images/call.png) | ![Mock-up of Code mode: one coloured card for each Claude Code session](docs/images/code.png) | ![Mock-up of a lesson: the chords of a song and the keys to press next](docs/images/lesson.png) |
-| Mute, push-to-talk and camera in Google Meet, through a small Chrome extension. Without a call, the pad mutes the system microphone | One pad for each Claude Code session: working, needs you, done or error. Quick actions send common prompts | Learn a popular song, from one-finger pads to real chords |
+| Call | Code |
+|---|---|
+| ![Mock-up of Call mode: a large Muted sign, call buttons and marks from the call](docs/images/call.png) | ![Mock-up of Code mode: one coloured card for each Claude Code session](docs/images/code.png) |
+| Mute, push-to-talk and camera in Google Meet, through a small Chrome extension. Without a call, the pad mutes the system microphone | One pad for each Claude Code session: working, needs you, done or error. Quick actions send common prompts |
 
 The [high-level design](docs/hld.md) has the details.
 
@@ -80,7 +82,7 @@ a distance.
 | Pad 15 | Tap two or more times to set the tempo |
 | Pad 16 | Next instrument for the keys: piano, electric piano, organ, strings, vibraphone, synth lead |
 | Tap dial 1 | Switch chords between sticky and hold |
-| Hold dial 1 for half a second, press a pad | Choose a mode from the menu. Only Jam is there so far |
+| Hold dial 1 for half a second, press a pad | Choose a mode from the menu: Jam or Lessons |
 | Keys | Only the notes that fit the key make a sound |
 | Dials 1-4 | Wheel, tempo, drum volume, chord volume |
 | Dials 5-7 | Key volume, tone, strum speed |
@@ -90,6 +92,17 @@ a distance.
 | Dial 16 | Volume of everything Fifthwheel plays: chords, keys and drums together |
 | Hold dial 9, press a pad | Mute one channel. Pads 1-8 stand for dials 9-16, so pad 1 is the microphone and pad 2 the speakers |
 | Touch strips | Never used: bending could turn a safe note into a wrong one |
+
+In Lessons these controls differ:
+
+| Control | Does |
+|---|---|
+| Pads 1-6 | Play the chords of the song. The one to press blinks |
+| Pads 7 and 8 | Previous or next song |
+| Pads 9-12 | Choose a step: pads, beat, root or chords |
+| Pad 14 | Stop the sound and start the round again |
+| Keys | In the last two steps, only the notes to press now make a sound |
+| Dials 2-5 | Tempo, and the volume of drums, chords and keys |
 
 The bank button on the MiniLab switches between pads 1-8 and 9-16.
 

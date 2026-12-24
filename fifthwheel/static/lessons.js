@@ -1,0 +1,43 @@
+// Lessons: the song, its steps and chords, and what to press now.
+"use strict";
+
+// Fills `root` from what Lessons.view() returns.
+function drawLessons(root, state) {
+  const make = (tag, className, ...children) => {
+    const e = document.createElement(tag);
+    e.className = className;
+    e.append(...children);
+    return e;
+  };
+  const { song } = state;
+
+  const steps = state.steps.map((step) =>
+    make("li", { "Done": "done", "You are here": "here" }[step.state] ?? "", make("strong", "", step.name), make("span", "", step.state)));
+  const chords = state.chords.map((chord) =>
+    make("li", { done: "done", now: "here" }[chord.state] ?? "", make("strong", "", chord.name), make("span", "", chord.note)));
+
+  let naturals = 0;
+  const keys = state.keys.map((key, i) => {
+    const natural = [0, 2, 4, 5, 7, 9, 11].includes(i % 12);
+    const e = make("div", `key ${natural ? "natural" : "sharp"} ${key.kind}${key.held ? " held" : ""}`, key.name);
+    if (natural) naturals += 1;
+    else e.style.left = `${(naturals * 100) / 15 - 2.1}%`;
+    return e;
+  });
+  const keyboard = make("div", "lesson-keys", ...keys);
+  const named = state.keys.filter((key) => key.name).map((key) => key.name).join(", ");
+  keyboard.setAttribute("role", "img");
+  keyboard.setAttribute("aria-label", named ? `Keyboard, marked keys: ${named}` : "Keyboard");
+  const marked = state.keys.find((key) => key.name)?.kind;
+  const caption = { press: "Press the marked keys", sounds: "The notes you hear" }[marked] ?? "";
+
+  const say = make("h2", "", state.say);
+  say.setAttribute("aria-live", "polite");
+  root.replaceChildren(
+    make("div", "lesson-song", make("h1", "", song.title), make("span", "", `${song.artist}. Key of ${song.key}, simplified`)),
+    make("ol", "lesson-steps", ...steps),
+    make("ol", `lesson-chords${chords.length > 8 ? " many" : ""}`, ...chords),
+    make("div", "lesson-now",
+      make("div", "", say, make("p", "", state.hint), make("strong", "", state.feedback)),
+      make("div", "", keyboard, make("p", "", caption))));
+}

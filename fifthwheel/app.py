@@ -12,6 +12,7 @@ from .apps import config_file, describe, load
 from .audio import MIC, Audio, Target
 from .device import BankButton, DialAt, MiniLab, Pad, decode
 from .jam import Jam
+from .lessons import Lessons
 from .mixer import OWN, SHOW_SECONDS, Mixer
 from .modes import Mode, Modes
 from .pads import PadState
@@ -39,12 +40,12 @@ class Fifthwheel:
         audio: Audio | None = None,  # None leaves the desktop's volumes alone
         port: int = PORT,
         device_name: str = "MiniLab",
-        other_modes: Sequence[Mode] = (),  # after Jam, in the order of the menu
+        other_modes: Sequence[Mode] = (),  # after Jam and Lessons, in the order of the menu
     ) -> None:
         self.synth = synth
         self.audio = audio
         self.jam = Jam(synth)
-        self.modes = Modes([self.jam, *other_modes])
+        self.modes = Modes([self.jam, Lessons(synth, self.jam.dials), *other_modes])
         self.mixer = Mixer(self.jam, audio.apps) if audio else Mixer(self.jam)
         self.display = Display(port)
         self._loop = asyncio.get_running_loop()

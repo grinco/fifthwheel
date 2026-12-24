@@ -24,6 +24,7 @@ FILES = {
     "/style.css": "style.css",
     "/shared.js": "shared.js",
     "/jam.js": "jam.js",
+    "/lessons.js": "lessons.js",
     "/app.js": "app.js",
 }
 
