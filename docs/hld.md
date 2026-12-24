@@ -97,7 +97,7 @@ when a mode is chosen.
 - **Changing the mode** stops all notes and cancels anything armed. Choosing the current mode
   only closes the menu. The new mode never sees the release of something pressed before it.
 - **Losing the MiniLab** closes the menu and stops the current mode.
-- **The mixer comes first:** while dial 9 is held, pads and page show the mixer, not the menu.
+- **The mixer comes first:** holding dial 9 closes the menu, and pads and page show the mixer.
 - **Blinking pads** are on for 0.25 s and off for 0.25 s, the light and the card at the same rate
   but not in step. Every 0.25 s the app also asks the mode for its pads and page again,
   so a mode can change them by time passing.
@@ -183,8 +183,8 @@ a set number of minutes before the end.
   | Funk | C E♭ F G B♭ | F9 Cm7 Gm7 Dm7 E♭maj7 B♭ | Movable sevenths and ninths |
   | Jazz | C D E G A | Dm7 G7 Cmaj7 Am7 Fmaj7 Em7 | Movable sevenths |
 
-  Jazz has no pentatonic scale of its own, so it uses the major one. The sixth note in Blues
-  and Country is there to pass through, and sounds tense when held.
+  Jazz has no pentatonic scale of its own, so it uses the major one. Two notes are
+  there to pass through and sound tense when held: G♭ in Blues and E♭ in Country.
 - **Bass:** every style shows the root and fifth of the chord on four strings.
 - **Where the styles come from:** [borrowed chords in rock](https://en.wikipedia.org/wiki/Borrowed_chord),
   [blues scales](https://www.musicradar.com/how-to/12-bar-blues-guitar-lesson),
@@ -209,7 +209,8 @@ a set number of minutes before the end.
 - **Lights:** majors yellow, home magenta, minors cyan, style pads blue, the ringing chord
   white. The chosen beat is white and the others yellow. Fill is cyan while the beat plays;
   start is green, stop is red, tap tempo is blue, pad 16 is cyan.
-- **Safe notes:** only the notes of the style's scale sound. Every other key is silent.
+- **Safe notes:** only the notes of the style's scale sound, and every other key of the keyboard is
+  silent. In Blues in C, C, E♭, F, G♭, G and B♭ sound.
 - **After a reconnect** every note stops, and a key still held stays silent until pressed again.
 - **The strips do nothing**, because pitch bend could turn a safe note into a wrong one.
 - **Turning the wheel or changing the style** changes the pads and safe notes at once. Notes
@@ -632,3 +633,23 @@ Review of that fix. Verdict: **not green**, with one high and two medium finding
 | A key fetched just before an unplug is played after everything was stopped, and sounds on | Fixed: messages are handled at once, with a test |
 | Reading from a MiniLab that is gone raises an error and stops the app | Not a defect: reading only empties a list in memory. The unplugging tests cover it |
 | Old messages can answer the question for a dead connection, for ever | Not a defect: they are read once, so the next question finds the dead connection 2 s later |
+
+### After the first play: styles, instruments, menu, Lessons and apps (25 December)
+
+One review per part, each **not green** except the instruments. What was real is fixed, with a test
+where it is code.
+
+| Finding | Outcome |
+|---|---|
+| Styles: four findings about scales, the volume call and a chord that rings on | Not defects: the scales match the sources, the volume call takes a decimal number, and the chord rings on by design |
+| Instruments: two tests could miss a mistake | Fixed |
+| Login service: removing it left a broken link; `--apps` stopped on garbled output | Fixed |
+| `/guitar`: nothing checks that the page gets the values it reads | Fixed: a test reads them from the script |
+| `/guitar` keeps the shape of a chord that rings through a change; the main page shows the new one | Kept: the guitarist is still playing that chord, and the player needs the next one |
+| Menu: it came back after the mixer was held, and the next press could change the mode | Fixed: holding dial 9 closes it |
+| Menu: the page is redrawn four times a second when nothing blinks | Not a defect: a state equal to the last one is not sent. The whole app uses about 8% of one core when idle |
+| Menu: a mode without a script or section would stop the page | Fixed: a test checks both for every mode |
+| Lessons: the fifth and the minor third are wrong | Not a defect: chords count steps on the wheel, where the next one is a fifth. A test compares them with Jam's chords |
+| Lessons: early and late are mixed up | Not a defect: once a change was played, the next press belongs to the next change |
+| Lessons: a key still held sounds on after pad 14 | Kept: it sounds until the finger lets go, as on a piano |
+| Texts: "the sixth note" in Blues and Country could be read in two ways | Fixed: the notes are named |

@@ -1,6 +1,7 @@
 ## What and why
 
 Closes #
+<!-- Or "Part of #12" if some of it is left. -->
 
 ## How it was checked
 

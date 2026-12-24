@@ -70,6 +70,8 @@ class Fifthwheel:
         now = time.monotonic()
         if self.mixer.handle(event, now):
             self._loop.call_later(SHOW_SECONDS + PAGE_SECONDS, self._changed.set)
+            if self.mixer.held:
+                self.modes.close_menu()
         elif isinstance(event, DialAt) and event.number == OWN:
             self.jam.handle(event, now)  # Fifthwheel's own volume, in every mode
         else:
