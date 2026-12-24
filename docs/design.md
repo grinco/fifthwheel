@@ -64,7 +64,7 @@ Dials have their own map in 3.2.
 ### 3.1 Lights always match the screen
 
 Every pad has one on-screen card. Light and card are both drawn from one pad-state
-object: colour, on or off, blinking, label. Session state, PipeWire and a held pad all
+object: colour, on or off, blinking, label. Session state, the call's mute state and a held pad all
 change that object, never a light or card directly.
 
 | Card | Light |
@@ -284,28 +284,42 @@ screen or tmux, the action pads stay off and the reason is shown.
 
 ## 7. Call
 
-- **Apps:** Google Meet (in a browser) and Slack calls. Mute works at the PipeWire level, so
-  it needs no code for either app. Meet's recording stream is expected to carry the
-  browser's name, not "Meet", so the screen names the browser. M3 checks what each app
-  reports, and tests mute in both.
-- **Which mic:** the source the call app is recording from, tracked by name, or the
-  default source if no app is recording. If it changes while muted, the new one is
-  muted too.
-- **Mute sets a state, it does not toggle blindly.** A press reads the real state, asks
-  for the opposite, and reads it back. The card and light change only when PipeWire
-  confirms. Red is muted, green is live, white blinking is unknown.
-- **The call app's own mute is separate.** PipeWire cannot see it, and its icon does not
-  follow ours. The screen says so.
+Calls are on Google Meet and Slack, from this desktop and from a laptop. The mute shown
+inside the call must be the real one, so the pad works the app's own mute button.
+
+- **Call extension:** a small Chrome extension, the same on both computers. In a Meet or
+  Slack tab it finds the app's mute button, presses it, and watches its state. Neither
+  app was found to offer a public API for this, so it depends on their pages and can break when
+  they change. All page-specific code sits in one file per app.
+- **Slack calls must run in Chrome**, not the Slack desktop app: extensions cannot reach
+  that app. Slack in Chrome is unproven until the M3 trial.
+- **Mute sets a state, it does not toggle blindly.** The app asks for muted or live. The
+  extension presses the button only if the state differs, then reports what the button
+  says. Card and light change only on that report. Red is muted, green is live, white
+  blinking is unknown. Muting in the call itself changes the pad too.
+- **Unknown stays unknown:** if the button is missing, its state can't be read, or no
+  report arrives within 1 s, the pad blinks white. It never guesses.
+- **Which call:** the tab in a call. With more than one, the screen lists them and the
+  pad controls the one chosen there. Until one is chosen, pad 1 mutes all and never unmutes.
+- **Laptop calls:** the laptop's extension reaches the app through an SSH tunnel to this
+  desktop, as in section 8. The MiniLab stays plugged in here.
 - **Push-to-talk** works only while muted: it unmutes while held and always returns to
-  muted. A disconnect also mutes. The app runs as a systemd user service whose stop
-  step mutes the mic if the app died while the pad was held.
+  muted. The app renews "held" every 250 ms; the extension mutes by itself after 1 s
+  without it, so a lost network, a crash or a pulled cable cannot leave the mic live.
+- **Fallback, this desktop only:** if the extension cannot control the call, the screen
+  offers "Mute this computer's mic" through PipeWire. It is a separate choice, never
+  automatic, and the card says "Mic off on this computer. The call may still show you as live."
+  While it is on, pad 1 turns it off again before anything else. It follows the source the
+  call records from, reads the state back, and the service's stop step leaves the mic muted.
+- **Dials:** mic level, call volume, other apps' volume and output act on this desktop only.
+  For a laptop call their cards are dim.
 - **Synth:** silent in Call mode. Keys do nothing.
 - **Note marks:** pads for action item, decision and question add a timestamped line
   to a local Markdown file. A few words can be typed after it on screen.
   Files go in `~/.local/share/fifthwheel/calls`. If a write fails, the screen says so and
   keeps the mark until it can be saved.
-- **Suggestion:** when an app starts recording the mic, the screen offers Call mode.
-- Camera and raise hand need per-app support and come later.
+- **Suggestion:** when the extension sees a call start, the screen offers Call mode.
+- Camera and raise hand can use the same extension and come later.
 
 ## 8. Architecture
 
@@ -314,13 +328,15 @@ MiniLab ── MIDI ──> Python app ── WebSocket ──> browser screen (
         <─ colours ─    │  ^
                         │  └── HTTP ── Claude Code hooks
                         ├── GNU screen or tmux
-                        └── PipeWire
+                        ├── WebSocket ── Chrome extension (Meet, Slack; desktop or laptop)
+                        └── PipeWire (volumes, fallback mute)
 ```
 
 - **Python app** (asyncio, installed with uv): owns the MIDI device, the state and
-  the mode router. Session lights and mute work with no browser open.
+  the mode router. Session lights and mute work with the Fifthwheel
+  screen closed.
 - **`theory`**, **`sessions`** and **`modes`** are pure modules: events in, commands
-  out. Adapters for MIDI, terminals, PipeWire and hooks sit at the edges.
+  out. Adapters for MIDI, terminals, calls, PipeWire and hooks sit at the edges.
 - **Browser screen:** draws state it receives. It also makes the sound with Web
   Audio.
 - **One clock:** the browser owns the beat. It schedules sound on the audio clock,
@@ -347,7 +363,12 @@ The app can type into a terminal, so local web pages must not be able to drive i
 - It listens on 127.0.0.1 only and checks `Host` and `Origin` on every request,
   including the WebSocket handshake.
 - All text from hooks is shown as plain text, never as HTML.
-- Hooks and the screen each need a random token, stored with mode 0600.
+- Hooks, the screen and each computer's extension need their own random token, stored with
+  mode 0600 on this desktop.
+- The extension's token can only report call state and receive mute requests. It cannot
+  type or read sessions. Its `Origin` must be the extension's own id.
+- The extension runs only on Meet and Slack pages. It reads the mute button and whether a
+  call is active, and sends nothing else: no names, messages or meeting links.
 - Hook payloads can contain code and secrets. The app keeps only session id, folder
   name, state, tool name and pane, in memory. Payloads are never logged.
 - A local log records state changes, sends and mute results: time, session id, action
@@ -368,7 +389,7 @@ The app can type into a terminal, so local web pages must not be able to drive i
 | M0 | Hardware check | Section 2 is filled in from the device, including bank behaviour and dials; sound delay is measured and the sound engine chosen |
 | M1 | Wheel jam | Six chords, turning, one beat and the shared screen work for a real jam, with dials 1-8 and 16; lights match cards |
 | M2 | Session lights | Two live sessions show correct states; stopping the app does not affect Claude |
-| M3 | Quick actions and Call mode | Arm-and-send works; mute pad matches PipeWire after outside changes, in a Meet and a Slack call |
+| M3 | Quick actions and Call mode | Starts with a one-day trial of the extension in Meet and Slack. Arm-and-send works; pad and in-call mute agree in both apps, on both computers, whichever one is pressed |
 | M4 | Lessons | One song can be learned from pads to keys |
 | M5 | Practice breaks, second screen, macOS | A tablet pairs and sees Jam only; M0 checks pass on the Mac |
 
@@ -381,14 +402,16 @@ The app can type into a terminal, so local web pages must not be able to drive i
 - `sessions`: every state change, subagent events, out-of-order events, a ninth session.
 - Quick actions: refused when Working, when Needs you, with a draft in the prompt, and
   when the pane or state changes between arming and sending.
-- Mute: outside changes, a new default mic, push-to-talk release, disconnect and crash.
+- Mute: pressed in the call, pressed on the pad, button missing, two calls at once,
+  push-to-talk release, and a lost connection or crash while held.
+- Fallback mute: outside changes, a new default mic, and a crash.
 - HTTP: wrong token, `Host` or `Origin` is refused.
 - A fake MiniLab lets all of this run without hardware. Colours, delay and feel are
   checked by hand on the device.
 
 ## 11. Open questions
 
-1. Are Meet and Slack calls taken on Linux or the Mac? The PipeWire mute only works on Linux.
+1. Is Slack in Chrome acceptable for calls? The alternative is the fallback mute.
 2. Do session pads need to reach Claude sessions on other machines?
 
 ## 12. Review log
@@ -421,3 +444,6 @@ screen support (6.2), which were added afterwards.
 | Armed action when the session changes | Fixed in 6.3: cancelled at once |
 | Late-event window is a guess | Partly fixed in 6.1: new prompts end it; M2 measures the delay |
 | Mode menu routing, practice offers, closed windows, note files, M5, hook queue | Fixed in 3, 5, 6, 7, 8 and 9 |
+
+Section 7 was then redesigned around the apps' own mute buttons, at the user's request. No
+review covers that version.

@@ -14,7 +14,7 @@ controller for Claude Code sessions and calls.
 - **Dials:** the 16 dials have a job in every mode, from turning the wheel to mic level.
 - **Code:** each pad shows a Claude Code session: working, needs you, done or error.
   Quick actions send common prompts.
-- **Call:** system-wide mute, push-to-talk and timestamped marks.
+- **Call:** mute that matches Google Meet and Slack, push-to-talk and timestamped marks.
 
 Read the [design](docs/design.md). More mock-ups: [lesson](docs/images/lesson.png),
 [code](docs/images/code.png), [call](docs/images/call.png). Session names and call
