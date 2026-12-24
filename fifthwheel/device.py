@@ -116,7 +116,7 @@ class MiniLab:
         present = any(self._port_name in p for p in self._scan_in.get_ports())
         if self._out is not None and present and not self._waiting:
             self._waiting = True
-            self._out.send_message(IDENTITY_REQUEST)
+            self._send(IDENTITY_REQUEST)
             return False
         if not present and not self.connected:
             return False
@@ -148,8 +148,16 @@ class MiniLab:
         return next(i for i, p in enumerate(port.get_ports()) if self._port_name in p)
 
     def light(self, pad: int, colour: str) -> None:
-        if self._out is not None:
-            self._out.send_message(light_message(pad, colour))
+        self._send(light_message(pad, colour))
+
+    def _send(self, message: list[int]) -> None:
+        if self._out is None:
+            return
+        try:
+            self._out.send_message(message)
+        except rtmidi.RtMidiError as error:
+            # Unplugged a moment ago. The next check() gets no answer and reconnects.
+            log.warning("Could not reach the MiniLab: %s", error)
 
     def close(self) -> None:
         for port in (self._in, self._out):

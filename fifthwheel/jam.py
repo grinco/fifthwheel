@@ -93,7 +93,7 @@ class Jam:
             8: Dial("Colour", 0.5, 0, 2),
             16: Dial("Master", 0.7),
         }
-        for number in (3, 4, 5, 6, 16):
+        for number in (2, 3, 4, 5, 6, 16):
             self._apply(number)
 
     # Events

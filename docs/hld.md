@@ -1,6 +1,7 @@
 # Fifthwheel: high-level design
 
-Status: stage 1 (Jam) is built and tested in software. It still needs a real jam. Reviews are in
+Status: stage 1 (Jam) is built and has been played on the real MiniLab. It still needs
+a real jam. Reviews are in
 section 10.
 
 Fifthwheel turns an Arturia MiniLab MkII into a jam instrument for a beginner and a desk
@@ -51,7 +52,8 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   demos; the real page has no buttons.
 - **One state object** per pad holds colour, on or off, blinking and label. Both the light
   and the card are drawn from it, so they cannot disagree by design.
-- **It runs as a systemd user service** in the desktop session. Python packages come from
+- **It will run as a systemd user service** in the desktop session. That starts with stage 2,
+  whose mute safety needs it. Until then it is started in a terminal. Python packages come from
   uv, FluidSynth from Homebrew. The sounds are GeneralUser GS, downloaded at setup.
 
 ### Why Python
@@ -78,7 +80,7 @@ Python adds noticeable delay, only the Device and Sound parts would be rewritten
 
 Hold the click on dial 1 for half a second, then press pad 1, 2 or 3. The menu closes after
 2 s. Opening the menu ends push-to-talk. A mode change stops all notes and cancels anything
-armed. If stage 0 shows dial 1 cannot do this, section 8 gives the replacement.
+armed. Stage 0 confirmed that dial 1 sends its press and release.
 
 **Joining a Meet call opens Call mode**, and leaving it returns to the mode before. Pads
 ignore presses for half a second after an automatic change, so a press meant for the old mode
@@ -113,7 +115,7 @@ keep the lights of the mode they are in, so outside Call mode the bar is the pla
 | 13 | Games |
 | 14 | Slack |
 | 15 | Every other app |
-| 16 | Fifthwheel's own sound |
+| 16 | Fifthwheel's own sound (built in stage 1) |
 
 - App dials act on that app's PipeWire streams. When none of an app's streams is running, its
   dial is dim and does nothing. Which app each of 11-14 controls is set in a config file.
@@ -140,7 +142,7 @@ a set number of minutes before the end.
 - **Voicing:** a bass root plus the inversion closest to the last chord.
 - **Lights:** majors yellow, home magenta, minors cyan, turn pads blue, the ringing chord
   white. The chosen beat is white and the others yellow. Fill is cyan while the beat plays;
-  start is green, stop is red, tap tempo is blue.
+  start is green, stop is red, tap tempo is blue, pad 16 is off.
 - **Safe notes:** only the home key's major pentatonic sounds, positions `n` to `n+4`.
   In G that is G, A, B, D, E. Every other key is silent.
 - **The strips do nothing**, because pitch bend could turn a safe note into a wrong one.
@@ -319,15 +321,21 @@ Each stage is usable on its own. The order can change after stage 1.
 - FluidSynth's PipeWire output works once `pw_init()` is called first.
 - **A systemd user service can reach** the MiniLab and the iD4, while the user is logged in to
   the desktop.
-- **Still open:** whether a press wipes a pad's colour. The app is built for
-  either answer, but untested on the device: it sends a pad's colour again after each release,
-  and all 16 after the bank button.
+- **Still open:** the measured delay from key to sound. In software a key reaches the synth in
+  0.1 ms, 1.4 ms at worst, before the 5 ms of buffering.
+- **First play of Jam, 2026-12-24:** the player reported that pads, keys, beat and dials work,
+  lights seem to match the cards, keys and chords sound instant, and the dial steps feel right.
+  After unplugging and plugging back in with a key held, the note stopped.
+- **Not isolated:** whether a press wipes a pad's colour. The app sends a pad's colour again
+  after each release, and all 16 after the bank button, so it works either way.
 
 **Tests:** music, modes and sessions are pure logic and tested without hardware. A fake
 MiniLab checks that lights equal cards in every state. Timing, colour and feel are checked
 by hand.
 
 ## 9. Later, if wanted
+
+**Asked for by the player:** choosing the instrument the keys play.
 
 Teams, Slack and Zoom in the browser; calls and sessions on the laptop; Mac support; a second screen
 for the guitarist; tmux; practice breaks while Claude works. None of these shape the first
@@ -375,3 +383,19 @@ eight medium findings. The fixes below have not been reviewed again.
 | Wrong reason for JavaScript; Chrome tabs; dim dials | Fixed in 2 and 3 |
 | Two calls needed data the extension does not send | Simplified in 6.3 |
 | Stage 3 trial undefined and camera untested; unnamed setting | Fixed in 3, 7 and 8 |
+
+Review of the Jam code and of this document with the README, same day. All three verdicts:
+**not green**. Each finding was checked against the code, the library headers or a test.
+
+| Finding | Outcome |
+|---|---|
+| README said Jam works before anyone had played it; control table unclear; Python version missing | Fixed in the README |
+| Design described the service as already there; two hardware answers missing | Fixed in 2 and 8 |
+| Sending to an unplugged MiniLab could crash the app | Fixed: logged, then reconnects |
+| One stuck page could hold back the others | Fixed: a page gets one second, then is dropped |
+| Tempo dial and beat agreed only by coincidence at the start | Fixed |
+| A second Ctrl+C could skip the clean-up | Not reproduced: two more signals still ended cleanly |
+| The MiniLab may not answer the "are you there" question | Not a defect: the real one answers |
+| Safe notes are not the pentatonic | Not a defect: the code counts in fifths, so G gives G D A E B |
+| Wrong argument types in two FluidSynth calls | Not a defect: they match the installed headers |
+| Fast chord presses could leave a note ringing | Not reproduced: about 2,550 quick presses all faded to silence |
