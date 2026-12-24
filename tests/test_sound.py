@@ -2,12 +2,11 @@
 
 import numpy as np
 import pytest
-from helpers import missing
 
 from fifthwheel import sound
 
 if not sound.SOUNDFONT.exists():
-    missing("the sounds are not downloaded", allow_module_level=True)
+    pytest.skip("the sounds are not downloaded", allow_module_level=True)
 
 RATE = 48000
 

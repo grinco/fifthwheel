@@ -7,7 +7,7 @@ import uuid
 import aiohttp
 import pytest
 import rtmidi
-from helpers import missing, recording
+from helpers import recording
 
 from fifthwheel import sound
 from fifthwheel.app import Fifthwheel
@@ -33,8 +33,8 @@ class FakeMiniLab:
         self.lamps.open_virtual_port("in")
 
     def unplug(self):
+        self.lamps.delete()  # first, because it answers through the other port
         self.keys.delete()
-        self.lamps.delete()
 
     def _light(self, event, _data):
         message = event[0]
@@ -64,12 +64,12 @@ async def until(check, seconds=5.0):
 async def rig(unused_tcp_port, monkeypatch):
     monkeypatch.setattr("fifthwheel.app.SCAN_SECONDS", 0.05)
     if not sound.SOUNDFONT.exists():
-        missing("the sounds are not downloaded")
+        pytest.skip("the sounds are not downloaded")
     name = f"FakeLab{uuid.uuid4().hex[:6]}"
     try:
         fake = FakeMiniLab(name)
     except rtmidi.RtMidiError:
-        missing("no access to MIDI; log in to the desktop")
+        pytest.skip("no access to MIDI; log in to the desktop")
     app = Fifthwheel(sound.Synth(driver=None), unused_tcp_port, name)
     task = asyncio.create_task(app.run())
     await until(lambda: len(fake.lights) == 16)

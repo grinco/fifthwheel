@@ -417,3 +417,14 @@ Second review of the Jam code, same day. Verdict: **green**, with four medium fi
 | The idle test never reaches the connection check | Not a defect: the test shortens the scan to 0.05 s |
 | A key held while the octave is changed can leave the picture | Not adopted: only the picture is affected, until the key is released |
 | An unexpected error while sending to a page stops the app | Not adopted: an unknown error should be seen, not hidden |
+
+Review of the CI setup, tenets and README, same day. Verdict: **not green**, with two high and
+four medium findings.
+
+| Finding | Outcome |
+|---|---|
+| A test skipped in some other way would pass CI | Fixed: any skipped test fails the CI run |
+| README downloads a different sound file from the one CI checks | Fixed: both use the same version |
+| Sound file cache is never saved | Not a defect: the cache step saves when the job ends |
+| The fake sound accepts any call | Not adopted: the type checker already checks those calls in Jam |
+| Tenets name a review tool; link and section number to the design could break | Not adopted: that is the tool used, and the links work |
