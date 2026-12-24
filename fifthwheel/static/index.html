@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fifthwheel</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header><strong>Fifthwheel</strong><span class="mode">Jam</span><span id="status" role="status">Connecting</span></header>
+<main>
+<section class="wheel" aria-label="Wheel of fifths">
+<svg id="wheel" viewBox="-282 -282 564 564" role="img" aria-label="Wheel of fifths, home key at the top"></svg>
+</section>
+<section class="now" aria-label="Now playing">
+<div class="top">
+<div><h1>Now playing</h1><div id="chord" aria-live="polite"></div></div>
+<div class="guitar"><h2>Guitar</h2><strong id="capo"></strong>
+<svg id="frets" viewBox="0 0 180 170" role="img" aria-label="Guitar chord shape"></svg>
+<span id="shape"></span></div>
+</div>
+<div><h2 id="scale"></h2><div id="keys" role="img" aria-label="Keyboard, only the safe notes sound"></div>
+<ul class="legend"><li class="home">Home note</li><li class="chord">In this chord</li><li class="safe">Also safe</li><li class="silent">Silent</li></ul></div>
+<div id="beat"></div>
+</section>
+</main>
+<footer><div id="dials"></div><div id="pads" class="pads"></div><div id="pads2" class="pads small"></div></footer>
+</body>
+</html>

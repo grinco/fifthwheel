@@ -1,0 +1,571 @@
+{
+ "0": {
+  "home": "F",
+  "capo": "Capo 1, E shapes",
+  "scale": "F G A C D",
+  "chords": [
+   {
+    "name": "B♭",
+    "shape": "A"
+   },
+   {
+    "name": "F",
+    "shape": "E"
+   },
+   {
+    "name": "C",
+    "shape": "B"
+   },
+   {
+    "name": "Gm",
+    "shape": "F♯m"
+   },
+   {
+    "name": "Dm",
+    "shape": "C♯m"
+   },
+   {
+    "name": "Am",
+    "shape": "G♯m"
+   }
+  ],
+  "turn": [
+   "← B♭",
+   "C →"
+  ],
+  "live": [
+   "A",
+   "A",
+   "C",
+   "C",
+   "C",
+   "D",
+   "D",
+   "F",
+   "F",
+   "G",
+   "G"
+  ]
+ },
+ "1": {
+  "home": "C",
+  "capo": "No capo",
+  "scale": "C D E G A",
+  "chords": [
+   {
+    "name": "F",
+    "shape": "F"
+   },
+   {
+    "name": "C",
+    "shape": "C"
+   },
+   {
+    "name": "G",
+    "shape": "G"
+   },
+   {
+    "name": "Dm",
+    "shape": "Dm"
+   },
+   {
+    "name": "Am",
+    "shape": "Am"
+   },
+   {
+    "name": "Em",
+    "shape": "Em"
+   }
+  ],
+  "turn": [
+   "← F",
+   "G →"
+  ],
+  "live": [
+   "A",
+   "A",
+   "C",
+   "C",
+   "C",
+   "D",
+   "D",
+   "E",
+   "E",
+   "G",
+   "G"
+  ]
+ },
+ "2": {
+  "home": "G",
+  "capo": "No capo",
+  "scale": "G A B D E",
+  "chords": [
+   {
+    "name": "C",
+    "shape": "C"
+   },
+   {
+    "name": "G",
+    "shape": "G"
+   },
+   {
+    "name": "D",
+    "shape": "D"
+   },
+   {
+    "name": "Am",
+    "shape": "Am"
+   },
+   {
+    "name": "Em",
+    "shape": "Em"
+   },
+   {
+    "name": "Bm",
+    "shape": "Bm"
+   }
+  ],
+  "turn": [
+   "← C",
+   "D →"
+  ],
+  "live": [
+   "A",
+   "A",
+   "B",
+   "B",
+   "D",
+   "D",
+   "E",
+   "E",
+   "G",
+   "G"
+  ]
+ },
+ "3": {
+  "home": "D",
+  "capo": "No capo",
+  "scale": "D E F♯ A B",
+  "chords": [
+   {
+    "name": "G",
+    "shape": "G"
+   },
+   {
+    "name": "D",
+    "shape": "D"
+   },
+   {
+    "name": "A",
+    "shape": "A"
+   },
+   {
+    "name": "Em",
+    "shape": "Em"
+   },
+   {
+    "name": "Bm",
+    "shape": "Bm"
+   },
+   {
+    "name": "F♯m",
+    "shape": "F♯m"
+   }
+  ],
+  "turn": [
+   "← G",
+   "A →"
+  ],
+  "live": [
+   "A",
+   "A",
+   "B",
+   "B",
+   "D",
+   "D",
+   "E",
+   "E",
+   "F♯",
+   "F♯"
+  ]
+ },
+ "4": {
+  "home": "A",
+  "capo": "No capo",
+  "scale": "A B C♯ E F♯",
+  "chords": [
+   {
+    "name": "D",
+    "shape": "D"
+   },
+   {
+    "name": "A",
+    "shape": "A"
+   },
+   {
+    "name": "E",
+    "shape": "E"
+   },
+   {
+    "name": "Bm",
+    "shape": "Bm"
+   },
+   {
+    "name": "F♯m",
+    "shape": "F♯m"
+   },
+   {
+    "name": "C♯m",
+    "shape": "C♯m"
+   }
+  ],
+  "turn": [
+   "← D",
+   "E →"
+  ],
+  "live": [
+   "A",
+   "A",
+   "B",
+   "B",
+   "C♯",
+   "C♯",
+   "E",
+   "E",
+   "F♯",
+   "F♯"
+  ]
+ },
+ "5": {
+  "home": "E",
+  "capo": "No capo",
+  "scale": "E F♯ G♯ B C♯",
+  "chords": [
+   {
+    "name": "A",
+    "shape": "A"
+   },
+   {
+    "name": "E",
+    "shape": "E"
+   },
+   {
+    "name": "B",
+    "shape": "B"
+   },
+   {
+    "name": "F♯m",
+    "shape": "F♯m"
+   },
+   {
+    "name": "C♯m",
+    "shape": "C♯m"
+   },
+   {
+    "name": "G♯m",
+    "shape": "G♯m"
+   }
+  ],
+  "turn": [
+   "← A",
+   "B →"
+  ],
+  "live": [
+   "B",
+   "B",
+   "C♯",
+   "C♯",
+   "E",
+   "E",
+   "F♯",
+   "F♯",
+   "G♯",
+   "G♯"
+  ]
+ },
+ "6": {
+  "home": "B",
+  "capo": "Capo 2, A shapes",
+  "scale": "B C♯ D♯ F♯ G♯",
+  "chords": [
+   {
+    "name": "E",
+    "shape": "D"
+   },
+   {
+    "name": "B",
+    "shape": "A"
+   },
+   {
+    "name": "F♯",
+    "shape": "E"
+   },
+   {
+    "name": "C♯m",
+    "shape": "Bm"
+   },
+   {
+    "name": "G♯m",
+    "shape": "F♯m"
+   },
+   {
+    "name": "D♯m",
+    "shape": "C♯m"
+   }
+  ],
+  "turn": [
+   "← E",
+   "F♯ →"
+  ],
+  "live": [
+   "B",
+   "B",
+   "C♯",
+   "C♯",
+   "D♯",
+   "D♯",
+   "F♯",
+   "F♯",
+   "G♯",
+   "G♯"
+  ]
+ },
+ "7": {
+  "home": "F♯",
+  "capo": "Capo 2, E shapes",
+  "scale": "F♯ G♯ A♯ C♯ D♯",
+  "chords": [
+   {
+    "name": "B",
+    "shape": "A"
+   },
+   {
+    "name": "F♯",
+    "shape": "E"
+   },
+   {
+    "name": "C♯",
+    "shape": "B"
+   },
+   {
+    "name": "G♯m",
+    "shape": "F♯m"
+   },
+   {
+    "name": "D♯m",
+    "shape": "C♯m"
+   },
+   {
+    "name": "A♯m",
+    "shape": "G♯m"
+   }
+  ],
+  "turn": [
+   "← B",
+   "D♭ →"
+  ],
+  "live": [
+   "A♯",
+   "A♯",
+   "C♯",
+   "C♯",
+   "D♯",
+   "D♯",
+   "F♯",
+   "F♯",
+   "G♯",
+   "G♯"
+  ]
+ },
+ "-4": {
+  "home": "D♭",
+  "capo": "Capo 1, C shapes",
+  "scale": "D♭ E♭ F A♭ B♭",
+  "chords": [
+   {
+    "name": "G♭",
+    "shape": "F"
+   },
+   {
+    "name": "D♭",
+    "shape": "C"
+   },
+   {
+    "name": "A♭",
+    "shape": "G"
+   },
+   {
+    "name": "E♭m",
+    "shape": "Dm"
+   },
+   {
+    "name": "B♭m",
+    "shape": "Am"
+   },
+   {
+    "name": "Fm",
+    "shape": "Em"
+   }
+  ],
+  "turn": [
+   "← F♯",
+   "A♭ →"
+  ],
+  "live": [
+   "A♭",
+   "A♭",
+   "B♭",
+   "B♭",
+   "D♭",
+   "D♭",
+   "E♭",
+   "E♭",
+   "F",
+   "F"
+  ]
+ },
+ "-3": {
+  "home": "A♭",
+  "capo": "Capo 1, G shapes",
+  "scale": "A♭ B♭ C E♭ F",
+  "chords": [
+   {
+    "name": "D♭",
+    "shape": "C"
+   },
+   {
+    "name": "A♭",
+    "shape": "G"
+   },
+   {
+    "name": "E♭",
+    "shape": "D"
+   },
+   {
+    "name": "B♭m",
+    "shape": "Am"
+   },
+   {
+    "name": "Fm",
+    "shape": "Em"
+   },
+   {
+    "name": "Cm",
+    "shape": "Bm"
+   }
+  ],
+  "turn": [
+   "← D♭",
+   "E♭ →"
+  ],
+  "live": [
+   "A♭",
+   "A♭",
+   "B♭",
+   "B♭",
+   "C",
+   "C",
+   "C",
+   "E♭",
+   "E♭",
+   "F",
+   "F"
+  ]
+ },
+ "-2": {
+  "home": "E♭",
+  "capo": "Capo 1, D shapes",
+  "scale": "E♭ F G B♭ C",
+  "chords": [
+   {
+    "name": "A♭",
+    "shape": "G"
+   },
+   {
+    "name": "E♭",
+    "shape": "D"
+   },
+   {
+    "name": "B♭",
+    "shape": "A"
+   },
+   {
+    "name": "Fm",
+    "shape": "Em"
+   },
+   {
+    "name": "Cm",
+    "shape": "Bm"
+   },
+   {
+    "name": "Gm",
+    "shape": "F♯m"
+   }
+  ],
+  "turn": [
+   "← A♭",
+   "B♭ →"
+  ],
+  "live": [
+   "B♭",
+   "B♭",
+   "C",
+   "C",
+   "C",
+   "E♭",
+   "E♭",
+   "F",
+   "F",
+   "G",
+   "G"
+  ]
+ },
+ "-1": {
+  "home": "B♭",
+  "capo": "Capo 1, A shapes",
+  "scale": "B♭ C D F G",
+  "chords": [
+   {
+    "name": "E♭",
+    "shape": "D"
+   },
+   {
+    "name": "B♭",
+    "shape": "A"
+   },
+   {
+    "name": "F",
+    "shape": "E"
+   },
+   {
+    "name": "Cm",
+    "shape": "Bm"
+   },
+   {
+    "name": "Gm",
+    "shape": "F♯m"
+   },
+   {
+    "name": "Dm",
+    "shape": "C♯m"
+   }
+  ],
+  "turn": [
+   "← E♭",
+   "F →"
+  ],
+  "live": [
+   "B♭",
+   "B♭",
+   "C",
+   "C",
+   "C",
+   "D",
+   "D",
+   "F",
+   "F",
+   "G",
+   "G"
+  ]
+ }
+}

@@ -1,0 +1,182 @@
+"""The whole app against a fake MiniLab on a virtual MIDI port, with no sound output."""
+
+import asyncio
+import json
+import uuid
+
+import aiohttp
+import pytest
+import rtmidi
+from helpers import recording
+
+from fifthwheel import sound
+from fifthwheel.app import Fifthwheel
+from fifthwheel.device import BANK_PRESS, LIGHT_VALUES
+
+COLOURS = {v: k for k, v in LIGHT_VALUES.items()}
+
+
+class FakeMiniLab:
+    def __init__(self, name):
+        self.name = name
+        self.lights = {}
+        self.light_count = 0
+        self.plug_in()
+
+    def plug_in(self):
+        self.keys = rtmidi.MidiOut(name=self.name)
+        self.keys.open_virtual_port("out")
+        self.lamps = rtmidi.MidiIn(name=self.name)
+        self.lamps.ignore_types(sysex=False)
+        self.lamps.set_callback(self._light)
+        self.lamps.open_virtual_port("in")
+
+    def unplug(self):
+        self.keys.delete()
+        self.lamps.delete()
+
+    def _light(self, event, _data):
+        message = event[0]
+        assert message[:9] == [0xF0, 0, 0x20, 0x6B, 0x7F, 0x42, 2, 0, 0x10]
+        self.lights[message[9] - 0x6F] = COLOURS[message[10]]
+        self.light_count += 1
+
+    def pad(self, number, down=True):
+        if number <= 8:
+            self.keys.send_message([0x99 if down else 0x89, 35 + number, 16 if down else 0])
+        else:
+            self.keys.send_message([0xB0, 13 + number, 127 if down else 0])
+
+
+async def until(check, seconds=5.0):
+    for _ in range(int(seconds / 0.02)):
+        if check():
+            return
+        await asyncio.sleep(0.02)
+    raise AssertionError("timed out")
+
+
+@pytest.fixture
+async def rig(unused_tcp_port, monkeypatch):
+    monkeypatch.setattr("fifthwheel.app.SCAN_SECONDS", 0.05)
+    if not sound.SOUNDFONT.exists():
+        pytest.skip("the sounds are not downloaded")
+    name = f"FakeLab{uuid.uuid4().hex[:6]}"
+    try:
+        fake = FakeMiniLab(name)
+    except rtmidi.RtMidiError:
+        pytest.skip("no access to MIDI; log in to the desktop")
+    app = Fifthwheel(sound.Synth(driver=None), unused_tcp_port, name)
+    task = asyncio.create_task(app.run())
+    await until(lambda: len(fake.lights) == 16)
+    yield app, fake
+    task.cancel()
+    await asyncio.gather(task, return_exceptions=True)
+    await app.close()
+    await until(lambda: set(fake.lights.values()) == {"off"})
+    fake.unplug()
+
+
+class Page:
+    def __init__(self, socket):
+        self.socket = socket
+        self.state = {}
+
+    async def settle(self):
+        """Reads until the page has had nothing new for a moment."""
+        while True:
+            try:
+                self.state = json.loads(await self.socket.receive_str(timeout=0.15))
+            except TimeoutError:
+                return self.state
+
+
+async def open_page(session, port):
+    origin = f"http://127.0.0.1:{port}"
+    return Page(await session.ws_connect(f"{origin}/state", origin=origin))
+
+
+def cards(state):
+    return {p["number"]: p["colour"] for p in state["pads"]}
+
+
+async def test_lights_match_cards(rig):
+    app, fake = rig
+    async with aiohttp.ClientSession() as session:
+        page = await open_page(session, app.display.port)
+        assert (await page.settle())["connected"] is True
+        assert fake.lights == cards(page.state)
+        for pad in (2, 3, 8, 8, 1, 14, 11, 13, 7, 15, 14, 1, 16):
+            fake.pad(pad)
+            fake.pad(pad, down=False)
+            state = await page.settle()
+            assert fake.lights == cards(state), f"after pad {pad}"
+
+
+async def test_light_is_sent_again_after_release_and_bank_change(rig):
+    _app, fake = rig
+    fake.lights[16] = "red"  # as if the device had changed it
+    fake.pad(16)
+    fake.pad(16, down=False)
+    await until(lambda: fake.lights[16] == "off")
+    before = fake.light_count
+    fake.keys.send_message(BANK_PRESS)
+    await until(lambda: fake.light_count == before + 16)
+
+
+async def test_unplugging_silences_and_plugging_in_relights(rig):
+    app, fake = rig
+    fake.pad(2)
+    fake.keys.send_message([0x90, 67, 90])
+    await until(lambda: app.jam.held == {67} and app.jam.ringing is not None)
+    fake.unplug()
+    await until(lambda: not app.minilab.connected)
+    assert (app.jam.ringing, app.jam.held) == (None, set())
+    fake.lights = {}
+    fake.plug_in()
+    await until(lambda: len(fake.lights) == 16)
+    fake.pad(3)
+    await until(lambda: fake.lights[3] == "white")
+
+
+async def test_real_recording_through_the_whole_app(rig):
+    app, fake = rig
+    for message in recording("full_pass.log"):
+        fake.keys.send_message(message)
+        await asyncio.sleep(0.0005)
+    await asyncio.sleep(0.3)
+    assert app.jam.held == set()
+    async with aiohttp.ClientSession() as session:
+        page = await open_page(session, app.display.port)
+        assert fake.lights == cards(await page.settle())
+
+
+async def test_page_cannot_change_anything(rig):
+    app, _fake = rig
+    async with aiohttp.ClientSession() as session:
+        page = await open_page(session, app.display.port)
+        before = await page.settle()
+        for text in ('{"pad": 2}', "[]", "x" * 1000):
+            await page.socket.send_str(text)
+        await asyncio.sleep(0.1)
+        other = await open_page(session, app.display.port)
+        assert await other.settle() == before
+
+
+async def test_other_sites_are_refused(rig):
+    app, _fake = rig
+    base = f"http://127.0.0.1:{app.display.port}"
+    async with aiohttp.ClientSession() as session:
+
+        async def status(path, **headers):
+            async with session.get(base + path, headers=headers) as response:
+                return response.status
+
+        assert await status("/") == 200
+        assert await status("/", Host="evil.example") == 403
+        assert await status("/", Origin="https://evil.example") == 403
+        assert await status("/state", Origin="https://evil.example") == 403
+        assert await status("/state") == 403
+        assert await status("/../app.py") == 404
+        async with session.post(base + "/") as response:
+            assert response.status == 405

@@ -1,0 +1,207 @@
+import random
+
+import pytest
+from helpers import FakeSound, recording
+
+from fifthwheel import music
+from fifthwheel.device import LIGHT_VALUES, Bend, DialAt, DialTurn, Key, Modulation, Pad, decode
+from fifthwheel.jam import Dial, Jam
+
+
+@pytest.fixture
+def jam():
+    jam = Jam(FakeSound())
+    jam.sound.take()
+    return jam
+
+
+def press(jam, *pads, now=0.0):
+    for pad in pads:
+        jam.handle(Pad(pad, True), now)
+        jam.handle(Pad(pad, False), now)
+
+
+def test_chord_rings_until_the_next(jam):
+    press(jam, 2)
+    assert jam.view()["chord"] == "G"
+    assert jam.pads()[2].colour == "white"
+    press(jam, 3)
+    assert jam.view()["chord"] == "D"
+    assert [jam.pads()[n].colour for n in (2, 3)] == ["magenta", "white"]
+    assert [c[0] for c in jam.sound.take()] == ["chord_on", "chord_on"]
+
+
+def test_same_pad_stops_the_chord(jam):
+    press(jam, 1, 1)
+    assert jam.view()["chord"] is None
+    assert jam.pads()[1].colour == "yellow"
+    assert jam.sound.take()[-1] == ("chord_off",)
+
+
+def test_wheel_turn_keeps_the_chord_ringing(jam):
+    press(jam, 2, 8)
+    assert jam.view()["home"] == "D"
+    assert jam.view()["chord"] == "G"
+    assert jam.pads()[1].colour == "white"  # G is now IV
+    assert "chord_off" not in [c[0] for c in jam.sound.take()]
+
+
+def test_ringing_chord_stays_lit_when_the_wheel_wraps(jam):
+    for _ in range(5):
+        press(jam, 8)
+    assert jam.view()["home"] == "F♯"
+    press(jam, 2, 8)
+    assert jam.view()["home"] == "D♭"
+    assert jam.pads()[1].label == "G♭"
+    assert jam.pads()[1].colour == "white"
+    press(jam, 1)
+    assert jam.ringing is None
+
+
+@pytest.mark.parametrize("home", range(-4, 8))
+def test_only_safe_notes_sound(jam, home):
+    jam.home = home
+    for note in range(128):
+        jam.handle(Key(note, 90), 0)
+        jam.handle(Key(note, 0), 0)
+    on = [c[1] for c in jam.sound.take() if c[0] == "key_on"]
+    root = music.pitch_class(home)
+    assert on == [n for n in range(128) if (n - root) % 12 in (0, 2, 4, 7, 9)]
+
+
+def test_held_keys_survive_a_wheel_turn(jam):
+    jam.handle(Key(67, 90), 0)  # G, safe in G
+    jam.handle(Key(66, 90), 0)  # F sharp, silent in G
+    press(jam, 8, 8)  # to A, where F sharp is safe and G is not
+    assert jam.sound.take() == [("key_on", 67, 90)]
+    jam.handle(Key(66, 0), 0)
+    jam.handle(Key(67, 0), 0)
+    assert jam.sound.take() == [("key_off", 67)]
+
+
+def test_beat_pads(jam):
+    assert jam.pads()[13].colour == "off"
+    press(jam, 13)
+    assert jam.sound.take() == []  # no fill while stopped
+    press(jam, 14)
+    assert [jam.pads()[n].colour for n in (13, 14)] == ["cyan", "red"]
+    press(jam, 11, 13, 14)
+    assert jam.pads()[14].colour == "green"
+    assert [jam.pads()[n].colour for n in (9, 10, 11, 12)] == ["yellow"] * 2 + ["white", "yellow"]
+    assert [c[0] for c in jam.sound.take()] == ["beat_start", "beat_change", "fill", "beat_stop"]
+
+
+def test_tap_tempo(jam):
+    for i in range(4):
+        press(jam, 15, now=10 + i * 0.5)
+    assert jam.bpm == 120
+    press(jam, 15, now=30.0)  # a lone tap much later changes nothing
+    assert jam.bpm == 120
+    press(jam, 15, now=30.75)
+    assert jam.bpm == 80
+
+
+def test_wheel_dial_needs_several_ticks(jam):
+    for _ in range(3):
+        jam.handle(DialTurn(1, 1), 0)
+    assert jam.home == 2
+    jam.handle(DialTurn(1, 1), 0)
+    assert jam.home == 3
+    for _ in range(3):
+        jam.handle(DialTurn(1, 1), 0)
+    for _ in range(4):
+        jam.handle(DialTurn(1, -1), 0)
+    assert jam.home == 2
+
+
+def test_dial_never_jumps_and_reaches_both_ends():
+    dial = Dial("Test", 0.7)
+    dial.move(10)
+    assert dial.value == 0.7
+    before = dial.value
+    for position in range(11, 128):
+        dial.move(position)
+        assert 0 <= dial.value - before < 0.02
+        before = dial.value
+    assert dial.value == pytest.approx(1)
+    for position in range(126, -1, -1):
+        dial.move(position)
+    assert dial.value == pytest.approx(0)
+
+
+def test_dials_reach_the_sound(jam):
+    for number, part in ((3, "drums"), (4, "chords"), (5, "keys"), (16, "master")):
+        jam.handle(DialAt(number, 50), 0)
+        jam.sound.take()
+        jam.handle(DialAt(number, 127), 0)
+        ((call, name, value),) = jam.sound.take()
+        assert (call, name) == ("level", part)
+        assert value == pytest.approx(1)
+    jam.handle(DialAt(8, 0), 0)
+    jam.handle(DialAt(8, 127), 0)
+    press(jam, 3)
+    (_, notes, _strum) = jam.sound.take()[-1]
+    assert {n % 12 for n in notes} == {2, 6, 9, 0}  # D7
+    assert jam.view()["dials"][7]["text"] == "Sevenths"
+
+
+def test_unused_dials_do_nothing(jam):
+    before = jam.view()
+    for number in range(10, 16):
+        jam.handle(DialAt(number, 5), 0)
+        jam.handle(DialAt(number, 90), 0)
+    jam.handle(DialTurn(9, 30), 0)
+    assert jam.view() == before
+    assert jam.sound.take() == []
+
+
+def test_strips(jam):
+    jam.handle(Bend(100), 0)
+    jam.handle(Modulation(5), 0)
+    assert jam.sound.take() == [("bend", 100), ("modulation", 5)]
+
+
+def test_stop_clears_everything(jam):
+    press(jam, 2, 14)
+    jam.handle(Key(67, 90), 0)
+    jam.stop()
+    assert jam.sound.take()[-1] == ("silence",)
+    assert (jam.ringing, jam.playing, jam.held) == (None, False, set())
+
+
+def test_guitar_follows_the_key(jam):
+    press(jam, 7, 7, 7)  # G to B flat
+    assert jam.view()["home"] == "B♭"
+    assert jam.view()["guitar"] == {
+        "ringing": False, "shape": "A", "frets": "x02220", "capo": "Capo 1, A shapes",
+    }  # fmt: skip
+
+
+def test_views_are_always_drawable():
+    """Random playing never breaks a view, and every card has a real light."""
+    rng = random.Random(5)
+    jam = Jam(FakeSound())
+    for _ in range(3000):
+        event = rng.choice([
+            Pad(rng.randint(1, 16), rng.random() < 0.7),
+            Key(rng.randint(36, 96), rng.choice([0, 80])),
+            DialTurn(1, rng.choice([-3, -1, 1, 3])),
+            DialAt(rng.randint(2, 16), rng.randint(0, 127)),
+        ])  # fmt: skip
+        jam.handle(event, 0)
+        view = jam.view()
+        assert [p["number"] for p in view["pads"]] == list(range(1, 17))
+        assert all(p["colour"] in LIGHT_VALUES for p in view["pads"])
+        assert len(view["keys"]) == 25
+        assert len(view["wheel"]) == 12
+        assert all(0 <= d["value"] <= 1 for d in view["dials"])
+        lit = [p for p in view["pads"][:6] if p["colour"] == "white"]
+        assert len(lit) == view["guitar"]["ringing"]
+
+
+def test_real_recording_plays_through():
+    jam = Jam(FakeSound())
+    for message in recording("full_pass.log"):
+        if event := decode(message):
+            jam.handle(event, 0)
+    assert jam.held == set()

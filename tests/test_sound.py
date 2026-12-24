@@ -1,0 +1,162 @@
+"""Renders sound into memory. Nothing is played."""
+
+import numpy as np
+import pytest
+
+from fifthwheel import sound
+
+if not sound.SOUNDFONT.exists():
+    pytest.skip("the sounds are not downloaded", allow_module_level=True)
+
+RATE = 48000
+
+
+class Rendered(sound.Synth):
+    def render(self, ms: int, pump: bool = True) -> np.ndarray:
+        parts = []
+        for _ in range(ms // 25):
+            if pump:
+                self.pump()
+            parts.append(np.asarray(self._synth.get_samples(RATE // 40), dtype=float))
+        return np.concatenate(parts).reshape(-1, 2).mean(axis=1)
+
+
+@pytest.fixture
+def synth():
+    synth = Rendered(driver=None)
+    yield synth
+    synth.close()
+
+
+def loudness(samples):
+    return float(np.sqrt(np.mean(samples**2)))
+
+
+def onsets(samples):
+    """Times in ms where the sound jumps up."""
+    window = RATE // 200
+    levels = [loudness(samples[i : i + window]) for i in range(0, len(samples) - window, window)]
+    found = []
+    for i in range(1, len(levels)):
+        jump = levels[i] > 300 and levels[i] > 2 * levels[i - 1]
+        if jump and (not found or i * 5 - found[-1] > 60):
+            found.append(i * 5)
+    return found
+
+
+def test_starts_silent(synth):
+    assert loudness(synth.render(200)) < 1  # only dither
+
+
+def test_chord_keeps_ringing(synth):
+    synth.chord_on([43, 55, 59, 62], 0)
+    samples = synth.render(8000)
+    assert loudness(samples[-RATE:]) > 0.3 * loudness(samples[:RATE])
+
+
+def test_chord_stopped_mid_strum_goes_silent(synth):
+    synth.chord_on([43, 55, 59, 62], 120)
+    synth.render(150)
+    synth.chord_off()
+    synth.render(6000)  # the pad sound has a long, quiet tail
+    assert synth._synth.get_active_voice_count() == 0
+    assert loudness(synth.render(500)) < 5
+
+
+def test_changing_chords_mid_strum_leaves_only_the_new_one(synth):
+    synth.chord_on([43, 55, 59, 62], 120)
+    synth.render(150)
+    synth.chord_on([36, 55, 60, 64], 0)
+    synth.render(500)
+    synth.chord_off()
+    synth.render(6000)  # the pad sound has a long, quiet tail
+    assert synth._synth.get_active_voice_count() == 0
+
+
+@pytest.mark.parametrize("bpm", [60, 92, 160])
+def test_beat_keeps_time(synth, bpm):
+    synth.level("drums", 1)
+    synth._synth.set_reverb_level(0)
+    hits = []
+    original = synth._hit
+    synth._hit = lambda at, drum, velocity: (hits.append((at, drum)), original(at, drum, velocity))
+    synth.beat_start(1, bpm)
+    assert onsets(synth.render(2000))
+    kicks = [at for at, drum in hits if drum == sound.KICK]
+    gaps = np.diff(kicks)
+    assert np.allclose(gaps, 120000 / bpm, atol=1)
+
+
+def test_sequencer_time_follows_the_sound(synth):
+    before = synth._sequencer.get_tick()
+    synth.render(1000)
+    assert synth._sequencer.get_tick() - before == pytest.approx(1000, abs=5)
+
+
+def test_beat_stops_at_once(synth):
+    synth.beat_start(3, 160)
+    synth.render(1000)
+    synth.beat_stop()
+    synth.render(2500)
+    assert loudness(synth.render(1000)) < 5
+
+
+def test_fill_then_back_to_the_beat(synth):
+    hits = []
+    synth._hit = lambda at, drum, velocity: hits.append(drum)
+    synth.beat_start(1, 120)
+    synth.render(500)
+    synth.fill()
+    synth.render(3000)
+    start = hits.index(sound.TOMS[0])
+    assert tuple(hits[start : start + 4]) == sound.TOMS
+    assert hits[start + 4] == sound.CRASH
+    assert hits.count(sound.CRASH) == 1
+    assert sound.KICK in hits[start + 5 :]
+
+
+def test_volumes(synth):
+    def chord(level):
+        synth.level("chords", level)
+        synth.chord_on([43, 55, 59, 62], 0)
+        samples = synth.render(500)
+        synth.chord_off()
+        synth.render(3000)
+        return loudness(samples)
+
+    quiet, loud = chord(0.3), chord(0.9)
+    assert loud > 3 * quiet
+    assert chord(0) < 5
+    synth.level("master", 0)
+    assert chord(0.9) < 5
+
+
+def test_nothing_clips_at_full_volume(synth):
+    for part in ("master", "keys", "chords", "drums"):
+        synth.level(part, 1)
+    synth.beat_start(3, 100)
+    synth.chord_on([43, 55, 59, 62, 65], 0)
+    for note in (67, 71, 74):
+        synth.key_on(note, 127)
+    assert np.abs(synth.render(3000)).max() < 32000
+
+
+def test_tone_changes_brightness_while_ringing(synth):
+    synth.chord_on([43, 55, 59, 62], 0)
+    synth.render(2000)
+
+    def bright_share():
+        synth.render(300)
+        samples = synth.render(1000)
+        power = np.abs(np.fft.rfft(samples)) ** 2
+        return power[1000:].sum() / power.sum()
+
+    synth.tone(0)
+    dark = bright_share()
+    synth.tone(1)
+    assert bright_share() > 3 * dark
+
+
+def test_missing_sounds_are_explained(tmp_path):
+    with pytest.raises(FileNotFoundError, match="README"):
+        sound.Synth(tmp_path / "none.sf2", driver=None)

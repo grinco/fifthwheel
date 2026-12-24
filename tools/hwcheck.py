@@ -3,6 +3,7 @@
 Usage: python tools/hwcheck.py SECONDS LOGFILE
 Needs Python 3.12 with python-rtmidi and pyfluidsynth.
 """
+
 import ctypes
 import ctypes.util
 import sys
@@ -15,8 +16,8 @@ PIPEWIRE = "/home/linuxbrew/.linuxbrew/opt/pipewire/lib/libpipewire-0.3.so"
 _find = ctypes.util.find_library
 ctypes.util.find_library = lambda n: FLUID if "fluidsynth" in n else _find(n)
 
-import fluidsynth  # noqa: E402
-import rtmidi  # noqa: E402
+import fluidsynth
+import rtmidi
 
 SOUNDFONT = Path.home() / ".local/share/fifthwheel/soundfonts/GeneralUser-GS.sf2"
 OFF, YELLOW, BLUE, WHITE = 0, 5, 0x10, 0x7F
@@ -36,7 +37,7 @@ def colour(pad, value):
 
 
 def main(seconds, logfile):
-    log = open(logfile, "w", buffering=1)
+    log = open(logfile, "w", buffering=1)  # noqa: SIM115
     start = time.monotonic()
     lock = threading.Lock()
 

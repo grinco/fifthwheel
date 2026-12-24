@@ -1,7 +1,7 @@
 # Fifthwheel: high-level design
 
-Status: amended with a Google Meet extension and an always-on volume row, reviewed, fixes
-applied (section 10). No code exists yet.
+Status: stage 1 (Jam) is built and tested in software. It still needs a real jam. Reviews are in
+section 10.
 
 Fifthwheel turns an Arturia MiniLab MkII into a jam instrument for a beginner and a desk
 controller for Claude Code sessions and calls. This version runs on one Linux desktop and
@@ -134,7 +134,13 @@ a set number of minutes before the end.
 - **Wheel:** pads 1-6 play IV, I, V, ii, vi and iii of the home key. On the line of fifths
   with home at `n`, these sit at `n-1`, `n`, `n+1`, `n+2`, `n+3` and `n+4`. Pads 7 and 8
   move home one step.
-- **Chords ring** until the next chord. Pressing the same pad again stops it.
+- **Chords ring** until the next chord. Pressing the same pad again stops it. An electric piano
+  gives the attack and a warm pad holds the note, because piano sounds fade within seconds.
+  How hard a pad is pressed is ignored: normal presses read as only 15-22 out of 127.
+- **Voicing:** a bass root plus the inversion closest to the last chord.
+- **Lights:** majors yellow, home magenta, minors cyan, turn pads blue, the ringing chord
+  white. The chosen beat is white and the others yellow. Fill is cyan while the beat plays;
+  start is green, stop is red, tap tempo is blue.
 - **Safe notes:** only the home key's major pentatonic sounds, positions `n` to `n+4`.
   In G that is G, A, B, D, E. Every other key is silent.
 - **Turning the wheel** changes the pads and safe notes at once. Notes already sounding
@@ -302,14 +308,18 @@ Each stage is usable on its own. The order can change after stage 1.
 | Strips | Pitch bend, and controller 1 for modulation |
 
 - **Dials 1 and 9 are relative**, centred on 64. The other 14 are absolute, 0-127, and stop
-  sending at the ends, so section 3's volumes need the "difference between readings" rule.
+  sending at the ends. The first reading only shows where a dial is. After that, value and dial
+  each cover the same share of what is left, so nothing jumps and both reach the ends together.
 - **Pad colours work** with `F0 00 20 6B 7F 42 02 00 10 7n cc F7`, `n` = pad 0-F. Blinking
-  twice a second works. Each bank keeps its own colours through a bank switch.
+  twice a second works. Each bank kept its own colours through a bank
+  switch in one test, but in an earlier one the second bank's colours did not show.
 - **Delay:** the player judged the piano instant. PipeWire ran 256-sample buffers, about 5 ms.
   The full delay from key to sound was not measured.
 - FluidSynth's PipeWire output works once `pw_init()` is called first.
-- **Still open:** whether a press wipes a pad's colour, and whether a systemd user service can
-  reach the devices.
+- **A systemd user service can reach** the MiniLab and the iD4, while the user is logged in to
+  the desktop.
+- **Still open:** whether a press wipes a pad's colour. The app does not depend on it: it sends
+  a pad's colour again after each release, and all 16 after the bank button.
 
 **Tests:** music, modes and sessions are pure logic and tested without hardware. A fake
 MiniLab checks that lights equal cards in every state. Timing, colour and feel are checked

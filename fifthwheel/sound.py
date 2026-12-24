@@ -1,0 +1,197 @@
+"""Sound, made by FluidSynth. Its own sequencer times the beat and the strum."""
+
+import ctypes
+import ctypes.util
+import os
+from pathlib import Path
+
+BREW = Path(os.environ.get("HOMEBREW_PREFIX", "/home/linuxbrew/.linuxbrew")) / "opt"
+SOUNDFONT = Path.home() / ".local/share/fifthwheel/soundfonts/GeneralUser-GS.sf2"
+
+# pyfluidsynth looks for the library once, on import, and does not know about Homebrew.
+_find_library = ctypes.util.find_library
+
+
+def _find(name: str) -> str | None:
+    brewed = BREW / "fluid-synth/lib/libfluidsynth.so"
+    return str(brewed) if "fluidsynth" in name and brewed.exists() else _find_library(name)
+
+
+ctypes.util.find_library = _find
+try:
+    import fluidsynth
+finally:
+    ctypes.util.find_library = _find_library
+
+_lib = fluidsynth._fl
+_lib.fluid_sequencer_remove_events.argtypes = [
+    ctypes.c_void_p, ctypes.c_short, ctypes.c_short, ctypes.c_int,
+]  # fmt: skip
+_lib.fluid_sequencer_remove_events.restype = None
+_lib.fluid_synth_set_gen.argtypes = [
+    ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_float,
+]  # fmt: skip
+
+KEYS, CHORDS, CHORD_PAD, DRUMS = 0, 1, 2, 9
+PIANO, ELECTRIC_PIANO, WARM_PAD = 0, 4, 89
+# Pads are pressed softly on the MiniLab, so chords ignore how hard.
+CHORD_VELOCITY, CHORD_PAD_VELOCITY = 85, 55
+FILTER = 8  # SoundFont generator number for the filter cutoff
+TONE_DOWN, TONE_UP = 3000, 2400  # cents at either end of the tone dial
+
+KICK, SNARE, HAT, CRASH = 36, 38, 42, 49
+TOMS = (50, 47, 45, 43)
+# Eight steps of half a beat: k kick, s snare. The hi-hat plays on every step.
+PATTERNS = ("k-s-kks-", "k-s-k-s-", "k---s---", "k-skk-s-")
+AHEAD_MS = 150
+ANY = -1
+
+
+class Synth:
+    def __init__(self, soundfont: Path = SOUNDFONT, driver: str | None = "pipewire") -> None:
+        if not soundfont.exists():
+            raise FileNotFoundError(f"No sounds at {soundfont}. See the README to download them.")
+        self._synth = fluidsynth.Synth(gain=0.4, samplerate=48000.0)
+        if driver == "pipewire":
+            # FluidSynth expects its caller to have started the PipeWire library.
+            ctypes.CDLL(str(BREW / "pipewire/lib/libpipewire-0.3.so")).pw_init(None, None)
+        if driver:
+            self._synth.setting("audio.period-size", 128)
+            self._synth.setting("audio.periods", 2)
+            self._synth.start(driver=driver)
+        font = self._synth.sfload(str(soundfont))
+        for channel, program in ((KEYS, PIANO), (CHORDS, ELECTRIC_PIANO), (CHORD_PAD, WARM_PAD)):
+            self._synth.program_select(channel, font, 0, program)
+        self._synth.program_select(DRUMS, font, 128, 0)
+
+        self._sequencer = fluidsynth.Sequencer(use_system_timer=False)
+        self._to_synth = self._sequencer.register_fluidsynth(self._synth)
+        self._strum = self._sequencer.register_client("strum", lambda *_: None)
+        self._beat = self._sequencer.register_client("beat", lambda *_: None)
+        self._chord: list[int] = []
+        self._pattern, self._bpm = 0, 92
+        self._next_step: float | None = None  # sequencer time, None when stopped
+        self._step = 0
+        self._fill_asked = False
+        self._fill_from: int | None = None
+
+    # Keys
+
+    def key_on(self, note: int, velocity: int) -> None:
+        self._synth.noteon(KEYS, note, velocity)
+
+    def key_off(self, note: int) -> None:
+        self._synth.noteoff(KEYS, note)
+
+    def bend(self, value: int) -> None:
+        self._synth.pitch_bend(KEYS, value)
+
+    def modulation(self, value: int) -> None:
+        self._synth.cc(KEYS, 1, value)
+
+    # Chords
+
+    def chord_on(self, notes: list[int], strum_ms: int) -> None:
+        self.chord_off()
+        self._chord = list(notes)
+        start = self._sequencer.get_tick()
+        for i, note in enumerate(notes):
+            for channel, velocity in ((CHORDS, CHORD_VELOCITY), (CHORD_PAD, CHORD_PAD_VELOCITY)):
+                if strum_ms == 0 or i == 0:
+                    self._synth.noteon(channel, note, velocity)
+                else:
+                    self._sequencer.note_on(
+                        start + i * strum_ms, channel, note, velocity,
+                        source=self._strum, dest=self._to_synth,
+                    )  # fmt: skip
+
+    def chord_off(self) -> None:
+        # Notes of an unfinished strum must never start after this.
+        self._cancel(self._strum)
+        for note in self._chord:
+            self._synth.noteoff(CHORDS, note)
+            self._synth.noteoff(CHORD_PAD, note)
+        self._chord = []
+
+    # Levels
+
+    def level(self, part: str, value: float) -> None:
+        if part == "master":
+            self._synth.setting("synth.gain", 0.8 * value * value)
+            return
+        channels = {"keys": (KEYS,), "chords": (CHORDS, CHORD_PAD), "drums": (DRUMS,)}
+        for channel in channels[part]:
+            self._synth.cc(channel, 7, round(127 * value))
+
+    def tone(self, value: float) -> None:
+        offset = (value - 0.5) * 2
+        cents = offset * (TONE_UP if offset > 0 else TONE_DOWN)
+        for channel in (CHORDS, CHORD_PAD):
+            _lib.fluid_synth_set_gen(self._synth.synth, channel, FILTER, cents)
+
+    # Beat
+
+    def beat_start(self, pattern: int, bpm: int) -> None:
+        self._pattern, self._bpm = pattern, bpm
+        self._step, self._fill_asked, self._fill_from = 0, False, None
+        self._next_step = self._sequencer.get_tick() + 20
+        self.pump()
+
+    def beat_change(self, pattern: int, bpm: int) -> None:
+        self._pattern, self._bpm = pattern, bpm
+
+    def beat_stop(self) -> None:
+        self._next_step = None
+        self._cancel(self._beat)
+
+    def fill(self) -> None:
+        self._fill_asked = True
+
+    def pump(self) -> None:
+        """Schedules the beat a little ahead. Call it every 25 ms or so."""
+        if self._next_step is None:
+            return
+        now = self._sequencer.get_tick()
+        half_beat = 30000 / self._bpm
+        while self._next_step < now + AHEAD_MS:
+            if self._next_step >= now - half_beat:  # after a stall, skip what was missed
+                self._schedule_step(round(self._next_step), half_beat)
+            self._next_step += half_beat
+            self._step += 1
+
+    def _schedule_step(self, at: int, half_beat: float) -> None:
+        if self._fill_from is not None and self._step >= self._fill_from + 2:
+            self._hit(at, CRASH, 100)
+            self._fill_from = None
+        if self._fill_asked and self._step % 2 == 0:
+            self._fill_asked, self._fill_from = False, self._step
+        if self._fill_from is not None:
+            first = (self._step - self._fill_from) * 2
+            self._hit(at, TOMS[first], 110)
+            self._hit(at + round(half_beat / 2), TOMS[first + 1], 110)
+            return
+        self._hit(at, HAT, 70 if self._step % 2 == 0 else 50)
+        drum = {"k": KICK, "s": SNARE}.get(PATTERNS[self._pattern][self._step % 8])
+        if drum:
+            self._hit(at, drum, 105)
+
+    def _hit(self, at: int, drum: int, velocity: int) -> None:
+        self._sequencer.note_on(at, DRUMS, drum, velocity, source=self._beat, dest=self._to_synth)
+
+    # Ending
+
+    def silence(self) -> None:
+        self.beat_stop()
+        self.chord_off()
+        for channel in (KEYS, CHORDS, CHORD_PAD, DRUMS):
+            self._synth.all_notes_off(channel)
+        self.bend(0)
+        self.modulation(0)
+
+    def close(self) -> None:
+        self.silence()
+        self._sequencer.delete()  # must go before the synth it plays
+        self._synth.delete()
+
+    def _cancel(self, source: int) -> None:
+        _lib.fluid_sequencer_remove_events(self._sequencer.sequencer, source, self._to_synth, ANY)

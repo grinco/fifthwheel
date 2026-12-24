@@ -1,0 +1,86 @@
+"""Serves the page and pushes state to it. Nothing sent here can change anything."""
+
+import json
+from collections.abc import Awaitable, Callable
+from pathlib import Path
+
+from aiohttp import WSMsgType, web
+
+STATIC = Path(__file__).parent / "static"
+HEADERS = {
+    "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; "
+    "connect-src 'self'; img-src 'self'; frame-ancestors 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "no-store",
+}
+FILES = {"/": "index.html", "/app.js": "app.js", "/style.css": "style.css"}
+
+
+class Display:
+    def __init__(self, port: int) -> None:
+        self.port = port
+        self._latest = "{}"
+        self._pages: set[web.WebSocketResponse] = set()
+        self._runner: web.AppRunner | None = None
+
+    def app(self) -> web.Application:
+        app = web.Application(middlewares=[self._guard])
+        for path, file in FILES.items():
+            app.router.add_get(path, self._file(file))
+        app.router.add_get("/state", self._state)
+        return app
+
+    async def start(self) -> None:
+        self._runner = web.AppRunner(self.app(), access_log=None)
+        await self._runner.setup()
+        await web.TCPSite(self._runner, "127.0.0.1", self.port).start()
+
+    async def stop(self) -> None:
+        for page in list(self._pages):
+            await page.close()
+        if self._runner:
+            await self._runner.cleanup()
+
+    async def show(self, view: dict[str, object]) -> None:
+        text = json.dumps(view)
+        if text == self._latest:
+            return
+        self._latest = text
+        for page in list(self._pages):
+            try:
+                await page.send_str(text)
+            except (ConnectionError, RuntimeError):
+                self._pages.discard(page)
+
+    @web.middleware
+    async def _guard(
+        self,
+        request: web.Request,
+        handler: Callable[[web.Request], Awaitable[web.StreamResponse]],
+    ) -> web.StreamResponse:
+        hosts = {f"127.0.0.1:{self.port}", f"localhost:{self.port}"}
+        origin = request.headers.get("Origin")
+        if request.host not in hosts or (origin and origin not in {f"http://{h}" for h in hosts}):
+            raise web.HTTPForbidden
+        return await handler(request)
+
+    def _file(self, name: str) -> Callable[[web.Request], Awaitable[web.StreamResponse]]:
+        async def send(_request: web.Request) -> web.StreamResponse:
+            return web.FileResponse(STATIC / name, headers=HEADERS)
+
+        return send
+
+    async def _state(self, request: web.Request) -> web.StreamResponse:
+        if "Origin" not in request.headers:
+            raise web.HTTPForbidden
+        page = web.WebSocketResponse(heartbeat=20)
+        await page.prepare(request)
+        self._pages.add(page)
+        try:
+            await page.send_str(self._latest)
+            async for message in page:  # whatever a page says is ignored
+                if message.type is WSMsgType.ERROR:
+                    break
+        finally:
+            self._pages.discard(page)
+        return page

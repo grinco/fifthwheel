@@ -3,7 +3,7 @@
 Turns an Arturia MiniLab MkII into a jam and practice instrument, and into a desk
 controller for Claude Code sessions and calls.
 
-**Status:** design only. There is nothing to install yet.
+**Status:** Jam works. Everything else below is planned.
 
 ![Wheel jam screen: the wheel of fifths, the current chord, a guitar shape and the safe keys](docs/images/jam.png)
 
@@ -23,3 +23,42 @@ The first version runs on a Linux desktop only.
 Read the [high-level design](docs/hld.md). More mock-ups: [lesson](docs/images/lesson.png),
 [code](docs/images/code.png), [call](docs/images/call.png). Session names and call
 content in them are examples.
+
+## Set up
+
+For Linux with PipeWire, [uv](https://docs.astral.sh/uv/) and [Homebrew](https://brew.sh).
+
+```sh
+brew install fluid-synth
+mkdir -p ~/.local/share/fifthwheel/soundfonts
+curl -fL -o ~/.local/share/fifthwheel/soundfonts/GeneralUser-GS.sf2 \
+  https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/main/GeneralUser-GS.sf2
+```
+
+## Play
+
+```sh
+uv run fifthwheel
+```
+
+Run it on the computer the MiniLab is plugged into, while logged in to its desktop. Then open
+<http://127.0.0.1:8765> there. Sound goes to the default output. `Ctrl+C` stops it.
+
+| Control | Does |
+|---|---|
+| Pads 1-6 | Play a chord. Press it again to stop |
+| Pads 7, 8 | Turn the wheel to the next key |
+| Pads 9-12 | Choose a beat |
+| Pads 13, 14, 15 | Fill, start or stop the beat, tap the tempo |
+| Keys | Only the notes that fit the key make a sound |
+| Dials 1-8 | Wheel, tempo, drums, chords, keys, tone, strum, chord colour |
+| Dial 16 | Overall volume |
+
+## Develop
+
+```sh
+uv run pytest
+uv run ruff check . && uv run ruff format --check . && uv run mypy
+```
+
+The tests use a fake MiniLab and play nothing aloud.
