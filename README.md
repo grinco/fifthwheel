@@ -66,6 +66,10 @@ uv run fifthwheel
 Run it on the computer the MiniLab is plugged into, while logged in to its desktop. Then open
 <http://127.0.0.1:8765> there. Sound goes to the default output. `Ctrl+C` stops it.
 
+For a guitarist or bass player, open <http://127.0.0.1:8765/guitar> on a second monitor or in a
+second window of the same computer. It shows the chord and its shapes, large enough to read from
+a distance.
+
 | Control | Does |
 |---|---|
 | Pads 1-6 | Play a chord, louder when hit harder. Sticky: press again to stop. Hold: let go to stop |

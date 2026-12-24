@@ -1,4 +1,6 @@
 import random
+import re
+from pathlib import Path
 
 import pytest
 from helpers import FakeSound, recording
@@ -398,3 +400,50 @@ def test_the_instrument_is_kept_after_a_stop(jam):
     press(jam, 16)
     jam.stop()
     assert jam.pads()[16].label == INSTRUMENTS[1].name
+
+
+def test_guitar_page_gets_every_value_it_reads(jam):
+    script = (Path(__file__).parent.parent / "fifthwheel/static/guitar.js").read_text()
+    paths = set(re.findall(r"\b((?:jam|now)(?:\.[a-z]+)+)", script))
+    assert {"jam.home", "jam.beat.bpm", "jam.guitar.capo", "now.chord"} <= paths
+    view = jam.view()
+    for path in paths:
+        root, *names = path.split(".")
+        value = view if root == "jam" else view["guitarist"]
+        for name in names:
+            if not isinstance(value, dict):  # such as .length or .map, which JavaScript adds
+                break
+            assert name in value, path
+            value = value[name]
+
+
+def test_guitarist_keeps_the_last_chord_after_it_stops(jam):
+    assert jam.view()["guitarist"]["state"] == "next"  # nothing was played yet: the home chord
+    jam.home = -1  # B flat, with a capo
+    press(jam, 4)
+    playing = jam.view()["guitarist"]
+    assert (playing["chord"], playing["state"]) == ("Cm", "playing")
+    assert (playing["shape"], playing["capo"]) == ("Bm", "Capo 1, A shapes")
+    assert [c["name"] for c in playing["chords"] if c["state"] == "playing"] == ["Cm"]
+    press(jam, 4)
+    stopped = jam.view()["guitarist"]
+    assert stopped["state"] == "last"
+    assert [c["name"] for c in stopped["chords"] if c["state"] == "last"] == ["Cm"]
+    for same in ("chord", "shape", "frets", "capo", "bass"):
+        assert stopped[same] == playing[same]
+
+
+def test_guitarist_shape_fits_the_chord_when_key_and_style_change(jam):
+    press(jam, 7)  # Jazz
+    press(jam, 1)
+    before = jam.view()["guitarist"]
+    assert before["chord"] == "Am7"
+    press(jam, 8)  # Folk, which has no such chord
+    jam.home = 1
+    ringing = jam.view()["guitarist"]
+    for same in ("chord", "state", "shape", "frets", "capo", "bass"):
+        assert ringing[same] == before[same]
+    assert [c["name"] for c in ringing["chords"]] == ["F", "C", "G", "Dm", "Am", "Em"]
+    jam.stop()
+    after = jam.view()["guitarist"]
+    assert (after["chord"], after["state"], after["shape"]) == ("C", "next", "C")

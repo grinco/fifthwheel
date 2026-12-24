@@ -2,22 +2,6 @@
 // Each mode draws its own section: mode "Jam" has <section id="jam">, and drawJam in jam.js.
 "use strict";
 
-const $ = (id) => document.getElementById(id);
-
-function el(tag, className, ...children) {
-  const e = document.createElement(tag);
-  if (className) e.className = className;
-  e.append(...children);
-  return e;
-}
-
-function svg(tag, attributes, text) {
-  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const [k, v] of Object.entries(attributes)) e.setAttribute(k, v);
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
-
 function point(radius, degrees) {
   const t = ((degrees - 90) * Math.PI) / 180;
   return [radius * Math.cos(t), radius * Math.sin(t)].map((x) => x.toFixed(1));

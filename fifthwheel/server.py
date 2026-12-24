@@ -1,4 +1,4 @@
-"""Serves the page and pushes state to it. Nothing sent here can change anything."""
+"""Serves the pages and pushes state to them. Nothing sent here can change anything."""
 
 import asyncio
 import json
@@ -18,7 +18,11 @@ SEND_SECONDS = 1.0  # a page that cannot keep up must not hold back the others
 # Everything the page loads. A new mode adds its script here and in index.html.
 FILES = {
     "/": "index.html",
+    "/guitar": "guitar.html",
+    "/guitar.css": "guitar.css",
+    "/guitar.js": "guitar.js",
     "/style.css": "style.css",
+    "/shared.js": "shared.js",
     "/jam.js": "jam.js",
     "/app.js": "app.js",
 }

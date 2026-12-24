@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fifthwheel for guitar and bass</title>
+<link rel="stylesheet" href="guitar.css">
+<script src="shared.js" defer></script>
+<script src="guitar.js" defer></script>
+</head>
+<body>
+<section id="message" role="status"><h1 id="message-title">Connecting</h1><p id="message-detail"></p></section>
+<div id="stand" hidden>
+<header><strong id="key"></strong><span id="style"></span><span id="beat"></span></header>
+<div id="notice" role="status"></div>
+<main>
+<section class="chord" aria-label="Chord"><div id="state"></div><div id="chord" aria-live="polite"></div></section>
+<section class="chart" aria-label="Guitar"><h2>Guitar</h2>
+<svg id="frets" viewBox="0 0 180 170" role="img" aria-label="Guitar chord shape"></svg>
+<strong id="shape"></strong><span id="capo"></span></section>
+<section class="chart bass" aria-label="Bass"><h2>Bass: root, fifth</h2>
+<svg id="bass" viewBox="0 0 124 170" role="img" aria-label="Where to play the root and fifth on a bass"></svg>
+<strong id="bass-notes"></strong><span id="bass-at"></span></section>
+</main>
+<ol id="chords" aria-label="Chords of this style"></ol>
+</div>
+</body>
+</html>

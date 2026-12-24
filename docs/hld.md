@@ -47,7 +47,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
 | Sessions | Turns hook events into one state per Claude session |
 | Desktop | Reads and sets system mute and volumes; types quick actions into GNU screen |
 | Calls | Talks to the extension, and falls back to system mute when no call can be controlled |
-| Display | Serves one local page and pushes state to it |
+| Display | Serves two local pages, the main one and `/guitar`, and pushes state to them |
 
 - **The page only displays.** It has no buttons and accepts no commands, so everything is
   done on the MiniLab and works with the page closed. The separate clickable mock-ups are
@@ -217,6 +217,10 @@ a set number of minutes before the end.
 - **Display:** the wheel, the current chord in large type, a keyboard with live keys
   bright and named, the guitarist's chord shape with a capo hint,
   and the root and fifth for a bass.
+- **Second page, `/guitar`:** the chord, its shapes and the style's chords, to read from two or
+  three metres away. The last chord stays after it stops, marked as stopped, until the key or
+  style changes. A chord that rings on through such a change keeps the shape it was played with.
+  It opens only on this computer; showing it on a tablet needs a security design first.
 
 ## 5. Code
 
