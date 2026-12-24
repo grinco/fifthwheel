@@ -58,7 +58,16 @@ these are defaults: break one when there is a good reason, and say so in the pul
 - Use numbers instead of adjectives, and say where they came from.
 - Say each thing once, and link to it.
 
-## 9. Finish what is started
+## 9. Work from the issues
 
-- Park side ideas and bugs as GitHub issues, then return to the work in hand.
-- An idea from the player is written down the same day.
+- **The [GitHub issues](https://github.com/grinco/fifthwheel/issues) are the backlog.** Every
+  request from the player, idea and bug gets one issue, on the day it comes up. Look for an
+  existing one first.
+- **Before starting,** list the open issues and pick one. Bugs go before new features, unless
+  the player asks for something else.
+- **A new request in the middle of work** becomes an issue too. Finish what is in hand first,
+  unless the player says it is urgent.
+- **Every pull request names its issue** with `Closes #12`, so merging closes it. If only part is
+  done, write `Part of #12` and leave it open.
+- **Before stopping,** compare the open issues with what was done, and say what is next.
+- Issues are public. Tenet 7 applies to them too.

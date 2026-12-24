@@ -484,9 +484,8 @@ by hand.
 
 ## 9. Later, if wanted
 
-Teams, Slack and Zoom in the browser; calls and sessions on the laptop; Mac support; a second screen
-for the guitarist; tmux; practice breaks while Claude works. None of these shape the first
-version.
+Ideas and open work are in the [issues](https://github.com/grinco/fifthwheel/issues). None of the
+ideas there shape the first version.
 
 ## 10. Review log
 
