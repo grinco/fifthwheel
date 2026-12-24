@@ -1,0 +1,86 @@
+"""Tells Fifthwheel what a Claude Code session is doing.
+
+Claude Code runs this file by itself at each event, so it uses only what comes with Python. It
+must never get in Claude's way: it takes at most a second, prints nothing and always succeeds.
+"""
+
+import contextlib
+import json
+import os
+import signal
+import socket
+import sys
+from collections.abc import Mapping
+from typing import NamedTuple
+
+PATH = "/hook"
+HEADER, HEADER_VALUE = "X-Fifthwheel", "hook"  # a web page cannot send this without permission
+LIMIT_SECONDS = 0.8
+
+
+class Process(NamedTuple):
+    parent: int
+    started: int  # with the number, tells it from a later process with the same number
+    tty: str  # "" when it has no terminal of its own
+    in_front: bool  # it is what the terminal's keys go to
+
+
+def process(pid: int) -> Process | None:
+    try:
+        with open(f"/proc/{pid}/stat", encoding="utf-8", errors="replace") as file:
+            fields = file.read().rpartition(")")[2].split()
+    except OSError:
+        return None
+    parent, group, tty, front, started = (int(fields[i]) for i in (1, 2, 4, 5, 19))
+    name = f"/dev/pts/{os.minor(tty)}" if os.major(tty) == 136 else ""
+    return Process(parent, started, name, bool(name) and group == front)
+
+
+def place(env: Mapping[str, str]) -> dict[str, object] | None:
+    """Which process Claude is, and its GNU screen window if its keys go there."""
+    pid = int(env.get("CLAUDE_PID") or os.getppid())
+    claude = process(pid)
+    if claude is None:
+        return None
+    found: dict[str, object] = {"pid": pid, "started": claude.started}
+    if claude.in_front and "STY" in env and "WINDOW" in env:
+        found |= {"sty": env["STY"], "number": int(env["WINDOW"])}
+    return found
+
+
+def report(event: Mapping[str, object], env: Mapping[str, str]) -> dict[str, object]:
+    """The few things Fifthwheel needs. Prompts, code and results never leave this process."""
+    folder = env.get("CLAUDE_PROJECT_DIR") or str(event.get("cwd", ""))
+    kind = event.get("notification_type") or event.get("source") or event.get("reason")
+    return {
+        "event": event["hook_event_name"],
+        "session": event["session_id"],
+        "folder": os.path.basename(folder.rstrip("/")),
+        "agent": event.get("agent_id") or "",
+        "tool": event.get("tool_name") or "",
+        "kind": kind or "",
+        "place": place(env),
+    }
+
+
+def send(body: bytes, port: int) -> None:
+    head = (
+        f"POST {PATH} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n{HEADER}: {HEADER_VALUE}\r\n"
+        f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\nConnection: close\r\n\r\n"
+    )
+    with socket.create_connection(("127.0.0.1", port), LIMIT_SECONDS) as connection:
+        connection.sendall(head.encode() + body)
+        connection.recv(1)  # so that the next event cannot overtake this one
+
+
+def main() -> None:
+    signal.signal(signal.SIGALRM, lambda *_: os._exit(0))
+    signal.setitimer(signal.ITIMER_REAL, LIMIT_SECONDS)
+    with contextlib.suppress(Exception):  # whatever it is, Claude must not notice
+        event = json.load(sys.stdin.buffer)
+        send(json.dumps(report(event, os.environ)).encode(), int(sys.argv[1]))
+    os._exit(0)
+
+
+if __name__ == "__main__":
+    main()

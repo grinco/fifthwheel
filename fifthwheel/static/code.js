@@ -1,0 +1,29 @@
+// Code: which Claude Code session needs you, and the quick actions for the selected one.
+"use strict";
+
+// Fills `root` from what Code.view() returns.
+function drawCode(root, state) {
+  const make = (tag, className, ...children) => {
+    const e = document.createElement(tag);
+    e.className = className;
+    e.append(...children);
+    return e;
+  };
+  const { selected, armed } = state;
+
+  const title = make("h1", "", state.title);
+  title.setAttribute("aria-live", "polite");
+  const actions = state.actions.map((action) =>
+    make("li", action.armed ? "armed" : "", make("span", "", `Pad ${action.pad}`), make("strong", "", action.label), make("span", "", action.text)));
+  const say = armed
+    ? make("p", "armed", make("strong", "", `Press ${armed.label} again to send`), ` “${armed.text}” to ${armed.to}, ${armed.window}`)
+    : make("p", "", state.message || "Press an action once to check it, then again to send it.");
+  say.setAttribute("role", "status");
+  root.replaceChildren(
+    make("div", "code-title", title, make("span", "", state.extra)),
+    make("div", "code-selected",
+      make("div", "code-name", make("h2", "", selected ? selected.name : "No session selected"), make("span", "", selected ? selected.detail : "")),
+      make("h3", "", `Quick actions: ${state.set}. ${state.ready}`),
+      make("ol", "code-actions", ...actions),
+      say));
+}

@@ -47,6 +47,11 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -yqq --no-install-recommends jackd2 libfluidsynth3 \
             pipewire pipewire-pulse pulseaudio-utils
+      # Ubuntu's GNU screen 4 cannot copy a window with Claude's prompt in it. Homebrew has 5.
+      - name: Install GNU screen 5
+        run: |
+          /home/linuxbrew/.linuxbrew/bin/brew install --quiet screen
+          sudo ln -s /home/linuxbrew/.linuxbrew/bin/screen /usr/local/bin/screen
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.local/share/fifthwheel/soundfonts

@@ -5,6 +5,7 @@ import contextlib
 import itertools
 import json
 import re
+import sys
 import tempfile
 import threading
 import time
@@ -521,7 +522,7 @@ async def two_modes(unused_tcp_port, monkeypatch):
 
 def menu_lights(current):
     lights = dict.fromkeys(range(1, 17), "off")
-    for pad in (1, 2, 3, 4, 9, 10, 11, 12):
+    for pad in (1, 2, 3, 4, 5, 9, 10, 11, 12, 13):
         lights[pad] = "white" if (pad - 1) % 8 + 1 == current else "blue"
     return lights
 
@@ -536,12 +537,17 @@ async def test_menu_opens_while_dial_1_is_held_and_changes_the_mode(two_modes):
         fake.keys.send_message(DIAL_1_DOWN)
         await until(lambda: fake.lights == menu_lights(current=1))  # nothing else was sent
         state = await page.settle()
-        assert (state["mode"], state["menu"]) == ("Jam", ["Jam", "Lessons", "Call", "Other"])
+        assert (state["mode"], state["menu"]) == (
+            "Jam",
+            ["Jam", "Lessons", "Call", "Code", "Other"],
+        )
         assert fake.lights == cards(state)
-        assert [p["label"] for p in state["pads"]][:5] == ["Jam", "Lessons", "Call", "Other", ""]
+        assert [p["label"] for p in state["pads"]][:6] == [
+            "Jam", "Lessons", "Call", "Code", "Other", "",
+        ]  # fmt: skip
         fake.keys.send_message(DIAL_1_UP)
-        fake.pad(12)
-        fake.pad(12, down=False)
+        fake.pad(13)
+        fake.pad(13, down=False)
         await until(lambda: app.modes.current is other)
         assert (app.jam.ringing, app.jam.sticky) == (None, True)
         await until(lambda: fake.lights[1] == "off")
@@ -787,3 +793,44 @@ async def test_the_files_of_the_page_are_served(rig):
         for mode in app.modes.modes:
             name = mode.name.lower()
             assert f'src="{name}.js"' in page and f'id="{name}"' in page
+
+
+async def test_every_mode_has_its_part_of_the_page(unused_tcp_port):
+    page = (Path(sound.__file__).parent / "static/index.html").read_text()
+    async with running(unused_tcp_port) as (app, _):
+        assert len(app.modes.modes) == 4
+        for mode in app.modes.modes:
+            name = mode.name.lower()
+            assert f'<section id="{name}"' in page and f'<script src="{name}.js"' in page
+            async with aiohttp.ClientSession() as session:
+                url = f"http://127.0.0.1:{unused_tcp_port}/{name}.js"
+                async with session.get(url) as answer:
+                    assert f"function draw{mode.name}(" in await answer.text()
+
+
+async def test_a_claude_code_session_through_the_whole_app(unused_tcp_port, monkeypatch):
+    """The real hook script reports, in another mode, and Code shows it when it opens."""
+    monkeypatch.setattr("fifthwheel.terminal.running", lambda place: True)
+
+    async def hook(event, **more):
+        script = Path(sound.__file__).with_name("hook.py")
+        said = {"hook_event_name": event, "session_id": "one", "cwd": "/tmp/fifthwheel"} | more
+        process = await asyncio.create_subprocess_exec(
+            sys.executable, script, str(unused_tcp_port), stdin=asyncio.subprocess.PIPE
+        )
+        await process.communicate(json.dumps(said).encode())
+
+    async with running(unused_tcp_port) as (app, fake), aiohttp.ClientSession() as session:
+        page = await open_page(session, unused_tcp_port)
+        await hook("SessionStart", source="startup")
+        await hook("UserPromptSubmit", prompt="a secret plan")
+        assert app.modes.current is app.jam
+        app.modes.change(app.code)
+        app._refresh()
+        state = await page.settle()
+        assert (state["mode"], state["pads"][0]["label"]) == ("Code", "fifthwheel")
+        assert fake.lights[1] == "blue"
+        assert "secret" not in json.dumps(state)
+        await hook("PermissionRequest", tool_name="Bash")
+        await until(lambda: app.pads()[1].blink)
+        assert app.pads()[1].colour == "yellow"

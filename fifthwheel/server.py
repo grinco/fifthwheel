@@ -7,7 +7,9 @@ from pathlib import Path
 
 from aiohttp import WSMsgType, web
 
-from . import meet
+from . import hook, meet
+from .events import receiver
+from .sessions import Report
 
 STATIC = Path(__file__).parent / "static"
 HEADERS = {
@@ -29,14 +31,21 @@ FILES = {
     "/lessons.js": "lessons.js",
     "/call.js": "call.js",
     "/call.css": "call.css",
+    "/code.js": "code.js",
     "/app.js": "app.js",
 }
 
 
 class Display:
-    def __init__(self, port: int, link: meet.Link | None = None) -> None:
+    def __init__(
+        self,
+        port: int,
+        link: meet.Link | None = None,
+        hear: Callable[[Report], None] | None = None,
+    ) -> None:
         self.port = port
         self.link = link  # None leaves the Chrome extension out
+        self.hear = hear  # None leaves the Claude Code sessions out
         self._latest = "{}"
         self._pages: set[web.WebSocketResponse] = set()
         self._runner: web.AppRunner | None = None
@@ -48,6 +57,8 @@ class Display:
         app.router.add_get("/state", self._state)
         if self.link:
             app.router.add_get(meet.PATH, self.link.handle)
+        if self.hear:
+            app.router.add_post(hook.PATH, receiver(self.hear))
         return app
 
     async def start(self) -> None:
