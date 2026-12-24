@@ -158,7 +158,7 @@ async def test_light_is_sent_again_after_release_and_bank_change(rig, monkeypatc
     fake.pad(16, down=False)
     await asyncio.sleep(0.03)
     fake.lights[16] = "red"  # as if the device changed it just after the release
-    await until(lambda: fake.lights[16] == "off")
+    await until(lambda: fake.lights[16] == "cyan")
     for value in (127, 0):
         await asyncio.sleep(0.1)
         fake.lights = {}
@@ -448,3 +448,15 @@ async def test_unplugging_while_dial_9_is_held(desk):
     await until(lambda: len(fake.lights) == 16 and fake.lights[2] == "magenta")
     assert not muted(desktop)
     assert app.mixer.channels[MIC].wanted is None
+
+
+async def test_hold_mode_through_the_whole_app(rig):
+    app, fake = rig
+    for value in (127, 0):
+        fake.keys.send_message([0xB0, 113, value])
+    await until(lambda: fake.lights[16] == "cyan")
+    fake.pad(3)
+    await until(lambda: fake.lights[3] == "white")
+    fake.pad(3, down=False)
+    await until(lambda: fake.lights[3] == "yellow")
+    assert app.jam.ringing is None

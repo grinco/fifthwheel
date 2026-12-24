@@ -49,13 +49,13 @@ def test_starts_silent(synth):
 
 
 def test_chord_keeps_ringing(synth):
-    synth.chord_on([43, 55, 59, 62], 0)
+    synth.chord_on([43, 55, 59, 62], 0, 85)
     samples = synth.render(8000)
     assert loudness(samples[-RATE:]) > 0.3 * loudness(samples[:RATE])
 
 
 def test_chord_stopped_mid_strum_goes_silent(synth):
-    synth.chord_on([43, 55, 59, 62], 120)
+    synth.chord_on([43, 55, 59, 62], 120, 85)
     synth.render(150)
     synth.chord_off()
     synth.render(6000)  # the pad sound has a long, quiet tail
@@ -64,9 +64,9 @@ def test_chord_stopped_mid_strum_goes_silent(synth):
 
 
 def test_changing_chords_mid_strum_leaves_only_the_new_one(synth):
-    synth.chord_on([43, 55, 59, 62], 120)
+    synth.chord_on([43, 55, 59, 62], 120, 85)
     synth.render(150)
-    synth.chord_on([36, 55, 60, 64], 0)
+    synth.chord_on([36, 55, 60, 64], 0, 85)
     synth.render(500)
     synth.chord_off()
     synth.render(6000)  # the pad sound has a long, quiet tail
@@ -118,7 +118,7 @@ def test_fill_then_back_to_the_beat(synth):
 def test_volumes(synth):
     def chord(level):
         synth.level("chords", level)
-        synth.chord_on([43, 55, 59, 62], 0)
+        synth.chord_on([43, 55, 59, 62], 0, 85)
         samples = synth.render(500)
         synth.chord_off()
         synth.render(3000)
@@ -135,14 +135,14 @@ def test_nothing_clips_at_full_volume(synth):
     for part in ("master", "keys", "chords", "drums"):
         synth.level(part, 1)
     synth.beat_start(3, 100)
-    synth.chord_on([43, 55, 59, 62, 65], 0)
+    synth.chord_on([43, 55, 59, 62, 65], 0, 85)
     for note in (67, 71, 74):
         synth.key_on(note, 127)
     assert np.abs(synth.render(3000)).max() < 32000
 
 
 def test_tone_changes_brightness_while_ringing(synth):
-    synth.chord_on([43, 55, 59, 62], 0)
+    synth.chord_on([43, 55, 59, 62], 0, 85)
     synth.render(2000)
 
     def bright_share():
@@ -160,3 +160,22 @@ def test_tone_changes_brightness_while_ringing(synth):
 def test_missing_sounds_are_explained(tmp_path):
     with pytest.raises(FileNotFoundError, match="README"):
         sound.Synth(tmp_path / "none.sf2", driver=None)
+
+
+def test_harder_hits_are_louder(synth):
+    heard = []
+    for velocity in (70, 95, 120):
+        synth.chord_on([43, 55, 59, 62], 0, velocity)
+        heard.append(loudness(synth.render(300)))
+        synth.chord_off()
+        synth.render(5000)
+    assert heard[0] * 1.3 < heard[1] and heard[1] * 1.3 < heard[2]
+
+
+def test_chord_is_soon_quiet_after_letting_go(synth):
+    synth.chord_on([43, 55, 59, 62], 0, 85)
+    before = loudness(synth.render(400))
+    synth.chord_off()
+    synth.render(400)
+    after = loudness(synth.render(100))
+    assert after < before / 4

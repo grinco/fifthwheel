@@ -64,14 +64,14 @@ Run it on the computer the MiniLab is plugged into, while logged in to its deskt
 
 | Control | Does |
 |---|---|
-| Pads 1-6 | Play a chord. Press it again to stop |
+| Pads 1-6 | Play a chord, louder when hit harder. Sticky: press again to stop. Hold: let go to stop |
 | Pad 7 | Turn the wheel left, to the key shown on its card |
 | Pad 8 | Turn the wheel right |
 | Pads 9-12 | Choose a beat |
 | Pad 13 | Drum fill, while the beat plays |
 | Pad 14 | Start or stop the beat |
 | Pad 15 | Tap two or more times to set the tempo |
-| Pad 16 | Not used |
+| Pad 16, or tap dial 1 | Switch chords between sticky and hold |
 | Keys | Only the notes that fit the key make a sound |
 | Dials 1-4 | Wheel, tempo, drum volume, chord volume |
 | Dials 5-7 | Key volume, tone, strum speed |

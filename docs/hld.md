@@ -143,13 +143,18 @@ a set number of minutes before the end.
 - **Wheel:** pads 1-6 play IV, I, V, ii, vi and iii of the home key. On the line of fifths
   with home at `n`, these sit at `n-1`, `n`, `n+1`, `n+2`, `n+3` and `n+4`. Pads 7 and 8
   move home one step.
-- **Chords ring** until the next chord. Pressing the same pad again stops it. An electric piano
+- **Chords have two modes.** Sticky: a chord rings until the next one, and pressing the same pad
+  again stops it. Hold: it sounds only while its pad is held. A tap on dial 1 switches between
+  them, and so does pad 16, which shows the mode. It starts as sticky.
+- **Chord sound:** an electric piano
   gives the attack and a warm pad holds the note, because piano sounds fade within seconds.
-  How hard a pad is pressed is ignored: normal presses read as only 15-22 out of 127.
+  Harder hits are louder. In 281 hits on the real pads half read 15 or less out of 127 and the
+  hardest 107, so soft hits are raised.
 - **Voicing:** a bass root plus the inversion closest to the last chord.
 - **Lights:** majors yellow, home magenta, minors cyan, turn pads blue, the ringing chord
   white. The chosen beat is white and the others yellow. Fill is cyan while the beat plays;
-  start is green, stop is red, tap tempo is blue, pad 16 is off.
+  start is green, stop is red, tap tempo is blue, pad 16 is yellow for
+  sticky and cyan for hold.
 - **Safe notes:** only the home key's major pentatonic sounds, positions `n` to `n+4`.
   In G that is G, A, B, D, E. Every other key is silent.
 - **After a reconnect** every note stops, and a key still held stays silent until pressed again.
@@ -350,7 +355,23 @@ by hand.
 
 ## 9. Later, if wanted
 
-**Asked for by the player:** choosing the instrument the keys play.
+**Asked for by the player:**
+
+- Choosing the instrument the keys play.
+- **Styles for playing with a guitarist** on electric, acoustic or bass. Pads 7 and 8 pick the
+  style, and the key stays on dial 1. A style sets the safe notes, the chords on pads 1-6, a
+  matching beat and what the guitarist sees. The plan, in the order of building:
+
+  | Style | Safe notes | Chords | Guitarist sees |
+  |---|---|---|---|
+  | Folk | Major pentatonic | As in stage 1 | Open shapes with a capo |
+  | Rock | Minor pentatonic | Power chords | Power chord shapes, no capo |
+  | Blues | Minor pentatonic and the flat fifth | Sevenths on I, IV and V first | Seventh shapes |
+  | Country | Major pentatonic and the flat third | Major, with sevenths | Open shapes with a capo |
+  | Funk | Minor pentatonic | Minor seventh and ninth | Small shapes high on the neck |
+  | Jazz | Major pentatonic | Sevenths, with ii, V and I side by side | Seventh shapes |
+
+  Every style also shows the bass player the root and fifth of the chord on four strings.
 
 Teams, Slack and Zoom in the browser; calls and sessions on the laptop; Mac support; a second screen
 for the guitarist; tmux; practice breaks while Claude works. None of these shape the first
