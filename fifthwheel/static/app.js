@@ -111,10 +111,15 @@ function setStatus(text, bad) {
   $("status").className = bad ? "bad" : "";
 }
 
+let lost = false;
+
 function connect() {
   const socket = new WebSocket(`ws://${location.host}/state`);
   socket.onmessage = (event) => draw(JSON.parse(event.data));
+  // Fifthwheel was restarted, maybe as a newer version with a different page.
+  socket.onopen = () => lost && location.reload();
   socket.onclose = () => {
+    lost = true;
     setStatus("Fifthwheel is not running", true);
     setTimeout(connect, 1000);
   };
