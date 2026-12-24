@@ -288,9 +288,28 @@ Each stage is usable on its own. The order can change after stage 1.
 | Do dials report relative turns? | Use the difference between absolute readings |
 | Can a systemd user service reach PipeWire and the MiniLab? | Start it from the desktop login instead |
 
-The pad colour message comes from a forum post and the control layout from memory, so
-neither is trusted until stage 0. On 2026-12-24 the machine detected the MiniLab and an Audient
-iD4 interface over USB. No questions above are answered yet.
+**Results on the real device, 2026-12-24** (MiniLab mkII, Audient iD4, `tools/hwcheck.py`):
+
+| Control | What it sends |
+|---|---|
+| Keys | Notes on channel 1, with velocity |
+| Pads 1-8 | Notes 36-43 on channel 10, with velocity and pressure |
+| Pads 9-16 | Controllers 22-29 on channel 1: 127 on press, 0 on release |
+| Bank button | SysEx `F0 00 20 6B 7F 42 02 00 00 2F vv F7`, `vv` = 7F on press, 00 on release. It does not say which bank is now active |
+| Dials 1-8 | Controllers 112, 74, 71, 76, 77, 93, 73, 75 |
+| Dials 9-16 | Controllers 114, 18, 19, 16, 17, 91, 79, 72 |
+| Clicks | Dial 1: controller 113. Dial 9: controller 115. 127 on press, 0 on release |
+| Strips | Pitch bend, and controller 1 for modulation |
+
+- **Dials 1 and 9 are relative**, centred on 64. The other 14 are absolute, 0-127, and stop
+  sending at the ends, so section 3's volumes need the "difference between readings" rule.
+- **Pad colours work** with `F0 00 20 6B 7F 42 02 00 10 7n cc F7`, `n` = pad 0-F. Blinking
+  twice a second works. Each bank keeps its own colours through a bank switch.
+- **Delay:** the player judged the piano instant. PipeWire ran 256-sample buffers, about 5 ms.
+  The full delay from key to sound was not measured.
+- FluidSynth's PipeWire output works once `pw_init()` is called first.
+- **Still open:** whether a press wipes a pad's colour, and whether a systemd user service can
+  reach the devices.
 
 **Tests:** music, modes and sessions are pure logic and tested without hardware. A fake
 MiniLab checks that lights equal cards in every state. Timing, colour and feel are checked
