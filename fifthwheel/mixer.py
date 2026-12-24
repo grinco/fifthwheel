@@ -5,14 +5,13 @@ from typing import Protocol
 
 from .audio import MIC, OTHERS, Snapshot, Target
 from .device import Click, DialAt, DialTurn, Event, Pad
-from .dial import Dial
+from .dial import Dial, Press
 from .pads import PadState
 
 LABELS = ("Mic", "Speakers", "Chrome", "Spotify", "Games", "Slack", "Others")
 OWN = 16  # Fifthwheel's own sound, which Jam looks after
 MIC_FLOOR = 0.05  # so that a live light never hides a silent microphone
 TICK = 0.02  # of the microphone's range, for one tick of dial 9
-TAP_SECONDS = 0.5
 SHOW_SECONDS = 2.0
 
 
@@ -39,8 +38,7 @@ class Mixer:
         # Changes to make, newest only: (dial, "level" or "mute") to the value.
         self.pending: dict[tuple[int, str], float | bool] = {}
         self.show_until = 0.0
-        self._pressed_at: float | None = None  # while dial 9 is held down
-        self._only_tapped = False
+        self._press = Press()  # of dial 9
         self._mics: set[str] = set()
         self._mic_muted = False
 
@@ -50,16 +48,15 @@ class Mixer:
         """True when the event was for the mixer."""
         match event:
             case Click(9, True):
-                self._pressed_at, self._only_tapped = now, True
+                self._press.down(now)
             case Click(9, False):
-                if self._only_tapped and now - (self._pressed_at or 0) < TAP_SECONDS:
+                if self._press.up(now):
                     self.toggle_mute(MIC)
-                self._pressed_at, self._only_tapped = None, False
             case Pad(number, True) if self.held:
-                self._only_tapped = False
+                self._press.used()
                 self.toggle_mute(number if number > 8 else number + 8)
             case DialTurn(9, ticks):
-                self._only_tapped = False
+                self._press.used()
                 dial = self.channels[MIC].dial
                 self._turn(MIC, dial.value + ticks * TICK)
             case DialAt(number, position) if MIC < number <= OTHERS:
@@ -72,11 +69,11 @@ class Mixer:
     @property
     def held(self) -> bool:
         """While dial 9 is held down, the pads mute."""
-        return self._pressed_at is not None
+        return self._press.held
 
     def release(self) -> None:
         """For a lost device, which will not send the release."""
-        self._pressed_at, self._only_tapped = None, False
+        self._press.release()
 
     def toggle_mute(self, number: int) -> None:
         if number == OWN:

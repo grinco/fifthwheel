@@ -5,7 +5,7 @@ The numbers were read from the real device. See section 8 of docs/hld.md.
 
 import logging
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import rtmidi
 
@@ -16,6 +16,7 @@ log = logging.getLogger(__name__)
 class Pad:
     number: int  # 1-16
     down: bool
+    velocity: int = field(default=15, compare=False)  # how hard; only pads 1-8 can tell
 
 
 @dataclass(frozen=True)
@@ -82,7 +83,7 @@ def decode(message: list[int]) -> Event | None:
     if kind in (0x80, 0x90):
         velocity = second if kind == 0x90 else 0
         if channel == 9:
-            return Pad(first - 35, velocity > 0) if 36 <= first <= 43 else None
+            return Pad(first - 35, velocity > 0, velocity) if 36 <= first <= 43 else None
         return Key(first, velocity)
     if kind != 0xB0:
         return None

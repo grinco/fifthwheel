@@ -143,13 +143,18 @@ a set number of minutes before the end.
 - **Wheel:** pads 1-6 play IV, I, V, ii, vi and iii of the home key. On the line of fifths
   with home at `n`, these sit at `n-1`, `n`, `n+1`, `n+2`, `n+3` and `n+4`. Pads 7 and 8
   move home one step.
-- **Chords ring** until the next chord. Pressing the same pad again stops it. An electric piano
+- **Chords have two modes.** Sticky: a chord rings until the next one, and pressing the same pad
+  again stops it. Hold: it sounds only while its pad is held. A tap on dial 1 switches between
+  them, and so does pad 16, which shows the mode. It starts as sticky.
+- **Chord sound:** an electric piano
   gives the attack and a warm pad holds the note, because piano sounds fade within seconds.
-  How hard a pad is pressed is ignored: normal presses read as only 15-22 out of 127.
+  Harder hits are louder. In 281 hits on the real pads half read 15 or less out of 127 and the
+  hardest 107, so soft hits are raised.
 - **Voicing:** a bass root plus the inversion closest to the last chord.
 - **Lights:** majors yellow, home magenta, minors cyan, turn pads blue, the ringing chord
   white. The chosen beat is white and the others yellow. Fill is cyan while the beat plays;
-  start is green, stop is red, tap tempo is blue, pad 16 is off.
+  start is green, stop is red, tap tempo is blue, pad 16 is yellow for
+  sticky and cyan for hold.
 - **Safe notes:** only the home key's major pentatonic sounds, positions `n` to `n+4`.
   In G that is G, A, B, D, E. Every other key is silent.
 - **After a reconnect** every note stops, and a key still held stays silent until pressed again.

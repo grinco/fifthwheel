@@ -1,10 +1,11 @@
 """Jam mode. Pure logic: device events in, sound commands and pad state out."""
 
+import math
 from typing import Protocol
 
 from . import music
-from .device import DialAt, DialTurn, Event, Key, Pad
-from .dial import Dial
+from .device import Click, DialAt, DialTurn, Event, Key, Pad
+from .dial import Dial, Press
 from .music import Chord
 from .pads import PadState
 
@@ -12,7 +13,7 @@ from .pads import PadState
 class Sound(Protocol):
     def key_on(self, note: int, velocity: int) -> None: ...
     def key_off(self, note: int) -> None: ...
-    def chord_on(self, notes: list[int], strum_ms: int) -> None: ...
+    def chord_on(self, notes: list[int], strum_ms: int, velocity: int) -> None: ...
     def chord_off(self) -> None: ...
     def level(self, part: str, value: float) -> None: ...
     def tone(self, value: float) -> None: ...
@@ -25,11 +26,21 @@ class Sound(Protocol):
 
 BEATS = ("Slow rock", "Pop", "Ballad", "Driving")
 RICHNESS = ("Bare", "Full", "Sevenths")
-PAD_FILL, PAD_START, PAD_TAP = 13, 14, 15
+PAD_FILL, PAD_START, PAD_TAP, PAD_STICKY = 13, 14, 15, 16
+# Half of the hits on real pads read 15 or less and the hardest 107, so soft ones are raised.
+HIT_SOFTEST, HIT_HARDEST = 11, 107
+LOUD_SOFTEST, LOUD_HARDEST = 70, 120
 WHEEL_TICKS = 4  # dial 1 ticks for one step of the wheel
 TAP_LONGEST, TAP_SHORTEST = 1.0, 0.375  # seconds: 60 to 160 BPM
 TAPS_KEPT = 4
 KEY_COUNT = 25
+
+
+def loudness(hit: int) -> int:
+    """The strength to play a chord with, from how hard the pad was hit."""
+    hit = min(HIT_HARDEST, max(HIT_SOFTEST, hit))
+    share = math.log(hit / HIT_SOFTEST) / math.log(HIT_HARDEST / HIT_SOFTEST)
+    return round(LOUD_SOFTEST + share * (LOUD_HARDEST - LOUD_SOFTEST))
 
 
 class Jam:
@@ -37,6 +48,9 @@ class Jam:
         self.sound = sound
         self.home = 2  # G
         self.ringing: Chord | None = None
+        self.sticky = True  # chords ring until stopped; otherwise only while the pad is held
+        self.chord_pad: int | None = None  # the pad that started the chord, while held
+        self._press = Press()  # of dial 1
         self.voiced: list[int] = []
         self.held: set[int] = set()
         self.lowest_key = 48  # moves with the octave buttons, which only show in the notes
@@ -63,8 +77,17 @@ class Jam:
     def handle(self, event: Event, now: float) -> None:
         """`now` is in seconds from any fixed start."""
         match event:
-            case Pad(number, True) if number <= 6:
-                self._press_chord(music.chords(self.home)[number - 1])
+            case Pad(number, True, velocity) if number <= 6:
+                self._press_chord(number, velocity)
+            case Pad(number, False) if number == self.chord_pad:
+                self.chord_pad = None
+                if not self.sticky:
+                    self._end_chord()
+            case Click(1, True):
+                self._press.down(now)
+            case Click(1, False):
+                if self._press.up(now):
+                    self._toggle_sticky()
             case Pad(7, True):
                 self.home = music.wrap(self.home - 1)
             case Pad(8, True):
@@ -74,6 +97,7 @@ class Jam:
             case Key(note, velocity):
                 self._press_key(note, velocity)
             case DialTurn(1, ticks):
+                self._press.used()
                 self._turn_wheel(ticks)
             case DialAt(number, position) if number in self.dials:
                 dial = self.dials[number]
@@ -85,21 +109,33 @@ class Jam:
         self.sound.silence()
         self.ringing, self.playing = None, False
         self.held.clear()
+        self.chord_pad = None
+        self._press.release()
         self.taps.clear()
 
     def toggle_mute(self) -> None:
         self.muted = not self.muted
         self._apply(16)
 
-    def _press_chord(self, chord: Chord) -> None:
-        if chord.same_sound(self.ringing):
-            self.sound.chord_off()
-            self.ringing = None
+    def _press_chord(self, number: int, velocity: int) -> None:
+        chord = music.chords(self.home)[number - 1]
+        self.chord_pad = number
+        if self.sticky and chord.same_sound(self.ringing):
+            self._end_chord()
             return
         richness = self.dials[8].number
         self.voiced = music.voicing(chord.notes(richness, self.home), self.voiced)
-        self.sound.chord_on(self.voiced, self.dials[7].number)
+        self.sound.chord_on(self.voiced, self.dials[7].number, loudness(velocity))
         self.ringing = chord
+
+    def _end_chord(self) -> None:
+        self.sound.chord_off()
+        self.ringing = None
+
+    def _toggle_sticky(self) -> None:
+        self.sticky = not self.sticky
+        if not self.sticky and self.chord_pad is None and self.ringing:
+            self._end_chord()  # no pad is left to let go of
 
     def _press_beat_pad(self, number: int, now: float) -> None:
         if number <= 12:
@@ -115,6 +151,8 @@ class Jam:
                 self.sound.beat_stop()
         elif number == PAD_TAP:
             self._tap(now)
+        elif number == PAD_STICKY:
+            self._toggle_sticky()
 
     def _tap(self, now: float) -> None:
         if self.taps and not TAP_SHORTEST <= now - self.taps[-1] <= TAP_LONGEST:
@@ -183,7 +221,9 @@ class Jam:
             else PadState("green", "", "Start beat")
         )
         pads[PAD_TAP] = PadState("blue", "", "Tap tempo")
-        pads[16] = PadState("off", "", "Not used")
+        pads[PAD_STICKY] = PadState(
+            "yellow" if self.sticky else "cyan", "", "Sticky" if self.sticky else "Hold"
+        )
         return pads
 
     def view(self) -> dict[str, object]:

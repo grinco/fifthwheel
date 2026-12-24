@@ -1,4 +1,4 @@
-"""A dial's value, which can differ from where the real dial points."""
+"""What dials 1-16 have in common, and the press of dials 1 and 9."""
 
 from dataclasses import dataclass
 
@@ -30,3 +30,32 @@ class Dial:
         if position > old:
             return self.value + (1 - self.value) * (position - old) / (127 - old)
         return self.value * position / old
+
+
+class Press:
+    """Tells a quick tap of a dial from a press that was used for something else."""
+
+    TAP_SECONDS = 0.5
+
+    def __init__(self) -> None:
+        self._since: float | None = None
+        self._only_tapped = False
+
+    @property
+    def held(self) -> bool:
+        return self._since is not None
+
+    def down(self, now: float) -> None:
+        self._since, self._only_tapped = now, True
+
+    def used(self) -> None:
+        self._only_tapped = False
+
+    def up(self, now: float) -> bool:
+        """True when it was only a tap."""
+        since, tapped = self._since, self._only_tapped
+        self.release()
+        return tapped and since is not None and now - since < self.TAP_SECONDS
+
+    def release(self) -> None:
+        self._since, self._only_tapped = None, False

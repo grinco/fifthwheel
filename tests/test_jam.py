@@ -4,9 +4,9 @@ import pytest
 from helpers import FakeSound, recording
 
 from fifthwheel import music
-from fifthwheel.device import LIGHT_VALUES, DialAt, DialTurn, Key, Pad, decode
+from fifthwheel.device import LIGHT_VALUES, Click, DialAt, DialTurn, Key, Pad, decode
 from fifthwheel.dial import Dial
-from fifthwheel.jam import Jam
+from fifthwheel.jam import Jam, loudness
 
 
 @pytest.fixture
@@ -141,7 +141,7 @@ def test_dials_reach_the_sound(jam):
     jam.handle(DialAt(8, 0), 0)
     jam.handle(DialAt(8, 127), 0)
     press(jam, 3)
-    (_, notes, _strum) = jam.sound.take()[-1]
+    (_, notes, _strum, _velocity) = jam.sound.take()[-1]
     assert {n % 12 for n in notes} == {2, 6, 9, 0}  # D7
     assert jam.view()["dials"][7]["text"] == "Sevenths"
 
@@ -230,3 +230,79 @@ def test_muting_fifthwheel_keeps_its_volume(jam):
     assert {c[2] for c in jam.sound.take()} == {0}
     jam.toggle_mute()
     assert jam.sound.take() == [("level", "master", 0.4)]
+
+
+def names(jam):
+    return [c[0] for c in jam.sound.take()]
+
+
+def tap_dial_1(jam):
+    jam.handle(Click(1, True), 0)
+    jam.handle(Click(1, False), 0.1)
+
+
+def test_sticky_chord_rings_after_letting_go(jam):
+    jam.sound.take()
+    jam.handle(Pad(1, True), 0)
+    jam.handle(Pad(1, False), 0)
+    assert names(jam) == ["chord_on"]
+
+
+def test_held_chord_ends_when_its_pad_is_let_go(jam):
+    tap_dial_1(jam)
+    jam.sound.take()
+    for _ in range(2):  # the same pad plays every time
+        jam.handle(Pad(1, True), 0)
+        assert jam.pads()[1].colour == "white"
+        jam.handle(Pad(8, True), 0)  # the wheel turns meanwhile
+        jam.handle(Pad(1, False), 0)
+        assert names(jam) == ["chord_on", "chord_off"]
+        assert jam.ringing is None
+
+
+def test_newest_held_chord_wins(jam):
+    tap_dial_1(jam)
+    jam.sound.take()
+    jam.handle(Pad(1, True), 0)
+    jam.handle(Pad(2, True), 0)
+    jam.handle(Pad(1, False), 0)
+    assert names(jam) == ["chord_on", "chord_on"]
+    jam.handle(Pad(2, False), 0)
+    assert names(jam) == ["chord_off"]
+
+
+def test_switching_the_chord_mode_never_leaves_one_ringing(jam):
+    jam.handle(Pad(1, True), 0)
+    jam.handle(Pad(1, False), 0)
+    tap_dial_1(jam)
+    assert (jam.ringing, jam.pads()[16].label) == (None, "Hold")
+    jam.handle(Pad(16, True), 0)
+    assert (jam.sticky, jam.pads()[16].label) == (True, "Sticky")
+    jam.handle(Pad(1, True), 0)
+    tap_dial_1(jam)  # while the pad is still held
+    assert jam.ringing
+    jam.handle(Pad(1, False), 0)
+    assert jam.ringing is None
+
+
+def test_turning_or_holding_dial_1_does_not_switch(jam):
+    jam.handle(Click(1, True), 0)
+    jam.handle(DialTurn(1, 1), 0)
+    jam.handle(Click(1, False), 0.1)
+    jam.handle(Click(1, True), 1)
+    jam.handle(Click(1, False), 1.6)
+    assert jam.sticky
+
+
+def test_loudness_follows_the_hit():
+    levels = [loudness(hit) for hit in (0, 11, 15, 23, 50, 107, 127)]
+    assert levels == sorted(levels)
+    assert (levels[0], levels[-1]) == (70, 120)
+    assert loudness(23) - loudness(11) >= 10  # soft hits still differ
+
+
+def test_hit_strength_reaches_the_sound(jam):
+    jam.sound.take()
+    jam.handle(decode([0x99, 36, 100]), 0)
+    (_, _, _, velocity) = jam.sound.take()[-1]
+    assert velocity == loudness(100)

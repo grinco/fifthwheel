@@ -34,8 +34,7 @@ _lib.fluid_synth_set_gen.argtypes = [
 
 KEYS, CHORDS, CHORD_PAD, DRUMS = 0, 1, 2, 9
 PIANO, ELECTRIC_PIANO, WARM_PAD = 0, 4, 89
-# Pads are pressed softly on the MiniLab, so chords ignore how hard.
-CHORD_VELOCITY, CHORD_PAD_VELOCITY = 85, 55
+WARMTH = 0.65  # how loud the warm pad is below the electric piano
 FILTER = 8  # SoundFont generator number for the filter cutoff
 TONE_DOWN, TONE_UP = 3000, 2400  # cents at either end of the tone dial
 
@@ -85,17 +84,17 @@ class Synth:
 
     # Chords
 
-    def chord_on(self, notes: list[int], strum_ms: int) -> None:
+    def chord_on(self, notes: list[int], strum_ms: int, velocity: int) -> None:
         self.chord_off()
         self._chord = list(notes)
         start = self._sequencer.get_tick()
         for i, note in enumerate(notes):
-            for channel, velocity in ((CHORDS, CHORD_VELOCITY), (CHORD_PAD, CHORD_PAD_VELOCITY)):
+            for channel, loud in ((CHORDS, velocity), (CHORD_PAD, round(velocity * WARMTH))):
                 if strum_ms == 0 or i == 0:
-                    self._synth.noteon(channel, note, velocity)
+                    self._synth.noteon(channel, note, loud)
                 else:
                     self._sequencer.note_on(
-                        start + i * strum_ms, channel, note, velocity,
+                        start + i * strum_ms, channel, note, loud,
                         source=self._strum, dest=self._to_synth,
                     )  # fmt: skip
 
