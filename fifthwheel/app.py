@@ -16,6 +16,7 @@ from .mixer import OWN, SHOW_SECONDS, Mixer
 from .modes import Mode, Modes
 from .pads import PadState
 from .server import Display
+from .service import install, remove
 from .sound import Synth
 
 log = logging.getLogger(__name__)
@@ -247,10 +248,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="fifthwheel", description=__doc__)
     parser.add_argument("--port", type=int, default=PORT, help="for the page (default %(default)s)")
     parser.add_argument("--apps", action="store_true", help="list what plays now and its dial")
+    parser.add_argument("--install-service", action="store_true", help="start after every login")
+    parser.add_argument("--remove-service", action="store_true", help="undo --install-service")
     options = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     if options.apps:
         audio = Audio(apps=load(config_file()))
         print(describe(asyncio.run(audio.playing()), audio.apps))
+        return
+    if options.install_service or options.remove_service:
+        print(install() if options.install_service else remove())
         return
     asyncio.run(serve(options.port))

@@ -89,6 +89,24 @@ Run it on the computer the MiniLab is plugged into, while logged in to its deskt
 
 The bank button on the MiniLab switches between pads 1-8 and 9-16.
 
+### Start it by itself after login
+
+```sh
+uv run fifthwheel --install-service
+```
+
+This writes a systemd user service to `~/.config/systemd/user/fifthwheel.service` and switches it
+on from your next login. It starts again after a crash, but gives up after 5 starts in a minute.
+Run the command again if you move the `fifthwheel` folder. It needs a desktop that tells systemd
+about the login, as GNOME and KDE do.
+
+| To | Run |
+|---|---|
+| Start it now, after stopping any other Fifthwheel | `systemctl --user start fifthwheel` |
+| Stop it until the next login | `systemctl --user stop fifthwheel` |
+| See what it says | `journalctl --user -u fifthwheel` |
+| Stop it and remove the service | `uv run fifthwheel --remove-service` |
+
 ### Choose the apps for dials 11-14
 
 1. Start some sound in the app and run `uv run fifthwheel --apps`. It only looks. It lists every
@@ -112,14 +130,14 @@ The bank button on the MiniLab switches between pads 1-8 and 9-16.
    steam_games = true
    ```
 
-3. Start Fifthwheel again.
+3. Start Fifthwheel again. As a service: `systemctl --user restart fifthwheel`.
 
 - `label` is what the page shows, up to 14 letters. `apps` can hold several names, of one app or
   of a group. Capital letters do not matter.
 - `steam_games = true` stands for every game started by Steam.
 - Dials you leave out keep their usual app. If you gave that app to another dial, as with the
   games above, the old dial (13) shows "Not used".
-- If the file has a mistake, Fifthwheel says what is wrong in the terminal and uses the usual
+- If the file has a mistake, Fifthwheel says what is wrong in the terminal, or in the service's log, and uses the usual
   four apps.
 
 ## Develop

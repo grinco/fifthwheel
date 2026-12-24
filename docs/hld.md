@@ -54,9 +54,13 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   demos; the real page has no buttons.
 - **One state object** per pad holds colour, on or off, blinking and label. Both the light
   and the card are drawn from it, so they cannot disagree by design.
-- **It will run as a systemd user service** in the desktop session. That starts with stage 2,
-  whose mute safety needs it. Until then it is started in a terminal. Python packages come from
-  uv, FluidSynth from Homebrew. The sounds are GeneralUser GS, downloaded at setup.
+- **It can run as a systemd user service** in the desktop session. `fifthwheel --install-service`
+  writes and enables it, only when the player asks, and `--remove-service` undoes that. It starts
+  after PipeWire and ends with the session. After a crash it starts again 3 s later, and gives up
+  after 5 starts in a minute. The mute safety of push-to-talk (section 6.2) will add its stop step
+  to it. Without the service, Fifthwheel is started in a terminal.
+- Python packages come from uv, FluidSynth from Homebrew. The sounds are GeneralUser GS,
+  downloaded at setup.
 
 ### Why Python
 
