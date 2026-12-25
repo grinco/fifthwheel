@@ -739,6 +739,8 @@ The cards say "Loop: empty", "Loop: waiting", "Loop: recording", "Loop: finishin
 - **It starts and ends on a bar.** A press makes it wait for the next bar. If the beat is off, the press starts it, and one bar
   counts in. The first layer sets the length: 1, 2, 4, 8 or 16 bars, the smallest of these that holds all bars in which a note was
   played, counting the bar of the press only if a note began in it. The rest of the last bars stays empty. Later layers do not change the length.
+  Nothing is heard again before that press. If it comes a little after the bar, the loop goes on from where it would be by then, so its very first notes are
+  heard from the next round on.
   A first key up to a quarter of a beat before the bar counts as its first beat, because it was meant for it.
 - **To silence the loop** without losing it, turn dial 7 down.
 - **It keeps notes, not sound:** when, which key, how hard, how long, and which instrument. So it follows the tempo, and there is

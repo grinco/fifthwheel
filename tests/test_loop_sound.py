@@ -201,6 +201,33 @@ def test_a_new_key_is_heard_at_once_and_what_sounds_goes_on(jam, tracks):
     assert not {note for _, note in held(jam)} & {76, 64}
 
 
+@pytest.mark.parametrize("press_at", [10.5, 11.95, 12.02])
+def test_the_first_layer_is_heard_again_only_after_the_press(jam, tracks, press_at):
+    loop, _ = keep(jam.sound)
+    loop_pad(tracks)
+    for beat in range(9):
+        key(jam, G_KEY if beat % 4 else A_KEY, beat)
+    wait(jam, press_at, 1)
+    assert not loop
+    loop_pad(tracks)
+    wait(jam, 15.9, 1)
+    assert not loop  # three bars were played, so the fourth is empty
+    wait(jam, 24.9, 1)
+    assert [note for _, note in loop] == [A_KEY, G_KEY, G_KEY, G_KEY] * 2 + [A_KEY]
+
+
+def test_undo_in_another_key_leaves_the_notes_of_the_other_layers(jam, tracks):
+    two_layers(tracks)
+    jam.loop.layers.reverse()
+    wait(jam, 12.6, 1)
+    before = held(jam)
+    assert {note for _, note in before} == {A_KEY}
+    jam.handle(DialTurn(1, 4), 0)
+    tracks.handle(Pad(16, True, 90), 0)
+    tracks.handle(Pad(16, False), 0.1)
+    assert held(jam) == before
+
+
 def test_undo_ends_only_the_notes_of_that_layer(jam, tracks):
     two_layers(tracks)
     wait(jam, 12.3, 1)

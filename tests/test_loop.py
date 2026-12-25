@@ -119,6 +119,16 @@ def test_sixteen_full_bars_close_by_themselves():
     assert (loop.state, loop.bars, len(loop.layers[0])) == (State.PLAYING, 16, 64)
 
 
+def test_nothing_is_heard_again_while_the_first_layer_is_recorded():
+    loop = Loop()
+    loop.press(0)
+    for beat in range(4, 40):
+        play(loop, beat)
+        assert not heard(loop, beat, 68), beat  # until it closes by itself, after 16 bars
+    loop.press(43.9)
+    assert not heard(loop, 44, 68) and len(heard(loop, 68, 132)) == 36
+
+
 def test_after_the_press_only_a_bar_that_counts_still_takes_notes():
     loop = recorded(0, ends=1)
     play(loop, 6, key=64)

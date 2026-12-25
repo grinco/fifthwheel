@@ -37,7 +37,8 @@ class Sound:
 
     channel: int
     key: int
-    half: int  # the half beat in which it starts, and the time
+    half: int  # the half beat in which it starts, when in it, and the time
+    when: float
     starts: int
     velocity: int
     ends: float  # the beat, so that it follows the tempo
@@ -60,10 +61,11 @@ class LoopPlayer:
         self._ask = ask
         self._again()
         for sound in list(self._sounds) if removed else []:
+            # Not by its key, which the wheel may have changed since.
             left = [
-                (LOOP_CHANNELS[heard.instrument], heard.key) for heard in ask(sound.half)
+                (LOOP_CHANNELS[heard.instrument], heard.when) for heard in ask(sound.half)
             ] if ask else []  # fmt: skip
-            if (sound.channel, sound.key) not in left:
+            if (sound.channel, sound.when) not in left:
                 self._synth.noteoff(sound.channel, sound.key)
                 self._sounds.remove(sound)
 
@@ -117,7 +119,7 @@ class LoopPlayer:
             velocity = max(1, round(heard.velocity * instrument.balance))
             ends = (step.half + heard.when) / 2 + heard.beats
             channel = LOOP_CHANNELS[heard.instrument]
-            sound = Sound(channel, heard.key, step.half, at, velocity, ends)
+            sound = Sound(channel, heard.key, step.half, heard.when, at, velocity, ends)
             for same in self._sounds:
                 if (same.channel, same.key) != (channel, heard.key) or same in sent:
                     continue
