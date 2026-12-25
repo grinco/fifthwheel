@@ -457,7 +457,7 @@ class Call:
         }
 
     def _warnings(self) -> list[str]:
-        warnings = [self.timer.warning()] if self.timer.warning() else []
+        warnings = []
         if self.camera_warning:
             warnings.append(CAMERA_WARNING)
         if self.link.lost:
@@ -465,7 +465,9 @@ class Call:
             how = "Mute acts on the system microphone" if known else "Mute in the call"
             warnings.append(f"The Meet extension is gone. {how}.")
         if self.link.calls > 1:
-            warnings.append("Two calls are open")
+            warnings.append("Two calls are open.")
+        if late := self.timer.warning():
+            warnings.append(late)  # last, because the others are about being heard or seen
         return warnings
 
     def _reason(self) -> str:

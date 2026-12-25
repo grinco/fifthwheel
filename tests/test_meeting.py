@@ -83,6 +83,15 @@ def test_the_warning_and_the_end(desk):
     assert shown(desk) == ("Call: 56 min", [])
 
 
+def test_the_other_warnings_come_first(desk):
+    desk.meet.join(camera="on")
+    plan(desk, 5)
+    desk.meet.lose()
+    desk.call.tick(desk.now)
+    warnings = desk.call.strip()["warnings"]
+    assert len(warnings) == 3 and warnings[-1] == "5 minutes left."
+
+
 def test_a_warning_longer_than_the_meeting_comes_at_once(desk):
     desk.meet.join()
     desk.call.timer.warn.set(15)

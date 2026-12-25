@@ -936,6 +936,9 @@ async def test_the_meeting_timer_in_every_mode(unused_tcp_port, tmp_path, monkey
         await until(lambda: not app.call.timer.running)
         call = (await page.settle())["call"]
         assert (call["timer"], call["warnings"]) == ("", [])
+        await chrome.send_json(in_call)  # as after a reload of Meet
+        await until(lambda: app.call.timer.running)
+        assert (await page.settle())["call"]["timer"] == "Call: 28 of 30 min"
         await chrome.close()
     async with running(unused_tcp_port, data=tmp_path) as (app, _fake):
         assert (app.call.timer.minutes, app.call.timer.warn.number) == (0, warn)
