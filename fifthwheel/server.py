@@ -14,7 +14,7 @@ from .sessions import Report
 STATIC = Path(__file__).parent / "static"
 HEADERS = {
     "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; "
-    "connect-src 'self'; img-src 'self'; frame-ancestors 'none'",
+    "connect-src 'self'; img-src 'self'; manifest-src 'self'; frame-ancestors 'none'",
     "X-Content-Type-Options": "nosniff",
     "Cache-Control": "no-store",
 }
@@ -33,6 +33,11 @@ FILES = {
     "/call.css": "call.css",
     "/code.js": "code.js",
     "/app.js": "app.js",
+    "/app.webmanifest": "app.webmanifest",  # with it, a browser can install the page as an app
+    "/icon.svg": "icon.svg",
+    "/icon-192.png": "icon-192.png",
+    "/icon-512.png": "icon-512.png",
+    "/apple-touch-icon.png": "apple-touch-icon.png",
 }
 
 
