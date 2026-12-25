@@ -129,7 +129,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   - A song goes by title and artist, in small letters, so the list may change. Steps done stay in the file even when
     their song is gone, because it may come back.
   - A volume below 20% starts at 20%, so that nobody starts in silence without knowing why.
-    The sound of Code is the exception: it stays off when the player turned it off.
+    The sound of Code follows this too, but when the player turned it off, it stays off.
   - The dials do not jump: only the value is kept, and the first move of a dial tells where it is.
   - Every 2 s the app compares the settings with the last look, and writes when they changed and
     then stayed the same. A normal stop writes too. A crash loses the last seconds. A write that fails is tried again. The write is in a

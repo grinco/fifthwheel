@@ -12,7 +12,7 @@ from .device import DialAt, DialTurn, Event, Key, Pad
 from .dial import Dial
 from .focus import BREAK, Focus
 from .jam import Jam
-from .memory import Saved, is_number
+from .memory import QUIET, Saved, is_number
 from .pads import PadState
 from .sessions import (
     DONE,
@@ -273,9 +273,11 @@ class Code:
         return {"alert": self.alert.value, "brightness": self.brightness.value}
 
     def restore(self, saved: Saved) -> None:
-        """A sound that the player turned off stays off, unlike the volumes of Jam."""
+        """Unlike the volumes of Jam, a sound that the player turned off stays off."""
         for name, dial in (("alert", self.alert), ("brightness", self.brightness)):
             dial.value = saved.get(name, lambda value: is_number(value, 0, 1), dial.value)
+        if self.alert.number:
+            self.alert.value = max(QUIET, self.alert.value)
 
     # For `work`
 

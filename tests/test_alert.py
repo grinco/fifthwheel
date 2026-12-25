@@ -203,6 +203,11 @@ def test_the_dials_are_remembered_and_off_stays_off(code):
     assert not calls(again, 0, 10)
 
 
+@pytest.mark.parametrize(("value", "text"), [(0, "Off"), (0.05, "20%"), (0.5, "50%")])
+def test_a_sound_that_is_on_starts_loud_enough_to_hear(value, text):
+    assert shown(restored({"alert": value})[0], 4) == text
+
+
 @pytest.mark.parametrize("bad", [None, True, -0.1, 1.1, 10**400, "1", [], {}])
 def test_a_wrong_value_is_left_out(code, bad):
     again, wrong = restored({"alert": bad, "brightness": bad})
