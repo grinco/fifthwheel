@@ -103,6 +103,20 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
     Seen on GitHub's Mac: with 256 its clock stood still, with 1024 and 4096 it ran.
   - CI starts it on GitHub's macOS machine with a made-up MiniLab. Nobody has tried it with a real
     MiniLab on a Mac, listened to it or measured its delay.
+- **The aim for the Mac** is the same experience as on Linux, because the player moves the MiniLab
+  between the two. Nothing is sent from one computer to the other. Linux comes first, so these parts
+  wait. Each issue says what was seen to work on GitHub's Mac and what is left:
+  - **Menu bar ([#77](https://github.com/grinco/fifthwheel/issues/77)).** AppKit wants the main
+    thread, which asyncio has. So the icon is a small program of its own, joined by pipes, and it
+    ends when they close. On GitHub's Mac a click could not open the page in Chrome's window yet.
+  - **Code ([#78](https://github.com/grinco/fifthwheel/issues/78)).** The facts about a process come
+    from `proc_pidinfo` in place of `/proc`. Every check before typing stays as strict. Apple's own GNU
+    screen is too old to check the prompt, so with it Code may only show the window.
+  - **Camera notification ([#80](https://github.com/grinco/fifthwheel/issues/80)),** with
+    `osascript`. That notification has no button to dismiss it.
+  - **Single apps ([#79](https://github.com/grinco/fifthwheel/issues/79)).** Only Spotify, through its
+    own AppleScript volume, with volume 0 as mute. macOS has no volume per app, and taking over an
+    app's sound needs a native helper and the permission to record the system's sound.
 - **The package** holds the program, its page and the Chrome extension, so that the extension always
   fits the program. Publishing a GitHub release sends it to PyPI (`publish.yml`), with no stored
   password. Nothing has been published yet.
