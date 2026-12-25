@@ -17,4 +17,5 @@
 .inputs li { padding: 6px 14px; border-left: 6px solid transparent; overflow-wrap: anywhere; }
 .inputs .chosen { border-color: #ffd24a; font-weight: 700; }
 #effects .tuning-next { font-weight: 700; }
+#effects p.effects-failed { padding: 6px 14px; border-radius: 8px; background: var(--yellow); color: var(--ink); font-weight: 700; }
 #effects .effects-about { margin-top: 24px; font-size: 34px; line-height: 1.25; }

@@ -71,6 +71,7 @@ class Desktop:
     """A private audio system with made-up devices. The real one is never touched."""
 
     def __init__(self, folder):
+        self.folder = folder
         settings = folder / "config/pipewire/pipewire.conf.d"
         settings.mkdir(parents=True)
         # On a real desktop the session manager makes this list of defaults.
