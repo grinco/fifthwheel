@@ -25,7 +25,7 @@ useful for detail but is no longer the plan.
 6. A stray touch never does harm.
 
 **Not in this version:** volumes and microphone on a Mac, SSH, a second screen, call apps other
-than Google Meet, desktop call apps, tmux, practice breaks, recording. See section 9.
+than Google Meet, desktop call apps, recording. See section 9.
 
 ## 2. Shape
 
