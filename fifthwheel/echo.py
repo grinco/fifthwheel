@@ -2,12 +2,12 @@
 
 from dataclasses import dataclass, field
 
-FIRST = 0.65  # how hard the first repeat is struck at most, compared with the key
+FIRST = 0.55  # how hard the first repeat is struck at most, compared with the key
 NEXT = 0.75  # each one after it, compared with the one before
 MOST_TIMES = 4
 MOST_COMING = 80  # repeats still to come. Above that, a key gets none, or voices run out
 SOFTEST = 4  # nobody hears a repeat that is struck more softly
-LOUDER_DB = 1.0  # what a full echo adds, so the keys are turned down by it
+LOUDER_DB = 0.8  # what a full echo adds, so the keys are turned down by it
 
 Note = tuple[int, int, int]  # when, which repeat (from 0), and how hard it is struck
 

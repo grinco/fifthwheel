@@ -797,7 +797,7 @@ This is the "mapping track": the loop is the track that says which note the voic
 **Order of the voice's effects:** tuning, a filter against rumble, softer "s" sounds, evening out, warmth, then reverb and echo. Tuning
 comes first, because it has to hear one clean voice. For the same reason it does not work on finished music.
 
-The filter against rumble and the softer "s" are always on for a voice and have no control. They come with stage 6d.
+The filter against rumble and the softer "s" are always on for a voice, except with all effects off (section 4.5), and have no control. They come with stage 6d.
 
 **The original is never changed.** Every new setting starts from it.
 
@@ -844,13 +844,15 @@ have no effect until section 4.4 is built. Tuning is designed only. A view over 
   the bass nothing extra, or it turns to mud. All drums of a kit share one MIDI channel, so the kick cannot get less than the snare. That is why the whole kit gets
   little. The chime and the sound of Code get nothing extra either. What the font sends by itself, for the bass 29 dB below its sound, goes
   into the chosen room too.
-- **How the loudness stays:** a full reverb adds about 1.2 dB, and a full echo 1 dB. The older FluidSynth 2.3 adds nearly nothing in a small room, so there the correction is 0.8 dB. The keys and chords go down by as much, through their MIDI volume, so it is
+- **How the loudness stays:** a full reverb adds about 1.2 dB, and a full echo 0.8 dB. The older FluidSynth 2.3 adds nearly nothing in a small room, so there the correction is 0.8 dB. The keys and chords go down by as much, through their MIDI volume, so it is
   on the tape too. FluidSynth's reverb gets louder with its size, so the size stops at 0.8 of 1 and its level goes down as it grows.
 - **Echo:** a repeat is as long as its key was held, and gets the tempo and settings of the moment when the key was pressed. A turn of the
   tempo changes the next keys, not the repeats that are on their way. It ends at once with another mode, another instrument, a lost MiniLab, or when it is
-  turned off. Repeats take turns on two channels, so one does not cut off the one before.
+  turned off. Each of the four repeats has a channel of its own, so a long key's repeats do not cut each other off.
+  When the same key is pressed again, its repeats follow the old ones in the same order. Only if the length or the tempo went down in between
+  can an old and a new repeat meet on one channel: then one of them ends early, and none hangs.
 - **Voices:** the synth may sound 512 notes at once in place of 256, because very fast playing on Strings with an echo needed more, and then some
-  voices never ended. With 20 keys a second at 160 BPM, Strings need 382. Only a hand that slides over the keys for seconds, 50 a second, reaches the limit;
+  voices never ended. With 20 keys a second at 160 BPM, Strings need 418. Only a hand that slides over the keys for seconds, 50 a second, reaches the limit;
   then the synth drops old notes, and all still end. At most 80 repeats are on their way. A key beyond that sounds without any.
 - **The voice** goes through `voice_effects.py`: plain functions on a list of samples, at any sample rate, without anything of the app. They run in the process that
   tunes a take, because numpy is slow to load. With an echo the result is longer than the take.
@@ -858,18 +860,18 @@ have no effect until section 4.4 is built. Tuning is designed only. A view over 
 
 | Measured, without a sound card | Result |
 |---|---|
-| Loudness with reverb, echo or both at full, six instruments with chords, in stereo and in mono | Within 1 dB of the same music without |
-| Loudest peak with every volume at full: all beats, four tempos with or without bass, the organ | 0.93 of full scale with a full reverb, 0.88 with a full echo, 0.90 with both, 0.91 without |
+| Loudness with reverb, echo or both at full, six instruments with chords, in stereo and in mono | Within 1 dB of the same music without. The exception: both at full, a large room and keys held for 1.4 s or longer, up to 1.5 dB louder |
+| Loudest peak with every volume at full: all beats, four tempos with or without bass, the organ | 0.93 of full scale with a full reverb, 0.93 with a full echo, 0.98 with both, 0.91 without |
 | Repeats against the tempo, at 60, 92 and 160 BPM | Within 1 ms |
 | Work of one processor core while playing 20 keys a second on the piano | 2% without effects, 3 to 6% with both |
-| The same on Strings, the heaviest | 3 to 4% without effects, 6 to 14% with both |
+| The same on Strings, the heaviest | 3 to 4% without effects, 6 to 15% with both |
 | One press of a key, in the app's own thread | 0.02 ms without echo, 0.05 with |
 | One step of a dial of Reverb | 0.1 ms, and no click in a held chord while the size turns |
 | All effects of the voice at full on a take of 60 s | 1.3 s at 48 kHz, 6 s at 96 kHz |
 | Warmth on a high tone of 5 kHz: sound that is not an overtone | 112 dB below the tone. With the usual sample rate: 34 dB |
 
 - **Only the equaliser works on other apps.** Reverb and the rest do finished music more harm than good, and tuning cannot work on it.
-- **Channels:** reverb and echo are set for each MIDI channel. The loop has 16, 17 and 21 to 24, the voice 18, and the echo of the keys 19 and 20. The synth has more than enough: 256.
+- **Channels:** reverb and echo are set for each MIDI channel. The loop has 16, 17 and 21 to 24, the voice 18, and the echo of the keys 19, 20, 25 and 26. The synth has more than enough: 256.
 - On a Mac, the equaliser and the voice are left out for now. Reverb and echo on Fifthwheel's music need nothing from Linux.
 
 ### 4.6 The equaliser
@@ -1731,6 +1733,7 @@ where it is code.
 | Studio design, second round: moving a take needs sound that is thrown away | True, but at the end and not at the start: the microphone stays open for up to 0.5 s more |
 | Studio design, second round: nobody builds the filter against rumble | Fixed: always on, with stage 6d |
 | Views and the Effects view (#128): 5 findings, none real | Not so: only dials 1 and 9 send relative turns, never 2 to 8. `focus.leave()` only forgets where its dials were, and does not end the timer. No menu pad is used twice with the views of today. The page's header on a Mac is settled with the reverb. `Saved.get` gives None for a missing key |
+| Reverb and echo: 7 findings | One real bug, fixed with a test: the third and fourth repeat of a long key ended too early. Two texts fixed. The rest declined: volume and reverb messages do reach the tape, through `Player.cc`; numpy stays a normal dependency, because the app starts the tuning; leaving Jam, Lessons or Code does end the echo; a sentence as the marker for the voice hint is harmless |
 | Mac login: installing it again shows a command that launchd refuses | Fixed: it first says to unload the old one, with a test |
 | Mac login: the remove command says "stopped" when nothing ran | Fixed, with a test |
 | Mac microphone: a device that does not say how many channels it has is left out, so "muted" could be wrong | Fixed: it counts, and is unknown |
