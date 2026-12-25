@@ -27,6 +27,7 @@ from fifthwheel.audio import MIC, SPEAKERS, Audio
 from fifthwheel.audio_mac import INPUT, LOOK_SECONDS, OUTPUT, MacAudio
 from fifthwheel.call import marker
 from fifthwheel.device import BANK_BUTTON, IDENTITY_REQUEST, LIGHT_VALUES, DialAt
+from fifthwheel.loop import State
 from fifthwheel.loop_sound import LOOP_CHANNELS
 from fifthwheel.meet import ORIGIN
 
@@ -1500,3 +1501,36 @@ async def test_a_loop_from_the_keys_in_the_running_app(unused_tcp_port, monkeypa
         count = len(looped)
         await until(lambda: len(looped) > count)
         assert json.loads(app._settings())["tracks"] == {"Bass": 0.5, "Loop": 0.8}
+
+
+async def test_a_late_press_does_not_double_the_loop_in_the_running_app(
+    unused_tcp_port, monkeypatch
+):
+    monkeypatch.setattr("fifthwheel.sound.Synth", Heard)
+    async with running(unused_tcp_port) as (app, fake):
+        app.jam.dials[2].set(60)
+        place = app.synth.beat_place
+
+        async def strike(key, beat):
+            await until(lambda: place() is not None and place() >= beat, 10)
+            fake.keys.send_message([0x90, key, 90])
+            await until(lambda: key in app.jam.held)
+
+        await open_menu_and_press(app, fake, 5)
+        fake.pad(12)
+        fake.pad(12, down=False)
+        await until(lambda: app.jam.playing)
+        await strike(67, 0.5)
+        fake.keys.send_message([0x90, 67, 0])
+        await strike(69, 4.02)  # the next round has begun already
+        fake.pad(12)
+        fake.pad(12, down=False)
+        await until(lambda: app.jam.loop.state is not State.RECORDING)
+        assert 4 < place() < 5, "the computer was too slow for this test"
+        assert app.jam.loop.bars == 1
+        assert [note.key for note in app.jam.loop.layers[0]] == [67]
+        assert app.pads()[12].label == "Loop: playing"
+        fake.keys.send_message([0x90, 69, 0])
+        await until(lambda: not app.jam.held)
+        await until(lambda: any(s.key == 67 for s in app.synth._loop._sounds))
+        assert all(s.key == 67 for s in app.synth._loop._sounds)

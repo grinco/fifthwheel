@@ -46,17 +46,17 @@ def test_the_first_press_chooses_and_the_next_ones_turn_it_on_and_off(sound):
 def test_ready_made_settings_and_the_dials(sound):
     effects = Effects(sound)
     push(effects, 4, 4, 11)
-    assert sound.take() == [("echo", 0.5, 1, 0.5), ("echo", 0.8, 3, 0.75)]
+    assert sound.take() == [("echo", 0.7, 1, 0.5), ("echo", 0.9, 3, 0.75)]
     assert effects.view()["curve_name"] == "Galloping"
     assert [n for n, pad in effects.pads().items() if pad.role == "Chosen"] == [11]
     assert [d["text"] for d in effects.view()["dials"]][:5] == [
-        "80%", "50%", "3 times", "Three quarters", "",
+        "90%", "50%", "3 times", "Three quarters", "",
     ]  # fmt: skip
     effects.handle(DialAt(3, 40), 0)  # only shows where it is
     effects.handle(DialTurn(1, 0), 0)
     assert sound.take() == []
     effects.handle(DialAt(3, 0), 0)
-    assert sound.take() == [("echo", 0.8, 1, 0.75)]
+    assert sound.take() == [("echo", 0.9, 1, 0.75)]
     assert effects.view()["curve_name"] == "Your own"
     effects.handle(DialTurn(1, -100), 0)
     assert sound.take() == [("echo", 0.0, 1, 0.75)]

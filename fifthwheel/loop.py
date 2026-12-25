@@ -16,6 +16,7 @@ LENGTHS = (1, 2, 4, 8, 16)  # bars
 MOST_BARS, MOST_LAYERS = 16, 8
 EARLY = 0.25  # of a beat: a key pressed this little before the bar was meant for it
 TIDY = 0.5  # how far a note moves to the nearest step of the beat, from 0 to 1
+LATE = 1  # beats: a press this soon after the end of a bar was meant for that end
 SHORTEST = 0.05  # beats
 EXACT = 1024  # parts of a beat, a power of 2, so that adding up beats never needs rounding
 
@@ -83,6 +84,7 @@ class Loop:
         self.start = 0  # the beat of its first bar
         self._begins = 0  # the bar that a layer waits for
         self._ends = 0.0  # while closing: a key pressed from here on is not in the loop
+        self._full_at: float | None = None  # when 16 bars closed it, until the next press
         self._new: list[Note] = []  # the layer being played
         self._held: dict[int, Note] = {}  # by key
         self._back: Kept | None = None  # what pad 16 brings back
@@ -92,16 +94,21 @@ class Loop:
     def press(self, place: float) -> None:
         """Pad 12, while the beat plays or counts in."""
         self.tick(place)
+        full_at, self._full_at = self._full_at, None
+        if full_at is not None and place < full_at + LATE:
+            return  # it was meant to close the loop, which 16 bars did already
         match self.state:
             case State.EMPTY:
                 self._wait(place, State.WAITING)
             case State.PLAYING if not self.full:
                 self._wait(place, State.LAYER_WAITING)
             case State.RECORDING if self._new:
+                bar = math.floor(place / BAR) * BAR
+                if place < bar + LATE:
+                    self._cut(bar)
                 self.bars = self._length()
                 self.state = State.CLOSING
                 # What is still played in this bar belongs to it, if the bar counts.
-                bar = math.floor(place / BAR) * BAR
                 counts = any(note.played >= bar for note in self._new)
                 self._ends = bar + BAR if counts else place
                 self.tick(place)
@@ -162,7 +169,9 @@ class Loop:
             self.state = State.LAYER
         bars = {State.RECORDING: MOST_BARS, State.CLOSING: self.bars}.get(self.state)
         if bars and place >= (end := self.start + bars * BAR):
+            full = self.state is State.RECORDING
             self._finish(end)
+            self._full_at = end if full and self.layers else None
         return self.state is not before
 
     def beat_ends(self, place: float) -> None:
@@ -177,6 +186,7 @@ class Loop:
         for note in [note for layer in layers for note in layer]:
             note.at = (note.at - start) % (bars * BAR) - bars * BAR
         self.start = 0
+        self._full_at = None
         if self._back:
             self._back = self._back._replace(start=0)
 
@@ -256,6 +266,16 @@ class Loop:
     def _wait(self, place: float, state: State) -> None:
         self.state = state
         self._begins = (math.floor(place / BAR) + 1) * BAR
+
+    def _cut(self, end: int) -> None:
+        """Leaves out what was played since this end of a bar, if there is anything before it."""
+        if self._new[0].played >= end:
+            return
+        self._new = [note for note in self._new if note.played < end]
+        for key, note in list(self._held.items()):
+            if note.played < end:
+                self.key_off(key, end)
+        self._held = {}
 
     def _remove(self, left: list[list[Note]]) -> None:
         self._back = Kept(self.layers, self.bars, self.start)

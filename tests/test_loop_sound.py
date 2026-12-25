@@ -417,9 +417,11 @@ def test_every_instrument_has_its_own_channel_and_the_drums_keep_theirs():
     synth = sound.Synth(driver=None)
     count = sound._lib.fluid_synth_count_midi_channels
     count.argtypes = [sound.ctypes.c_void_p]
-    assert count(synth._synth.synth) == sound.CHANNELS > max(LOOP_CHANNELS)
+    assert count(synth._synth.synth) == sound.CHANNELS > max(*LOOP_CHANNELS, *sound.ECHO_CHANNELS)
     others = {*sound.DRUM_CHANNELS.values(), *sound.BASS_CHANNELS.values(), *sound.CHORD_CHANNELS}
-    assert not {*LOOP_CHANNELS} & (others | {sound.KEYS, sound.ALERT, sound.CHIME, 18, 19, 20})
+    assert not {*LOOP_CHANNELS} & (
+        others | {sound.KEYS, sound.ALERT, sound.CHIME, 18, *sound.ECHO_CHANNELS}
+    )
     for kit, channel in sound.DRUM_CHANNELS.items():
         assert synth._synth.channel_info(channel)[1:3] == (128, kit)
     synth.close()

@@ -728,7 +728,8 @@ off, waiting for the bar, recording, playing or silent. Each state has its own w
 | Playing, with 8 layers | Nothing. The card says "Full: undo with pad 16" | |
 
 The cards say "Loop: empty", "Loop: waiting", "Loop: recording", "Loop: finishing", "Loop: playing", "Layer 2: waiting" and "Layer 2: recording", and
-"Loop: silent" while the beat is off. A line on the page says what to do next.
+"Loop: silent" while the beat is off. A line on the page says what to do next. While the card says "Loop: finishing", a press of pad 12 does nothing,
+on purpose: the loop is about to play.
 
 - **Nothing played** makes no loop and no layer: a press then goes back to "Empty" or "Playing". So do 16 empty bars.
 - **Pad 16 at other moments:** it ends a recording or a layer and takes it away, and another press brings it back. In a layer in which nothing was
@@ -739,7 +740,10 @@ The cards say "Loop: empty", "Loop: waiting", "Loop: recording", "Loop: finishin
 - **It starts and ends on a bar.** A press makes it wait for the next bar. If the beat is off, the press starts it, and one bar
   counts in. The first layer sets the length: 1, 2, 4, 8 or 16 bars, the smallest of these that holds all bars in which a note was
   played, counting the bar of the press only if a note began in it. The rest of the last bars stays empty. Later layers do not change the length.
-  Nothing is heard again before that press. If it comes a little after the bar, the loop goes on from where it would be by then, so its very first notes are
+  **A late press:** within the first beat of a bar, it closes the loop at the start of that bar, if a note was played before it. Keys struck since then were
+  the start of the next round, so they are not in the loop, and a key held since before ends there. Later in the bar, its notes count. After 16 full bars the loop has
+  closed by itself, so a press within a beat of that does nothing more.
+  Nothing is heard again before that press. If it comes after the bar, the loop goes on from where it would be by then, so its very first notes are
   heard from the next round on.
   A first key up to a quarter of a beat before the bar counts as its first beat, because it was meant for it.
 - **To silence the loop** without losing it, turn dial 7 down.
@@ -755,10 +759,10 @@ The cards say "Loop: empty", "Loop: waiting", "Loop: recording", "Loop: finishin
   while the tempo jumps between 60 and 160 BPM and the wheel turns. At 90 BPM, 900 beats later, the kick and the loop are heard
   within 6 ms of each other, as at the start, and the beat is where it should be to 1 ms.
 - **Loudness of the loop:** at full, it is 4 dB softer than the keys at full. With every volume at full, eight layers of one held note each, every instrument among them,
-  added up to 0.9 dB to the highest peaks of 1152 renders (every beat, six keys). So the top volume of everything went down 1.3 dB, to 0.44.
-  **With a sung take on top,** also at full, a made-up voice reaches 0.99 of full scale and does not clip. The loudest sound that a take can hold, almost a square wave, reaches 1.18 and clips. That would
-  need 0.37, 1.5 dB less for everything. Not done: it is no voice, and only at full volume.
+  added up to 0.9 dB to the highest peaks of 1152 renders (every beat, six keys), and the four repeats of a full echo add more. So the top volume of everything went down 1.7 dB, to 0.42.
   With it, none of 1920 renders in one key clips, with and without eight layers, reverb and echo. The loudest is at 0.97 of full scale.
+- **With a sung take on top,** also at full, six of the loudest beats with loop, reverb and echo were measured. They reach 0.89 of full scale without a voice, and 0.90 with a
+  made-up one. The loudest sound that a take can hold, almost a square wave, reaches 1.09 and clips. Against that the top volume would have to go down 0.7 dB more, to 0.385. Open: it is no voice, and happens only with every volume at full.
 - **Effects:** the loop gets the reverb of the keys (section 4.5). It gets no echo, also when its keys were played with one.
 - **It ends** with the beat, and starts from its first bar with the next one. Another mode stops the sound and keeps the loop. A stop of the app
   forgets it: a start is silent, and what the player wants to keep is a recording.
@@ -842,7 +846,7 @@ This is the "mapping track": the loop is the track that says which note the voic
 **Order of the voice's effects:** tuning, a filter against rumble, softer "s" sounds, evening out, warmth, then reverb and echo. Tuning
 comes first, because it has to hear one clean voice. For the same reason it does not work on finished music.
 
-The filter against rumble and the softer "s" are always on for a voice and have no control. They come with stage 6d.
+The filter against rumble and the softer "s" are always on for a voice, except with all effects off (section 4.5), and have no control. They come with stage 6d.
 
 **The original is never changed.** Every new setting starts from it.
 
@@ -896,13 +900,15 @@ work on the sung take of section 4.4. A view over any mode (section 3.1).
   the bass nothing extra, or it turns to mud. All drums of a kit share one MIDI channel, so the kick cannot get less than the snare. That is why the whole kit gets
   little. The chime and the sound of Code get nothing extra either. What the font sends by itself, for the bass 29 dB below its sound, goes
   into the chosen room too.
-- **How the loudness stays:** a full reverb adds about 1.2 dB, and a full echo 1 dB. The older FluidSynth 2.3 adds nearly nothing in a small room, so there the correction is 0.8 dB. The keys and chords go down by as much, through their MIDI volume, so it is
+- **How the loudness stays:** a full reverb adds about 1.2 dB, and a full echo 0.8 dB. The older FluidSynth 2.3 adds nearly nothing in a small room, so there the correction is 0.8 dB. The keys and chords go down by as much, through their MIDI volume, so it is
   on the tape too. FluidSynth's reverb gets louder with its size, so the size stops at 0.8 of 1 and its level goes down as it grows.
 - **Echo:** a repeat is as long as its key was held, and gets the tempo and settings of the moment when the key was pressed. A turn of the
   tempo changes the next keys, not the repeats that are on their way. It ends at once with another mode, another instrument, a lost MiniLab, or when it is
-  turned off. Repeats take turns on two channels, so one does not cut off the one before.
+  turned off. Each of the four repeats has a channel of its own, so a long key's repeats do not cut each other off.
+  When the same key is pressed again, its repeats follow the old ones in the same order. Only if the length or the tempo went down in between
+  can an old and a new repeat meet on one channel: then one of them ends early, and none hangs.
 - **Voices:** the synth may sound 512 notes at once in place of 256, because very fast playing on Strings with an echo needed more, and then some
-  voices never ended. With 20 keys a second at 160 BPM, Strings need 382. Only a hand that slides over the keys for seconds, 50 a second, reaches the limit;
+  voices never ended. With 20 keys a second at 160 BPM, Strings need 418. Only a hand that slides over the keys for seconds, 50 a second, reaches the limit;
   then the synth drops old notes, and all still end. At most 80 repeats are on their way. A key beyond that sounds without any.
 - **The voice** goes through `voice_effects.py`: plain functions on a list of samples, at any sample rate, without anything of the app. They run in the process that
   tunes a take, because numpy is slow to load. With an echo the result is longer than the take.
@@ -910,18 +916,18 @@ work on the sung take of section 4.4. A view over any mode (section 3.1).
 
 | Measured, without a sound card | Result |
 |---|---|
-| Loudness with reverb, echo or both at full, six instruments with chords, in stereo and in mono | Within 1 dB of the same music without |
-| Loudest peak with every volume at full: all beats, four tempos with or without bass, the organ | 0.83 of full scale with a full reverb, 0.76 with a full echo, 0.78 with both, 0.78 without. With a full loop: section 4.3 |
+| Loudness with reverb, echo or both at full, six instruments with chords, in stereo and in mono | Within 1 dB of the same music without. The exception: both at full, a large room and keys held for 1.4 s or longer, up to 1.5 dB louder |
+| Loudest peak with every volume at full: all beats, four tempos with or without bass, the organ | 0.79 of full scale with a full reverb, 0.77 with a full echo, 0.81 with both, 0.75 without. With a full loop: section 4.3 |
 | Repeats against the tempo, at 60, 92 and 160 BPM | Within 1 ms |
 | Work of one processor core while playing 20 keys a second on the piano | 2% without effects, 3 to 6% with both |
-| The same on Strings, the heaviest | 3 to 4% without effects, 6 to 14% with both |
+| The same on Strings, the heaviest | 3 to 4% without effects, 6 to 15% with both |
 | One press of a key, in the app's own thread | 0.02 ms without echo, 0.05 with |
 | One step of a dial of Reverb | 0.1 ms, and no click in a held chord while the size turns |
 | All effects of the voice at full on a take of 60 s | 1.3 s at 48 kHz, 6 s at 96 kHz |
 | Warmth on a high tone of 5 kHz: sound that is not an overtone | 112 dB below the tone. With the usual sample rate: 34 dB |
 
 - **Only the equaliser works on other apps.** Reverb and the rest do finished music more harm than good, and tuning cannot work on it.
-- **Channels:** reverb and echo are set for each MIDI channel. The loop has 16, 17 and 21 to 24, the voice 18, and the echo of the keys 19 and 20. The synth has 32. Before, it had 256, the first
+- **Channels:** reverb and echo are set for each MIDI channel. The loop has 16, 17 and 21 to 24, the voice 18, and the echo of the keys 19, 20, 25 and 26. The synth has 32. Before, it had 256, the first
   choice of our FluidSynth library. A test jam sounds the same to the last sample with both.
 - On a Mac, the equaliser and the voice are left out for now. Reverb and echo on Fifthwheel's music need nothing from Linux.
 
@@ -1723,6 +1729,8 @@ where it is code.
 | Studio design, second round: dial 1 does nothing in Effects, but chooses the input there | Fixed: a tap does nothing, a turn does |
 | Studio design, second round: moving a take needs sound that is thrown away | True, but at the end and not at the start: the microphone stays open for up to 0.5 s more |
 | Studio design, second round: nobody builds the filter against rumble | Fixed: always on, with stage 6d |
+| Tracks and the loop: 7 findings | None is real. `Dial.value` is always 0 to 1, so the bass dial has one scale. A press while the loop is finishing is ignored on purpose, now written down. A stopped beat leaves no held notes, so place 0 does no harm. `_plan` skips notes whose end was sent. Pads 1-8 never reach `_press_beat_pad`. Dial 8 comes with the voice |
+| Reverb and echo: 7 findings | One real bug, fixed with a test: the third and fourth repeat of a long key ended too early. Two texts fixed. The rest declined: volume and reverb messages do reach the tape, through `Player.cc`; numpy stays a normal dependency, because the app starts the tuning; leaving Jam, Lessons or Code does end the echo; a sentence as the marker for the voice hint is harmless |
 | Mac login: installing it again shows a command that launchd refuses | Fixed: it first says to unload the old one, with a test |
 | Mac login: the remove command says "stopped" when nothing ran | Fixed, with a test |
 | Mac microphone: a device that does not say how many channels it has is left out, so "muted" could be wrong | Fixed: it counts, and is unknown |
