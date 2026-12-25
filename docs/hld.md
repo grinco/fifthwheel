@@ -814,7 +814,7 @@ without further work. Tried without a sound card: a take of 60 s loads in 5 ms, 
 to a hundredth of a millisecond. During a beat at 160 BPM, 12 takes of 60 s loaded in 2 ms, 6 at most, and the sound card missed no block. The alternative, a second player next to the synth, has its own clock and would drift.
 
 - **The start:** what a singer hears comes out of the speakers late, and what they sing goes in late. Both delays are asked from PipeWire
-  at each take, with one round of each device's clock, and the take is moved earlier by their sum. On a made-up desktop at 44.1, 48 and 96 kHz, drums that went back in as the voice were 3 to 12 ms late.
+  at each take, with one round of each device's clock, and the take is moved earlier by their sum. On a made-up desktop at 44.1, 48 and 96 kHz, drums that went back in as the voice were between 2 ms early and 12 ms late.
   We put 5 to 10 of these down to the way back in that test. Within a take nothing moved, except by one round of 5 ms when the computer was very busy. With the older
   PipeWire 1.0 and FluidSynth 2.3 of Ubuntu 24.04 in a container, without priority for sound, the drums were between 7 ms early and 1 ms late, and up to 5 ms apart within a take. No real card or Bluetooth was tried. So the microphone stays open for that long after the last bar, and at most 0.5 s, or the end would be missing. The 0.1 s before the first bar is kept too, for
   the dial below. A delay that a device does not say counts as 0. The player can correct what is left with dial 4 of Tuning, 100 ms earlier to 100 ms later. That correction is remembered.
