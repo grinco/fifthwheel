@@ -15,7 +15,8 @@ header strong { font-size: calc(3.4 * var(--u)); }
 #notice:not(:empty) { padding: 0.3em 0.6em; border-radius: 12px; background: var(--yellow); color: var(--ink); font-weight: 700; }
 main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 32vw 23vw; gap: 2vw; }
 .chord { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
-#state { font-weight: 700; }
+#state, #repeat { font-weight: 700; }
+#repeat { min-height: 1.2em; }
 #chord { font-size: calc(21 * var(--u)); font-weight: 700; line-height: 1.1; white-space: nowrap; }
 #chord.long { font-size: calc(13 * var(--u)); }
 #chord.longest { font-size: calc(9 * var(--u)); }

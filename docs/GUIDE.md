@@ -48,6 +48,7 @@ the first pad is 9 and the last is 16. Press it again to go back to 1-8.
 
 1. Hold dial 1 down until the page shows the menu. You can let go then.
 2. Press pad 1 for Jam, 2 for Lessons, 3 for Call or 4 for Code. In the other bank, use pads 9-12.
+   In Jam, pad 6 or 14 [repeats the chords](#let-the-chords-repeat).
 
 The menu closes by itself after 2 seconds, and you stay in the mode you were in. The name of the mode is at the top
 left of the page.
@@ -74,6 +75,24 @@ A tap on dial 1 switches between them. The line above the dials on the page says
 
 In both, a harder hit is louder, and another chord pad replaces the chord.
 
+### Let the chords repeat
+
+When the chords repeat, both hands are free for a melody on the keys.
+
+1. Start the beat, pad 14, and play your chords over it. A new chord on the first beat of a bar works best.
+   Chords from before the beat started do not count.
+2. Hold dial 1 until the menu shows, then press pad 6, "Repeat". The chords go on in time with the drums.
+
+The page says "Chords repeat" and which chord comes next.
+
+- **No chords of your own yet?** Do only step 2. You hear a ready-made round of the style, such as the
+  twelve-bar blues, and the beat starts by itself.
+- **You made a mistake?** Play the round twice in a row without one. Only that part repeats.
+- **To play the chords yourself again,** press any chord pad.
+- **To stop repeating** and keep the beat, hold dial 1 and press pad 6 again. Pad 14 stops the beat and the chords.
+- Another key, beat, tempo or a drum fill works as always. A new key begins with the next chord. In another style, your own
+  round keeps its pads, and a ready-made one changes to the round of that style.
+
 ### All controls in Jam
 
 | Control | Does |
@@ -85,7 +104,7 @@ In both, a harder hit is louder, and another chord pad replaces the chord.
 | Pad 14 | Start or stop the beat |
 | Pad 15 | Tap two or more times to set the tempo |
 | Pad 16 | Next instrument for the keys |
-| Dial 1 | Turn: another key. Tap: sticky or held chords. Hold: the mode menu |
+| Dial 1 | Turn: another key. Tap: sticky or held chords. Hold: the menu, for another mode or to repeat the chords |
 | Dial 2 | Tempo |
 | Dials 3, 4 and 5 | Volume of the drums, chords and keys |
 | Dial 6 | Tone: warm, clear or bright |

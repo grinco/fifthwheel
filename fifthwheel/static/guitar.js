@@ -31,6 +31,7 @@ function draw(state) {
 
   document.body.className = now.state;
   $("state").textContent = STATES[now.state];
+  $("repeat").textContent = jam.repeat;
   $("chord").textContent = now.chord;
   $("chord").className = now.chord.length > 4 ? "longest" : now.chord.length > 2 ? "long" : "";
   $("shape").textContent = `${now.shape} shape${drawFrets("frets", now.frets)}`;

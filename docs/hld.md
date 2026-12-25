@@ -164,7 +164,8 @@ Python adds noticeable delay, only the Device and Sound parts would be rewritten
 **Hold the click on dial 1 for half a second without turning it** and the menu opens, while the
 dial is still held. All 16 pads and the page then show the menu: pad 1 is the first mode, pad 2
 the next, and pads 9-16 repeat them, so the bank does not matter. The current mode is white, the
-others blue and the rest dark. Press a pad to choose. The menu closes 2 s after it opened, or
+others blue and the rest dark. From Jam, pad 6 is there too: it repeats the chords (section 4) and
+stays in Jam. Press a pad to choose. The menu closes 2 s after it opened, or
 when a mode is chosen.
 
 - **A tap on dial 1 shorter than half a second belongs to the mode.** In Jam it switches between
@@ -293,6 +294,45 @@ a set number of minutes before the end.
 - **Chord sound:** an electric piano gives the attack and a warm pad holds the note, because
   piano sounds fade within seconds. Harder hits are louder. In 281 hits on the real pads half
   read 15 or less out of 127 and the hardest 107, so soft hits are raised.
+- **Chords can repeat by themselves,** so that both hands are free for the keys (`repeat.py`). Tested in
+  software only.
+  - **The control** is pad 6 or 14 in the menu of dial 1, while Jam is the current mode: "Repeat" in cyan,
+    then "Stop repeating" in white. It never stops the music. Pads 5 and 7 stay free.
+  - **What repeats** is what was played over the beat, each chord on its nearest beat, in whole bars from
+    the bar of the first chord. When the last bars are the same round twice, of 1, 2, 4, 8 or 12 bars,
+    it is one of them, so an early mistake drops out. A round that has begun again also counts once.
+    One chord alone is no such round, because the last chord often lasts for some bars.
+  - **The end of a round** played once: its last chord lasts as long as the one before it, or longer if
+    that makes 1, 2, 4, 8, 12 or 16 bars and they have passed. So the time to open the menu adds nothing. At most the
+    last 16 bars count. Gaps are not kept: each chord rings until the next.
+  - **With no chords yet, or no beat,** it plays the ready-made round of the style below, from the next bar,
+    and starts the beat if needed. After a stop, "Repeat" goes on with the same round until the beat stops. One new chord
+    does not replace it, two different ones do.
+  - **It ends** with pad 6 in the menu, a chord pad, the end of the beat, another mode, a lost MiniLab or a normal stop. A chord pad then does what it always does, so with sticky chords the pad
+    of the ringing chord stops it. Pad 6 leaves a sticky chord ringing and ends a held one. Pad 14 ends the chord too, or it would
+    drone on. Repeating is never remembered.
+  - **The round is kept as pad numbers.** The wheel and dials 7 and 8 count from the next chord. On a
+    change of style, a ready-made round becomes that of the new style, from the next bar. The player's
+    own round keeps its pads. Every chord has the same medium loudness.
+  - **Lights, page and `/guitar`** show each chord as if its pad had been pressed, and both pages say
+    "Chords repeat. Next: C7".
+  - **Timing:** the drums ask for the chord of each beat when they plan that beat, up to 150 ms ahead, and
+    FluidSynth's sequencer starts both at the same millisecond. A turn of the wheel in between
+    asks again. Measured without a sound card over 31 or more chords: 0 ms between kick and chord, also when the tempo jumps
+    between 60, 160 and 90 BPM, and at most 1 ms when the app wakes only every 170 ms. The chord's own
+    sound takes some 20 ms to swell, as it does when played by hand. A chord missed in a longer
+    stall starts as soon as the app is back. At fast tempos a slow strum is shortened, to end before the next chord is planned.
+
+  | Style | Ready-made round, one bar each, in C | Source |
+  |---|---|---|
+  | Folk | C G Am F | [I V vi IV](https://en.wikipedia.org/wiki/I%E2%80%93V%E2%80%93vi%E2%80%93IV_progression), as in "Wagon Wheel" |
+  | Rock | C5 B♭5 F5 F5 | [I ♭VII IV](https://fretjam.com/mixolydian-mode-guitar.html), as in "Sweet Home Alabama" |
+  | Blues | C7 C7 C7 C7, F7 F7 C7 C7, G7 F7 C7 G7 | [Twelve-bar blues](https://en.wikipedia.org/wiki/Twelve-bar_blues), with the V in the last bar |
+  | Country | C F C G7 | [I IV I V](https://guitarlobby.com/country-chord-progressions) |
+  | Funk | Cm7 F9 | [i7 to IV](https://guitarworld.com/uncategorized/string-theory-jimmy-brown-effective-tactics-soloing-over-repeating-two-chord-vamp), one bar each. The ninth is ours |
+  | Jazz | Dm7 G7 Cmaj7 Cmaj7 | [ii V I](https://en.wikipedia.org/wiki/Ii%E2%80%93V%E2%80%93I_progression) |
+
+  Only the sources for Blues and Funk give the bars. The other lengths are our own choice.
 - **Voicing:** a bass root plus the inversion closest to the last chord.
 - **Lights:** majors yellow, home magenta, minors cyan, style pads blue, the ringing chord
   white. The chosen beat is white and the others yellow. Fill is cyan while the beat plays;
@@ -934,3 +974,6 @@ where it is code.
 | Remembered settings: the guide put the tick of the current song on pads 7 and 8 | Fixed: they show the songs before and after it |
 | Remembered settings: a mistake while collecting them could stop the app | Declined: they are plain text and numbers, and the tests write all of them |
 | Remembered settings: the file has no version number | Declined: each value is checked by itself, so an older file loses only what no longer fits |
+| Repeat: the guide did not say that chords from before the beat do not count | Fixed |
+| Repeat: a chord could start twice after a stall | Not so: the missed chord is planned once, when the app is back |
+| Repeat: the menu knows Jam by name, and a sixth mode would lose its pad | Declined: there are four modes. Pads 5 and 7 are free, because the fifth mode is only in a test |
