@@ -782,3 +782,6 @@ where it is code.
 | Lesson counter: after a missed change it can say "D in 5" with 4 beats to a chord | As meant: the next change is really 5 beats away |
 | Lesson counter: the guide did not name everything that stops Listen | Fixed |
 | Lesson counter: no test holds the measured delays | Not adopted: they depend on the computer. The tests hold wider limits |
+| More songs: the notes of the chords look wrong | Not so: chords are numbered around the wheel of fifths, so one step is a fifth. Tests check the spelling |
+| More songs: the hint for power chords goes by the number of notes | Not a defect: the songs have only chords of three notes and power chords of two |
+| More songs: the test for a dial's end may look at another dial | Not so: the first dial in Lessons is dial 2, and the test failed without the fix |
