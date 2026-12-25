@@ -5,7 +5,7 @@ import asyncio
 
 import aiohttp
 import pytest
-from test_extension import chrome_command, started_chrome
+from test_extension import Tab, chrome_command, started_chrome
 
 from fifthwheel import window
 from fifthwheel.server import FILES, Display
@@ -96,13 +96,15 @@ async def test_chrome_can_install_the_page(tmp_path, unused_tcp_port):
     try:
         async with aiohttp.ClientSession() as web, web.get(address + "/app.webmanifest") as answer:
             assert answer.content_type == "application/manifest+json"
-        target = (await chrome.ask("Target.createTarget", url=address))["targetId"]
+        target = (await chrome.ask("Target.createTarget", url="about:blank"))["targetId"]
         tab = await chrome.ask("Target.attachToTarget", targetId=target, flatten=True)
-        for _ in range(100):  # while the page loads, the address of its manifest is empty
-            found = await chrome.ask("Page.getAppManifest", tab["sessionId"])
-            if found["url"]:
+        await chrome.ask("Page.navigate", tab["sessionId"], url=address)
+        page = Tab(chrome, target, tab["sessionId"])
+        for _ in range(300):  # Chrome can lose a question about a page that is still loading
+            if await page.run("document.readyState") == "complete":
                 break
             await asyncio.sleep(0.05)
+        found = await chrome.ask("Page.getAppManifest", tab["sessionId"])
         assert found["url"] == address + "/app.webmanifest"
         assert found["errors"] == []
         assert "Fifthwheel" in found["data"]
