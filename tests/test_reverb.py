@@ -307,13 +307,16 @@ def test_the_loudness_stays_within_1_db(effects, instrument):
     assert abs(decibels(with_effects.mean(axis=1)) - decibels(plain.mean(axis=1))) < 1
 
 
-@pytest.mark.parametrize("size", [0, 1])
-@pytest.mark.parametrize("bpm", [92, 160])
-def test_nothing_clips_with_every_effect_and_volume_at_full(size, bpm):
+@pytest.mark.parametrize(  # the highest peaks of all beats and four tempos
+    ("version", "bpm", "bass", "size", "repeats"),
+    [(28, 120, False, 1, 0), (16, 160, True, 0, 0), (16, 92, True, None, 1), (41, 92, True, 1, 1)],
+)
+def test_nothing_clips_with_effects_and_every_volume_at_full(version, bpm, bass, size, repeats):
     synth = Rendered(driver=None)
-    everything(synth)
-    synth.reverb(1, 1, size, 1)
-    peak = loudest_peak(synth, pattern_number("Rock", 1, True), NAMES.index("Organ"), bpm, True)
+    if size is not None:
+        synth.reverb(1, 1, size, 1)
+    synth.echo(repeats, MOST_TIMES, 0.5)
+    peak = loudest_peak(synth, version, NAMES.index("Organ"), bpm, bass)
     synth.close()
     assert peak < clips_from()
 

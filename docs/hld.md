@@ -838,15 +838,17 @@ have no effect until section 4.4 is built. A view over any mode (section 3.1).
   the sound itself for the reverb, and about 10 dB for the chorus of the organ, the synth lead and the warm pad. "Off" is exactly that: every sample is the
   same as in an app without effects, heard and recorded, also after an effect was on. The effect adds to it. The chorus is never changed.
 - **How much reverb each part gets:** keys, their echo, the loop and the chords all of dial 1, the lowest note of a chord half, the drums a fifth and
-  the bass none, or it turns to mud. All drums of a kit share one MIDI channel, so the kick cannot get less than the snare. That is why the whole kit gets
-  little. The chime and the sound of Code get none.
+  the bass nothing extra, or it turns to mud. All drums of a kit share one MIDI channel, so the kick cannot get less than the snare. That is why the whole kit gets
+  little. The chime and the sound of Code get nothing extra either. What the font sends by itself, for the bass 29 dB below its sound, goes
+  into the chosen room too.
 - **How the loudness stays:** a full reverb adds about 1.2 dB, and a full echo 1 dB. The keys and chords go down by as much, through their MIDI volume, so it is
   on the tape too. FluidSynth's reverb gets louder with its size, so the size stops at 0.8 of 1 and its level goes down as it grows.
 - **Echo:** a repeat is as long as its key was held, and gets the tempo and settings of the moment when the key was pressed. A turn of the
   tempo changes the next keys, not the repeats that are on their way. It ends at once with another mode, another instrument, a lost MiniLab, or when it is
   turned off. Repeats take turns on two channels, so one does not cut off the one before.
 - **Voices:** the synth may sound 512 notes at once in place of 256, because very fast playing on Strings with an echo needed more, and then some
-  voices never ended. At most 80 repeats are on their way. A key beyond that sounds without any.
+  voices never ended. With 20 keys a second at 160 BPM, Strings need 382. Only a hand that slides over the keys for seconds, 50 a second, reaches the limit;
+  then the synth drops old notes, and all still end. At most 80 repeats are on their way. A key beyond that sounds without any.
 - **The voice** goes through `voice_effects.py`: plain functions on a list of samples, at any sample rate, without anything of the app. They run in the process that
   tunes a take, because numpy is slow to load. With an echo the result is longer than the take.
 - **All effects off** also leaves out the filter against rumble and the softer "s", so a take is heard as it was sung.
@@ -854,17 +856,17 @@ have no effect until section 4.4 is built. A view over any mode (section 3.1).
 | Measured, without a sound card | Result |
 |---|---|
 | Loudness with reverb, echo or both at full, six instruments with chords, in stereo and in mono | Within 1 dB of the same music without |
-| Loudest peak with every volume at full and both effects at full | 0.89 of full scale, as without |
+| Loudest peak with every volume at full: all beats, four tempos with or without bass, the organ | 0.93 of full scale with a full reverb, 0.88 with a full echo, 0.90 with both, 0.91 without |
 | Repeats against the tempo, at 60, 92 and 160 BPM | Within 1 ms |
 | Work of one processor core while playing 20 keys a second on the piano | 2% without effects, 3 to 6% with both |
-| The same on Strings, the heaviest | 3 to 4% without, 6 to 14% with both |
+| The same on Strings, the heaviest | 3 to 4% without effects, 6 to 14% with both |
 | One press of a key, in the app's own thread | 0.02 ms without echo, 0.05 with |
 | One step of a dial of Reverb | 0.1 ms, and no click in a held chord while the size turns |
 | All effects of the voice at full on a take of 60 s | 1.3 s at 48 kHz, 6 s at 96 kHz |
 | Warmth on a high tone of 5 kHz: sound that is not an overtone | 112 dB below the tone. With the usual sample rate: 34 dB |
 
 - **Only the equaliser works on other apps.** Reverb and the rest do finished music more harm than good, and tuning cannot work on it.
-- **Channels:** reverb and echo are set for each MIDI channel. The loop has 16 and 17, the voice 18, and the echo of the keys 19 and 20. The synth has more than enough: 256.
+- **Channels:** reverb and echo are set for each MIDI channel. The loop has 16, 17 and 21 to 24, the voice 18, and the echo of the keys 19 and 20. The synth has more than enough: 256.
 - On a Mac, the equaliser and the voice are left out for now. Reverb and echo on Fifthwheel's music need nothing from Linux.
 
 ## 5. Code

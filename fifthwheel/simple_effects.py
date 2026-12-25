@@ -12,6 +12,7 @@ TICK = 0.02  # of a dial's way, for one tick of dial 1
 YOURS = "Your own"  # settings that are on no pad
 LENGTHS = {0: ("Half a beat", 0.5), 1: ("Three quarters", 0.75), 2: ("A whole beat", 1.0)}
 TIMES = {1: "Once", 2: "Twice"}
+VOICE = "The voice is one that you recorded. Without one, its dial changes nothing."
 ONLY_VOICE = "It changes only a voice that you recorded. Without one, you hear no change."
 
 
@@ -120,14 +121,14 @@ class Simple:
             "curve_name": self.chosen,
             "about": self.about,
             "path": self.path,
-            "message": "",
+            "message": VOICE if self.path != ONLY_VOICE else "",
         }
 
 
 def reverb() -> Simple:
     return Simple(
         "Reverb", 3, "The sound of a room around the music.",
-        "It changes the keys, the chords and a recorded voice. The drums get a little of it, and the bass none.",
+        "It changes the keys, the chords and a voice. The drums get a little, and the bass nothing extra.",
         [(Dial("Music", 0), percent), (Dial("Voice", 0), percent), (Dial("Size", 0), size),
          (Dial("Tone", 0), brightness)],
         [("Small room", [50, 50, 0, 60]), ("Big room", [50, 50, 45, 50]),
@@ -140,7 +141,7 @@ def reverb() -> Simple:
 def echo() -> Simple:
     return Simple(
         "Echo", 4, "Each note comes again, softer each time, in time with the beat.",
-        "It changes the keys and a recorded voice. The chords, drums and bass stay as they are.",
+        "It changes the keys and a voice. The chords, drums and bass stay as they are.",
         [(Dial("Keys", 0), percent), (Dial("Voice", 0), percent),
          (Dial("How often", 0, 1, MOST_TIMES), times), (Dial("Length", 0, 0, 2), length)],
         [("Just a touch", [50, 40, 1, 0]), ("One answer", [100, 80, 1, 2]),

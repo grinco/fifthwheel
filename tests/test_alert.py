@@ -185,7 +185,7 @@ def test_keys_play_the_safe_notes_of_jam_and_end_with_code(code):
     code.handle(Key(71, 90), 0)
     assert sound.take() == [("key_on", 67, 90), ("key_off", 67), ("key_on", 71, 90)]
     code.stop()
-    assert sound.take() == [("key_off", 71)]
+    assert sound.take() == [("key_off", 71), ("end_echo",)]
     assert not code.jam.held
 
 

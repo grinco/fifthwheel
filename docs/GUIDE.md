@@ -131,9 +131,9 @@ Hold dial 1 until the menu shows, then press pad 8, "Effects". What you play goe
 3. Pads 9-16 have ready-made settings, such as "Small room" and "Big hall". Or turn dials 1-4. The page names them.
 
 - **Pad 7 turns all effects off** and on again. Off is exactly the sound without them, and keeps your settings.
-- **Reverb** changes the keys and chords. The drums get a little, and the bass none, so that it stays clear.
+- **Reverb** changes the keys and chords. The drums get a little, and the bass nothing extra, so that it stays clear.
 - **Echo** follows the tempo of the beat. It repeats only the keys. After a turn of the tempo, the next key has the new time.
-- **Even out and Warmth,** pads 5 and 6, are for a recorded voice. Fifthwheel cannot record one yet, so they change nothing now.
+- **Even out and Warmth,** pads 5 and 6, "Only the voice" and the Voice dial are for a recorded voice. Fifthwheel cannot record one yet, so they change nothing now.
 - **A recording has the reverb and the echo too.**
 - Nothing gets louder: with an effect on, the keys are turned down a little to make up for it.
 

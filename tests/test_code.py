@@ -331,10 +331,3 @@ async def test_one_action_at_a_time(rig):
 
 def test_uses_the_real_terminal_by_default():
     assert Code(Jam(FakeSound())).sessions._alive is terminal.running
-
-
-def test_leaving_code_ends_the_echo_of_the_keys(code):
-    code.jam.sound.take()
-    code.handle(Key(67, 90), 0.0)
-    code.stop()
-    assert code.jam.sound.take() == [("key_on", 67, 90), ("key_off", 67), ("end_echo",)]
