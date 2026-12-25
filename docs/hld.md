@@ -1054,3 +1054,6 @@ where it is code.
 | Drums: Jazz "Ballad" fails its own test of the backbeat | Not so: the test passes |
 | Drums: a fill asked for early in beat 4 lasts one beat | Not so: beat 4 is planned already when it sounds, so the next bar gets it |
 | Drums: `pattern_number` repeats the order of `BEATS` | Declined: a test checks them against each other |
+| Meeting timer: the guide said the length never goes into the next call | Fixed: within a minute it does, and so does the time |
+| Meeting timer: its dials could take turns away from the mixer | Not so: the app gives dials 9-15 to the mixer and dial 16 to Jam first, so Call never sees them |
+| Meeting timer: dial 2 keeps its place after a call | As meant: only the length goes to off. The dial is still followed, so the next call starts without a jump |
