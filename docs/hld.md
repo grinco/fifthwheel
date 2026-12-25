@@ -400,7 +400,7 @@ The meeting timer in Call never makes a sound (section 6.4).
   - **Loudness:** at the volumes of a first start, the loudest 200 ms of the bass alone have about the same power as those of
     the drums (1 dB less on average) and of the chords (1 dB more). Weighted for the ear they are 7 and 8 dB below, because
     the ear hears low notes less. With every volume at full, the bass
-    clipped in 54 of 2304 renders, so it is a little softer than the dial says and the top volume of everything went down
+    clipped in 54 of 2304 renders in all 12 keys, and 12 clipped without it, so it is a little softer than the dial says and the top volume of everything went down
     1.1 dB. Measured once, with FluidSynth 2.6.4: none of 4608 renders clips with the bass (every version, all 12 keys, at 60, 92, 120 and
     160 BPM, with a fill, with one chord and with repeating ones), nor any of 4608 without it. The closest is 0.1 dB below.
   - **The page** and `/guitar` say "with bass" in the line about the beat. The shapes for
@@ -463,7 +463,7 @@ The meeting timer in Call never makes a sound (section 6.4).
     versions and the beat of Lessons are within 2.8 dB of each other.
   - **No clipping:** with every volume at full, a beat with a chord and three organ keys clipped in
     30 of 36 renders of the old beats. So kicks and toms are held back in Jam, and the top volume of
-    everything went down another 1.6 dB, also in Lessons, and later 1.1 dB more for the bass. This was measured before the bass once, with FluidSynth
+    everything went down another 1.6 dB, also in Lessons, and later 1.1 dB more for the bass. Measured once before the bass, in G only, with FluidSynth
     2.6.4: none of 388 renders clips (every version at 60, 92, 120 and 160 BPM, with and without a
     fill), nor any of 768 with repeating chords. The closest is 0.13 dB below. The tests render fewer
     each time: every version at 120 and 160 BPM with a fill, and one beat with each instrument. In CI,
