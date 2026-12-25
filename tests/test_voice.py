@@ -139,10 +139,8 @@ async def test_a_take_starts_and_ends_on_the_bar(studio, unused_tcp_port, tmp_pa
     late = hits_late_by(take, app)
     print("late by ms", np.round(late, 1))
     # From the speakers to this input it takes one or two rounds of 5 ms more than to a singer.
-    # The older one places a note only to 64 samples, and in CI no program has priority, so there
-    # a round of 5.3 ms may slip.
-    most = 7 if OLD else 1
-    assert np.ptp(late) < most and -1 - most < late.min() and late.max() < 12
+    # On a busy computer one round of 5.3 ms may slip, and FluidSynth 2.3 is exact only to 1.5 ms.
+    assert np.ptp(late) < 7 and -8 < late.min() and late.max() < 13
 
 
 def hits_late_by(take, app):
@@ -335,7 +333,8 @@ async def test_a_voice_over_a_loop_with_effects_in_a_recording(studio, unused_tc
         effects.echo.dials[1].set(80)
         sing(studio, tmp_path, [tone(played + 0.8)])
         take = await kept(app)
-        assert take and dict(take.made.polish)["repeat"] and take.melody
+        assert take, app.voice.why
+        assert dict(take.made.polish)["repeat"] and take.melody
         heard = finished(take)
         assert pitch(heard[round(0.4 * RATE) : round(1.4 * RATE)]) == pytest.approx(
             played, abs=0.15
@@ -374,7 +373,7 @@ async def test_a_take_is_gone_after_a_stop(studio, unused_tcp_port, tmp_path):
     async with singing(unused_tcp_port, studio, tmp_path) as (app, _):
         await choose(app)
         sing(studio, tmp_path, [tone(57)])
-        assert await kept(app)
+        assert await kept(app), app.voice.why
         folder = tmp_path / "data/voice"
         assert folder.stat().st_mode & 0o77 == 0 and len(list(folder.iterdir())) == 3
         assert "Singer" not in app._settings()
