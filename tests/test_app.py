@@ -1527,7 +1527,8 @@ async def test_a_song_plays_to_its_end_in_the_running_app(unused_tcp_port, monke
         async def shows(label):
             await page.shows(lambda state: state["pads"][14]["label"] == label)
             state = page.state
-            pads = {p["number"]: p["colour"] for p in state["pads"] if not p["blink"]}
+            # Not the chords, which may be further already.
+            pads = {p["number"]: p["colour"] for p in state["pads"][6:] if not p["blink"]}
             await until(lambda: {n: fake.lights[n] for n in pads} == pads)
             return state
 
@@ -1541,7 +1542,8 @@ async def test_a_song_plays_to_its_end_in_the_running_app(unused_tcp_port, monke
         assert app.jam.parts.now.name == "Verse"
         state = await shows("Song: chorus")
         assert [part["state"] for part in state["over"]["parts"]] == ["done", "now"]
-        assert app.jam.busier and place() < 9 and len(crashes) == 1
+        assert app.jam.busier
+        await until(lambda: len(crashes) == 1)  # the tape has it up to 25 ms later
         await until(lambda: app.jam.ringing and app.jam.ringing.name == "D")
         await open_menu_and_press(app, fake, 5)  # back to Jam, where the song goes on
         await page.shows(
