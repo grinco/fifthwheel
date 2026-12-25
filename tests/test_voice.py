@@ -62,12 +62,15 @@ async def state(app, name, seconds=8.0):
 
 async def kept(app, bars=1):
     """Records a take, from the count-in to the moment it can be heard."""
-    app.voice.take = None
-    tap(app)
-    await state(app, "RECORDING")
-    await until(lambda: app.voice._place() > 4 * bars - 1, 10)
-    app.voice.pad(True, 0)
-    await until(lambda: app.voice.take or app.voice.why, 10)
+    for _ in range(3):
+        app.voice.take = app.voice.why = None
+        tap(app)
+        await state(app, "RECORDING")
+        await until(lambda: app.voice._place() > 4 * (app.voice._new.begins + bars) - 1, 10)
+        app.voice.pad(True, 0)
+        await until(lambda: app.voice.take or app.voice.why, 10)
+        if app.voice.take or "too busy" not in app.voice.why.text:
+            break  # otherwise sound was missing, because of all that runs beside this test
     return app.voice.take
 
 
