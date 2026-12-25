@@ -93,7 +93,11 @@ def test_nothing_played_is_no_loop(ends):
         ((0, 5), 6, 2),
         ((0, 4, 8), 9, 4),  # three bars, and the fourth stays empty
         ((0, 12), 16.4, 4),  # the bar of the press has no note, so it does not count
-        ((0, 12, 16), 16.4, 8),  # and here it has one
+        ((0, 12, 16), 16.4, 4),  # a late press: the first beat was for the next round
+        ((0, 12, 16), 16.99, 4),
+        ((0, 12, 16), 17.0, 8),  # later in the bar, its notes count
+        ((0, 4, 8), 8.5, 2),
+        ((0,), 0.5, 1),  # there is no bar before it
         ((0, 60), 63, 16),
         ((0, 9), 63, 4),
     ],
@@ -127,6 +131,37 @@ def test_nothing_is_heard_again_while_the_first_layer_is_recorded():
         assert not heard(loop, beat, 68), beat  # until it closes by itself, after 16 bars
     loop.press(43.9)
     assert not heard(loop, 44, 68) and len(heard(loop, 68, 132)) == 36
+
+
+def test_a_late_press_leaves_out_what_was_struck_since_the_bar():
+    loop = Loop()
+    loop.press(0)
+    play(loop, 4, 5)
+    loop.key_on(62, 90, 7, 0, C, 4)  # held over the bar
+    loop.key_on(67, 90, 8.02, 0, C, 4)  # the first note of the next round
+    loop.press(8.3)
+    assert (loop.state, loop.bars) == (State.PLAYING, 1)
+    for key in (62, 67):
+        loop.key_off(key, 10)
+    assert heard(loop, 12, 16) == [(12, 60), (13, 60), (15, 62)]
+    assert [note.beats for note in loop.notes(30, C, ALL)] == [1]  # until the bar, and no longer
+
+
+def test_a_late_press_after_sixteen_bars_only_closes():
+    for late, state in ((68.4, State.PLAYING), (69.1, State.LAYER_WAITING)):
+        loop = Loop()
+        loop.press(0)
+        play(loop, *range(4, 68))
+        loop.tick(68.01)  # closed by itself
+        play(loop, 68.05)
+        loop.press(late)
+        assert (loop.state, loop.bars, len(loop.layers[0])) == (state, 16, 64)
+    loop = Loop()
+    loop.press(0)
+    play(loop, *range(4, 68))
+    loop.press(68.2)
+    loop.press(68.6)  # a second press is meant
+    assert loop.state is State.LAYER_WAITING
 
 
 def test_after_the_press_only_a_bar_that_counts_still_takes_notes():

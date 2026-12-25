@@ -105,7 +105,8 @@ To go back, hold dial 1 and press pad 5 again. That stops nothing either.
 
 1. Press the bank button for pads 9-16, then pad 12, "Loop: empty". You hear four clicks, and then the drums.
 2. Play a short tune on the keys. Start with the drums, right after the clicks.
-3. In the last bar of your tune, press pad 12 again, before the next bar begins. At the end of the bar, the tune comes round again by itself.
+3. In the last bar of your tune, press pad 12 again. At the end of the bar, the tune comes round again by itself.
+   Up to one beat late is fine too.
 4. To play something over it, press pad 12. It waits for the next bar. Play, for as many rounds as you like, and press pad 12 when you are done.
 
 | Control in Tracks | Does |
