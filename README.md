@@ -71,7 +71,7 @@ Quit GarageBand while you use Fifthwheel. It hears the MiniLab too, so you would
 | Does not work on a Mac | What you see |
 |---|---|
 | Dials 9-15: the microphone, the speakers and the volumes of apps | "Unknown" for the microphone, and "Linux only" for the others |
-| Muting the microphone | It always says "unknown", also when you muted it in macOS |
+| Muting the microphone | It says "unknown", also when you muted it in macOS. Only a mute in Google Meet shows, through the Chrome extension |
 | Showing a session's window and sending prompts in Code | The page says that it cannot |
 | Starting by itself after login, and `--apps` | A sentence in the terminal |
 | The tray icon | Nothing. Open the page in your browser |

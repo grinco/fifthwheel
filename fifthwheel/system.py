@@ -5,5 +5,5 @@ import sys
 MAC = sys.platform == "darwin"
 MAC_LACKS = (
     "On a Mac, Fifthwheel cannot see or change the microphone or the volume of other apps, "
-    "and cannot send prompts to Claude Code."
+    "and cannot show Claude Code's windows or send prompts to it."
 )

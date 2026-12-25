@@ -16,6 +16,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Protocol
 
+from . import system
 from .audio import MIC, Audio
 from .device import Event, Pad
 from .mixer import Mixer
@@ -452,7 +453,8 @@ class Call:
         if self.camera_warning:
             warnings.append(CAMERA_WARNING)
         if self.link.lost:
-            warnings.append("The Meet extension is gone. Mute acts on the system microphone.")
+            how = "Mute in the call" if system.MAC else "Mute acts on the system microphone"
+            warnings.append(f"The Meet extension is gone. {how}.")
         if self.link.calls > 1:
             warnings.append("Two calls are open")
         return warnings

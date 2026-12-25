@@ -89,7 +89,8 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   login service (systemd), `--apps`, and showing windows and sending prompts in Code (`/proc`).
   - The page and the terminal say so in one sentence. The system microphone is always "unknown"
     there. Only Google Meet itself, through the extension, can make the page say "muted" (6.2).
-  - `system.MAC` is the only switch. The app then simply runs without its Desktop part.
+  - `system.MAC` is the switch for all of this, except the tray icon, which asks for
+    Linux. The app then simply runs without its Desktop part.
   - CoreAudio asks for 512 or more samples at once. FluidSynth gives no sound at all if its
     `audio.period-size` times `audio.periods` is less, so the small values for PipeWire are not used.
     Seen on GitHub's Mac: with 256 its clock stood still, with 1024 and 4096 it ran.
@@ -864,3 +865,7 @@ where it is code.
 | Tray: the page's icons are not in the change | Not so: they are, and only the review did not get them. CI has Chrome, so the test for them runs there |
 | Tray: no second try without a session bus, and no time limit for a panel that hangs | Declined: systemd gives a user service the address of the bus, and the bus answers for a panel that is gone |
 | Tray: a browser starter that has ended is not cleaned up | Declined: Python does it at the next click, so there is at most one |
+| Mac: the sound buffer of 4096 is heard as delay | Not so: on a Mac it is only the most that CoreAudio may ask for at once (`fluid_coreaudio.c`). The real delay has not been measured |
+| Mac: the README says that the microphone is always unknown, but Google Meet can confirm a mute | Fixed |
+| Mac: the page did not say that Code cannot show windows | Fixed |
+| Mac: without the extension, the page said that mute acts on the system microphone | Fixed, with a test |
