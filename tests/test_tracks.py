@@ -9,7 +9,7 @@ from fifthwheel.memory import Saved
 from fifthwheel.modes import Modes
 from fifthwheel.tracks import Tracks
 
-DARK = {13, 15}  # built later
+DARK = {13}  # built later
 
 
 @pytest.fixture

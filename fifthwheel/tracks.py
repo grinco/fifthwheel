@@ -5,10 +5,11 @@ from .beats import BAR
 from .device import DialAt, Event, Pad
 from .dial import Dial
 from .jam import MENU_REPEAT, Jam
-from .loop import MOST_LAYERS, State
+from .loop import MOST_LAYERS, Loop, State
 from .memory import QUIET, Saved, is_number
 from .modes import Mode
 from .pads import PadState
+from .parts import SONG, Part
 
 DRUMS, BASS, REPEAT, LOOP, VOICE, PART, UNDO = 9, 10, 11, 12, 13, 15, 16
 HOLD_SECONDS = 0.5  # a press that lasts longer is no longer a tap
@@ -24,7 +25,9 @@ class Tracks:
         self.jam = jam
         self.dials = {6: Dial("Bass", 0.5, 0, 200), 7: Dial("Loop", 0.8)}
         self._undo_since: float | None = None  # when pad 16 went down
+        self._undoes: Loop | None = None  # the loop it is for. The part may change meanwhile
         self._left = 0  # seconds until it clears, once the pad is held
+        self._part_since: float | None = None  # when pad 15 went down
         for number in self.dials:
             self._apply(number)
 
@@ -33,6 +36,7 @@ class Tracks:
 
     def handle(self, event: Event, now: float) -> bool:
         jam = self.jam
+        jam.keep_up()
         match event:
             case Pad(9, True):
                 jam.choose_drums(not jam.drums)
@@ -43,10 +47,18 @@ class Tracks:
             case Pad(12, True):
                 self._press_loop()
             case Pad(16, True):
-                self._undo_since = now
+                self._undo_since, self._undoes = now, jam.loop
+            case Pad(15, True) if jam.parts.place is not None:
+                jam.leave_song()
+            case Pad(15, True):
+                self._part_since = now
+            case Pad(15, False):
+                since, self._part_since = self._part_since, None
+                if since is not None and now - since < HOLD_SECONDS:
+                    jam.turn_part()
             case Pad(16, False):
                 self._let_go(now)
-            case Pad(9 | 10 | 11 | 12 | 13 | 15):
+            case Pad(9 | 10 | 11 | 12 | 13):
                 pass
             case DialAt(number, position) if number in self.dials:
                 dial = self.dials[number]
@@ -59,7 +71,13 @@ class Tracks:
         return True
 
     def tick(self, now: float) -> bool:
-        """Counts while pad 16 is held, and clears when the time is up."""
+        """Counts while pad 15 or 16 is held, and acts when the time is up."""
+        if self._part_since is not None and now - self._part_since >= HOLD_SECONDS:
+            self._part_since = None
+            self.jam.play_song()
+            return True
+        if self._undoes is not self.jam.loop:
+            self._undo_since, self._left = None, 0
         if self._undo_since is None or not self.jam.loop.can_undo:
             return False
         before, held = self._left, now - self._undo_since
@@ -71,7 +89,8 @@ class Tracks:
         return self._left != before
 
     def close(self) -> None:
-        self._undo_since, self._left = None, 0
+        self._part_since = self._undo_since = None
+        self._left = 0
         for dial in self.dials.values():
             dial.position = None
 
@@ -88,7 +107,8 @@ class Tracks:
 
     def _let_go(self, now: float) -> None:
         since, self._undo_since, self._left = self._undo_since, None, 0
-        if since is not None and now - since < HOLD_SECONDS:
+        same = self._undoes is self.jam.loop
+        if since is not None and same and now - since < HOLD_SECONDS:
             self.jam.loop.undo(self.jam.place)
             self.jam.play_loop(removed=True)
 
@@ -122,9 +142,19 @@ class Tracks:
                 blink=loop.waits,
             ),
             VOICE: PadState("off", "Not built yet", "No voice yet"),
-            PART: PadState("off", "Not built yet", "No chorus yet"),
+            PART: self._part_card(),
             UNDO: self._undo_card(),
         }  # fmt: skip
+
+    def _part_card(self) -> PadState:
+        parts = self.jam.parts
+        if parts.place is not None:
+            words = f"Song: {parts.now.name.lower()}" if parts.place >= 0 else "Song: waiting"
+            return PadState("white", "Leave the song", words, blink=parts.place < 0)
+        if parts.change is not None:
+            return PadState("white", "Part", f"{parts.other.name}: waiting", blink=True)
+        colour = "cyan" if parts.now is parts.verse else "white"
+        return PadState(colour, "Hold: the song", parts.now.name)
 
     @property
     def _silent(self) -> bool:
@@ -161,6 +191,8 @@ class Tracks:
                 {"pad": REPEAT, "name": "Chords", "state": chords},
                 {"pad": LOOP, "name": "Loop", "state": self._loop_card().removeprefix("Loop: ")},
             ],
+            "part": jam.part_words() or "Pad 15: to the chorus. Hold it: the whole song",
+            "parts": self._parts_view(),
             "loop": {
                 "size": size,
                 "bars": loop.shown_bars,
@@ -171,6 +203,37 @@ class Tracks:
             "keys": jam.view()["keys"],
             "dials": self._dial_view(),
         }
+
+    def _parts_view(self) -> list[dict[str, str]]:
+        """All parts of the song while it plays, and else the two there are."""
+        parts = self.jam.parts
+        if parts.place is None:
+            coming = parts.next if parts.change is not None else None
+            return [
+                {
+                    "name": part.name,
+                    "state": "now" if part is parts.now else "next" if part is coming else "",
+                    "about": self._about(part),
+                }
+                for part in parts.both
+            ]
+        over = parts.ending(self.jam.place)
+        view = []
+        for i, name in enumerate(SONG):
+            state = "done" if i < parts.place + over else "now" if i == parts.place else ""
+            state = "next" if i == parts.place + 1 and not over else state
+            view.append({"name": name, "state": state, "about": ""})
+        return view
+
+    def _about(self, part: Part) -> str:
+        chords = [chord.name for chord in self.jam.chords()]
+        words = [" ".join(chords[pad - 1] for pad in part.pads(self.jam.style.name))]
+        if part is self.jam.parts.now and part.repeat.round is None:
+            words = ["Chords from pads 1 to 6"]
+        words.append("busier beat" if part.busier else "simple beat")
+        if layers := len(part.loop.layers):
+            words.append(f"loop with {layers} layer{'' if layers == 1 else 's'}")
+        return ", ".join(words)
 
     def _bass_words(self) -> str:
         if not self.jam.bass:

@@ -1,6 +1,8 @@
 // The view Tracks: what each track does, the notes of the loop, and the keys.
 "use strict";
 
+const PART_WORDS = { now: "Now", next: "Next", done: "Done", "": "" };
+
 function drawLoop(loop) {
   const [width, height] = [1200, 130];
   const bars = Math.max(1, loop.bars);
@@ -26,6 +28,8 @@ function drawTracks(root, state) {
   drawKeys(keys, state.keys);
   root.replaceChildren(
     el("div", "tracks-title", el("h1", "", "Tracks"), el("strong", "", state.song), el("strong", "", state.chord), el("span", "", "Back: hold dial 1, then pad 5")),
+    el("p", "tracks-part", state.part),
+    el("ol", "parts", ...state.parts.map((part) => el("li", part.state, el("strong", "", part.name), el("span", "", PART_WORDS[part.state]), el("span", "part-about", part.about)))),
     el("ul", "tracks", ...state.tracks.map((track) => el("li", "", el("span", "", `Pad ${track.pad}`), el("strong", "", track.name), el("span", "track-state", track.state)))),
     el("p", "tracks-next", state.next),
     drawLoop(state.loop),
