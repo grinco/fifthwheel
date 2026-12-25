@@ -12,3 +12,8 @@
 #effects .chart-side { text-anchor: end; dominant-baseline: central; font-size: 14px; fill: var(--soft); }
 #effects .chart-hertz { font-size: 15px; fill: var(--soft); }
 #effects .effects-about { margin-top: 24px; font-size: 34px; line-height: 1.25; }
+@media (min-width: 1100px) and (max-height: 1000px) {
+  #effects svg { min-height: 280px; }
+  #effects .chart-name { font-size: 20px; }
+  #effects :is(.chart-side, .chart-hertz) { font-size: 18px; }
+}

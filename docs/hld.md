@@ -60,6 +60,20 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   and the card are drawn from it, so they cannot disagree by design.
 - **The page can be installed as an app,** because it has a web app manifest and icons. Chrome and
   Safari need no service worker for that. An offline page would be of no use, so there is none.
+- **The page fits its window without scrolling** (`static/fit.js`), at every size from 1100 px wide. First
+  the style sheets save room in a lower window. If something still does not fit, the script makes the whole
+  page smaller with CSS `zoom`, in steps of 1%, so a new view or a longer text needs no rule of its own.
+  - It looks after each change of the page and of the window, before anything is painted. The page becomes
+    smaller at once. It becomes larger again only with another view, extra line or window, so it does not
+    jump with every line of text.
+  - Below 60% the texts would be too small to read, so there it scrolls, as it does in a narrower window.
+  - The browser's own zoom still works. Above 100%, which the script sees from the window's outer and inner
+    width, the page may be higher than the window by as much, and scrolls.
+  - `tests/test_fit.py` opens every mode and view with its fullest content in Chrome, from 1280x720 to
+    1920x1080. A new view adds its fullest content there. The smallest text was 10.7 px, at 1280x720 with all
+    extra lines at once, and 13 px from 1920x900 on.
+  - The header takes a second line when it must. Only the line about what Claude does, without its news, ends
+    in "…" when there is no room.
 - **The tray icon belongs to the running program** (`tray.py`), so it is there exactly while
   Fifthwheel runs, with or without the service. It is a StatusNotifierItem with a menu, over D-Bus.
   It asks for its place at the start and each time a tray appears, so a panel that starts later or
