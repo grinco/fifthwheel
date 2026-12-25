@@ -24,8 +24,8 @@ useful for detail but is no longer the plan.
 5. Every pad light matches its card on the screen, and the dials are useful in every mode.
 6. A stray touch never does harm.
 
-**Not in this version:** volumes and microphone on a Mac, SSH, a second screen, call apps other
-than Google Meet, desktop call apps, tmux, practice breaks, recording. See section 9.
+**Not in this version:** volumes and microphone on a Mac, SSH, call apps other than Google Meet,
+desktop call apps, recording. See section 9.
 
 ## 2. Shape
 
