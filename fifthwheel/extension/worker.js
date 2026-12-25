@@ -14,7 +14,7 @@ let failed = false; // the last try to reach Fifthwheel
 function send() {
   if (socket?.readyState !== WebSocket.OPEN) return;
   const calls = [...pages.values()].map((page) => page?.state).filter(Boolean);
-  socket.send(JSON.stringify({ calls }));
+  socket.send(JSON.stringify({ calls, version: chrome.runtime.getManifest().version }));
 }
 
 function connection() {
@@ -32,6 +32,29 @@ function tell(message) {
   for (const port of pages.keys()) port.postMessage(message);
 }
 
+// Fifthwheel has put another version into the folder. Never during a call, which would lose its buttons.
+function update() {
+  if (![...pages.values()].some((page) => page?.state)) chrome.runtime.reload();
+}
+
+// Pages that are open already get the script here, after an installation or an update. The one of an
+// older version stays in them, and does nothing without its extension.
+async function adopt() {
+  for (const { matches, js } of chrome.runtime.getManifest().content_scripts) {
+    for (const tab of await chrome.tabs.query({ url: matches })) {
+      const target = { tabId: tab.id };
+      try {
+        const func = () => typeof site === "undefined";
+        const [{ result: missing }] = await chrome.scripting.executeScript({ target, func });
+        if (missing) await chrome.scripting.executeScript({ target, files: js });
+      } catch {
+        // The tab was just closed, or shows an error page.
+      }
+    }
+  }
+}
+chrome.runtime.onInstalled.addListener(adopt);
+
 function connect() {
   if (socket || pages.size === 0) return;
   socket = new WebSocket(ADDRESS);
@@ -40,7 +63,11 @@ function connect() {
     send();
     show();
   };
-  socket.onmessage = (event) => tell(JSON.parse(event.data));
+  socket.onmessage = (event) => {
+    const message = JSON.parse(event.data);
+    if (message.do === "update") update();
+    else tell(message);
+  };
   socket.onclose = () => {
     socket = null;
     failed = pages.size > 0; // without a page it was closed on purpose

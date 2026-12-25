@@ -105,6 +105,7 @@ def run(tmp_path):
             program, env=env, capture_output=True, text=True, timeout=30, check=False
         )
 
+    run.home = home
     run.sounds = home / ".local/share/fifthwheel/soundfonts/GeneralUser-GS.sf2"
     return run
 
@@ -139,6 +140,8 @@ def test_damaged_sounds_are_refused(monkeypatch, file):
     assert "damaged" in setup.cannot_start()
 
 
-def test_shows_the_extension_folder(run):
-    folder = run("--extension").stdout.strip()
-    assert os.path.exists(f"{folder}/manifest.json")
+def test_copies_the_extension_to_documents(run):
+    result = run("--extension")
+    folder = run.home / "Documents/fifthwheel-extension"
+    assert result.returncode == 0 and str(folder) in result.stdout
+    assert (folder / "manifest.json").is_file()

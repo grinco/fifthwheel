@@ -2,10 +2,13 @@
 
 import asyncio
 import json
+import logging
 import time
 from collections.abc import Callable
 
 from aiohttp import WSMsgType, web
+
+log = logging.getLogger(__name__)
 
 PATH = "/extension"
 # Follows from the "key" in extension/manifest.json, so it is the same on every install. The Chrome
@@ -15,6 +18,7 @@ HEARTBEAT_SECONDS = 5.0
 SILENCE_SECONDS = 45.0  # the extension speaks every 20 s
 SEND_SECONDS = 1.0  # a command that waits longer could arrive when it is no longer wanted
 CONFIRM_SECONDS = 1.5  # the extension answers within 1 s, even if only with "unknown"
+UPDATE_ASKS = 3  # in one run, so that an extension from another folder cannot reload for ever
 HOLD_SECONDS = 1.0  # the extension ends push-to-talk when it is not renewed for this long
 
 # "mic", "camera" and "hand", each "on", "off" or "unknown", and "site". A hand can also be "none",
@@ -55,6 +59,8 @@ class Link:
         self.site = ""  # of the open call, or "Every call" when they differ
         self.mic = self.camera = self.hand = "unknown"
         self._on_change = on_change
+        self.newest: str | None = None  # the version of the extension that Chrome can load now
+        self._asks = 0  # how often one was asked to update itself
         # One connection for each Chrome profile that has the extension.
         self._outbox: dict[web.WebSocketResponse, asyncio.Queue[str]] = {}
         self._open: dict[web.WebSocketResponse, list[Call]] = {}  # from its first message on
@@ -109,6 +115,8 @@ class Link:
                     self.lost = False
                 self._open[socket] = calls
                 self._refresh()
+                if not calls:
+                    self._update(socket, json.loads(message.data).get("version"))
         except (TimeoutError, ValueError):
             pass  # silent or not understood, so its last word no longer counts
         finally:
@@ -119,6 +127,20 @@ class Link:
             self._refresh()
             await socket.close()
         return socket
+
+    def _update(self, socket: web.WebSocketResponse, version: object) -> None:
+        """Asks an extension of another version to load itself again. It does so only without a call.
+        Versions before 0.4.0 do not say which they are, and cannot do it."""
+        if not self.newest or not isinstance(version, str) or version == self.newest:
+            return
+        if self._asks == UPDATE_ASKS:
+            log.warning(
+                "The Chrome extension stays at another version than %s. Was it loaded from another "
+                "folder than fifthwheel --extension names?", self.newest,
+            )  # fmt: skip
+        self._asks += 1
+        if self._asks <= UPDATE_ASKS:
+            self._outbox[socket].put_nowait(json.dumps({"do": "update"}))
 
     async def close(self) -> None:
         self._on_change = lambda: None  # stopping Fifthwheel is not losing the extension

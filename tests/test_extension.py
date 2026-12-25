@@ -56,6 +56,10 @@ class Chrome:
         self.ids = itertools.count(1)
         self.answers = {}
         self.tasks = set()
+        # As for the player. Without Developer mode Chrome does not load an extension again.
+        preferences = folder / "profile/Default/Preferences"
+        preferences.parent.mkdir(parents=True)
+        preferences.write_text('{"extensions": {"ui": {"developer_mode": true}}}')
         ends = [os.pipe(), os.pipe()]
         env = dict(os.environ)
         if SESSION_BUS:
@@ -703,7 +707,7 @@ async def test_the_window_follows_a_call_and_names_a_missing_button(rig, monkeyp
     assert await window.run("document.querySelectorAll('button, a, input, form').length") == 0
     assert any(message["calls"] for message in heard)
     for message in heard:
-        assert set(message) == {"calls"}
+        assert set(message) == {"calls", "version"}
         for call in message["calls"]:
             assert set(call) == {"site", "mic", "camera", "hand"}
 
@@ -725,18 +729,23 @@ async def test_the_window_while_something_is_not_running(rig):
 
 
 async def test_the_window_when_no_page_has_reported(rig):
-    """A tab from before the installation has no script until it is loaded again."""
     ident = meet.ORIGIN.removeprefix("chrome-extension://")
     await rig.chrome.ask("Extensions.uninstall", id=ident)
-    tab = await rig.chrome.open()
-    await until_loaded(tab)
     await rig.chrome.ask("Extensions.loadUnpacked", path=str(rig.folder))
     window = await rig.chrome.window()
     assert "Checking..." in await window.says("e")  # its worker has just started
     await window.says("No Google Meet or Slack tab has reported. If one is open, reload it.")
     await asyncio.sleep(2.5)
     assert not rig.link._outbox  # looking is no reason to connect, which would clear a warning
-    await rig.chrome.ask("Page.reload", tab.session)
+
+
+async def test_a_call_from_before_the_installation_is_found_without_a_reload(rig):
+    ident = meet.ORIGIN.removeprefix("chrome-extension://")
+    await rig.chrome.ask("Extensions.uninstall", id=ident)
+    tab = await rig.chrome.open()
+    await until_loaded(tab)
+    await rig.chrome.ask("Extensions.loadUnpacked", path=str(rig.folder))
+    window = await rig.chrome.window()
     await window.says("Connected to Fifthwheel.", "Google Meet: a call is open")
     await tab.close()
     await window.says("No Google Meet or Slack tab has reported.")
@@ -755,11 +764,92 @@ async def test_the_window_in_a_huddle(rig):
     await window.says("Slack: no call found", "Google Meet: a call is open")
 
 
-async def test_the_window_needs_no_permission(rig):
+async def test_the_only_permission_is_for_tabs_that_are_open_already(rig):
     window = await rig.chrome.window()
     await window.says("No Google Meet")
     script = "chrome.permissions.getAll().then((all) => { granted = all }); 0"
     await window.run(script)
     await asyncio.sleep(0.3)
     granted = await window.run("granted")
-    assert granted == {"origins": [f"{SLACK}/*", f"{MEET}/*"], "permissions": []}
+    assert granted == {"origins": [f"{SLACK}/*", f"{MEET}/*"], "permissions": ["scripting"]}
+
+
+# Updates
+
+
+def new_version(rig, version="9.9.9"):
+    """What Fifthwheel does to the folder. The script of the new version leaves a trace in the page."""
+    manifest = rig.folder / "manifest.json"
+    text = json.loads(manifest.read_text()) | {"version": version}
+    with (rig.folder / "call.js").open("a") as script:
+        script.write(
+            "\ndocument.documentElement.dataset.version = chrome.runtime.getManifest().version;"
+        )
+    manifest.write_text(json.dumps(text))
+    rig.link.newest = version
+
+
+async def errors(chrome):
+    """What Chrome shows behind the button "Errors" on the extension's card."""
+    made = await chrome.ask("Target.createTarget", url="chrome://extensions")
+    attached = await chrome.ask("Target.attachToTarget", targetId=made["targetId"], flatten=True)
+    tab = Tab(chrome, made["targetId"], attached["sessionId"])
+    while not await tab.run("typeof chrome.developerPrivate === 'object'"):
+        await asyncio.sleep(0.05)
+    await tab.run(
+        "chrome.developerPrivate.getExtensionsInfo({}, (all) => {"
+        " window.found = JSON.stringify(all.flatMap((e) => [...e.manifestErrors, ...e.runtimeErrors])) })"
+    )
+    while (found := await tab.run("window.found")) is None:
+        await asyncio.sleep(0.05)
+    return json.loads(found)
+
+
+async def test_an_update_loads_itself_and_open_tabs_go_on(rig):
+    first = await rig.chrome.open("/lobby")
+    slack = await rig.chrome.open("/client/T1/C1", SLACK)
+    await until(lambda: rig.link._outbox)
+    new_version(rig)
+    await first.run(
+        "document.getElementById('bar').replaceChildren(); lobby(); add('hand', HAND[0])"
+    )
+    await first.run("add('leave'); get('leave').remove()")
+    rig.link._refresh()
+    for tab in (first, slack):
+        for _ in range(600):
+            if await tab.run("document.documentElement.dataset.version") == "9.9.9":
+                break
+            await asyncio.sleep(0.05)
+        else:
+            raise AssertionError("the open tab did not get the new script")
+    # The same tab, never loaded again. The old script is still in it, and must not press as well.
+    await first.run("join()")
+    await until(lambda: (rig.link.calls, rig.link.mic) == (1, "muted"))
+    rig.link.set_mic(True)
+    await until(lambda: rig.link.mic == "live")
+    await asyncio.sleep(1.5)
+    assert await first.run("presses.mic") == 1
+    rig.link.set_mic(False)
+    await until(lambda: rig.link.mic == "muted")
+    assert await first.run("presses.mic") == 2
+    assert await errors(rig.chrome) == []
+
+
+async def test_an_update_waits_for_the_end_of_the_call(rig):
+    tab = await rig.call()
+    new_version(rig)
+    for name in ("mic", "camera", "mic"):
+        await tab.run(f"flip('{name}')")
+        await asyncio.sleep(0.5)
+    assert (rig.link.calls, rig.link._asks) == (1, 0)
+    # Even if Fifthwheel were wrong about that, the extension knows about its own call.
+    rig.link._send({"do": "update"})
+    await asyncio.sleep(2)
+    assert await tab.run("document.documentElement.dataset.version") is None  # not loaded again
+    assert rig.link.calls == 1 and not rig.link.lost
+    await tab.run("get('leave').remove()")
+    for _ in range(300):
+        if await tab.run("document.documentElement.dataset.version") == "9.9.9":
+            return
+        await asyncio.sleep(0.05)
+    raise AssertionError("it did not update after the call")
