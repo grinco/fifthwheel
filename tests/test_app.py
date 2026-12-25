@@ -17,10 +17,12 @@ import aiohttp
 import pytest
 import rtmidi
 from helpers import FakeMode, recording
+from test_audio_mac import FakeCore
 
 from fifthwheel import sound, system
 from fifthwheel.app import Fifthwheel, serve
 from fifthwheel.audio import MIC, SPEAKERS, Audio
+from fifthwheel.audio_mac import INPUT, LOOK_SECONDS, OUTPUT, MacAudio
 from fifthwheel.call import marker
 from fifthwheel.device import BANK_BUTTON, IDENTITY_REQUEST, LIGHT_VALUES, DialAt
 from fifthwheel.meet import ORIGIN
@@ -985,26 +987,36 @@ if sys.platform == "linux":  # dbus-fast is not installed elsewhere
         await panel.stop()
 
 
-async def test_a_mac_says_what_is_off_and_never_calls_the_mic_muted(unused_tcp_port, monkeypatch):
+async def test_a_mac_shows_and_changes_its_own_microphone(unused_tcp_port, monkeypatch):
     monkeypatch.setattr(system, "MAC", True)
     watched = []
     monkeypatch.setattr("fifthwheel.app.watch_camera", watched.append)
-    async with running(unused_tcp_port) as (app, fake), aiohttp.ClientSession() as session:
+    core = FakeCore()
+    core.add(1, INPUT, False, 0.4, default=True)
+    core.add(2, OUTPUT, False, 0.6, default=True)
+    async with (
+        running(unused_tcp_port, MacAudio(core)) as (_app, fake),
+        aiohttp.ClientSession() as session,
+    ):
         page = await open_page(session, unused_tcp_port)
         assert (await page.settle())["lacks"] == system.MAC_LACKS
-        for messages in ([], [DIAL_9_DOWN, DIAL_9_UP], [DIAL_9_DOWN, DIAL_9_UP], [DIAL_9_DOWN]):
-            for message in messages:  # a tap, another one, then dial 9 is held
-                fake.keys.send_message(message)
-            assert (await page.settle())["call"]["mic"] == "unknown"
-        assert [d["text"] for d in page.state["dials"]][:3] == ["Unknown", *["Linux only"] * 2]
-        fake.pad(1)
+        assert page.state["call"]["mic"] == "live"
+        for message in (DIAL_9_DOWN, DIAL_9_UP):  # a tap
+            fake.keys.send_message(message)
+        await until(lambda: core.sides[1, INPUT][0])
+        assert (await page.settle())["call"]["mic"] == "muted"
+        fake.keys.send_message(DIAL_9_DOWN)
         fake.pad(2)
+        await until(lambda: core.sides[2, OUTPUT][0])
         state = await page.settle()
-        assert [p["role"] for p in state["pads"]][:3] == ["Unknown", *["Linux only"] * 2]
-        assert state["pads"][7]["role"] == "On"  # Fifthwheel's own sound still works
-        fake.pad(8)
-        assert (await page.settle())["pads"][7]["role"] == "Muted"
-        assert app.audio is None and not watched
+        assert [p["role"] for p in state["pads"]][:3] == ["Muted", "Muted", "Not on a Mac"]
+        assert state["pads"][7]["role"] == "On"  # Fifthwheel's own sound
+        fake.keys.send_message(DIAL_9_UP)
+        # A microphone that cannot be muted comes into use.
+        core.add(3, INPUT, None, 0, used=True)
+        await asyncio.sleep(LOOK_SECONDS)
+        assert (await page.settle())["call"]["mic"] == "unknown"
+        assert not watched
 
 
 async def test_linux_says_nothing_about_a_mac(rig):

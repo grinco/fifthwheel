@@ -16,8 +16,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Protocol
 
-from . import system
-from .audio import MIC, Audio
+from .audio import MIC, Audio, Desktop
 from .device import Event, Pad
 from .mixer import Mixer
 from .pads import PadState
@@ -79,7 +78,7 @@ def left_open(data: Path) -> set[str]:
         return {""}
 
 
-async def mute_if_left_open(audio: Audio, data: Path = DATA) -> bool:
+async def mute_if_left_open(audio: Desktop, data: Path = DATA) -> bool:
     """Mutes every microphone if push-to-talk was cut off. False when that is not confirmed.
 
     Every one, because the one that was opened may no longer be the default or in use. If it is
@@ -453,7 +452,8 @@ class Call:
         if self.camera_warning:
             warnings.append(CAMERA_WARNING)
         if self.link.lost:
-            how = "Mute in the call" if system.MAC else "Mute acts on the system microphone"
+            known = self.mixer.mic != "unknown"
+            how = "Mute acts on the system microphone" if known else "Mute in the call"
             warnings.append(f"The Meet extension is gone. {how}.")
         if self.link.calls > 1:
             warnings.append("Two calls are open")

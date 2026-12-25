@@ -28,8 +28,8 @@ volumes, calls and Claude Code sessions.
 The styles are new, and no player has judged them yet. Nobody has learned a song with Lessons yet.
 The mixer is new: the microphone, speakers and Spotify have been tried for real, games, Chrome
 and Slack have not.
-It runs on a Linux desktop. [On a Mac](#on-a-mac) only Jam and Lessons work, and nobody has tried
-them with a real MiniLab yet.
+It runs on a Linux desktop. [On a Mac](#on-a-mac) not everything works, and nobody has tried
+it with a real MiniLab yet.
 
 ## More than jamming
 
@@ -58,7 +58,7 @@ Only the Homebrew way has been played on a real MiniLab.
 
 ### On a Mac
 
-Jam and Lessons work. This was only tested on GitHub's Mac, which has macOS 26 and an Apple chip, with
+Jam, Lessons, and the microphone and speakers work. This was only tested on GitHub's Mac, which has macOS 26 and an Apple chip, with
 a made-up MiniLab and nobody listening.
 
 1. Install [Homebrew](https://brew.sh): open the Terminal app and paste the command from its page.
@@ -70,8 +70,8 @@ Quit GarageBand while you use Fifthwheel. It hears the MiniLab too, so you would
 
 | Does not work on a Mac | What you see |
 |---|---|
-| Dials 9-15: the microphone, the speakers and the volumes of apps | "Unknown" for the microphone, and "Linux only" for the others |
-| Muting the microphone | It says "unknown", also when you muted it in macOS. Only a mute in Google Meet shows, through the Chrome extension |
+| Dials 11-15: the volumes of single apps | "Not on a Mac" |
+| Muting a microphone that macOS itself cannot mute, such as some USB ones | "Unknown". Mute it in the call |
 | Showing a session's window and sending prompts in Code | The page says that it cannot |
 | `--apps` | A sentence in the terminal |
 | The tray icon | Nothing. Open the page in your browser |

@@ -141,8 +141,9 @@ is the tempo, and dials 3, 4 and 5 are the volumes, as in Jam.
 
 ![The mixer while dial 9 is held: each pad is a channel, and the microphone is muted](images/mixer.png)
 
-The second row of dials controls your computer's sound, whatever the mode. On a Mac only dial 16 works,
-and the microphone is always "unknown": mute it in the call itself.
+The second row of dials controls your computer's sound, whatever the mode. On a Mac dials 9, 10
+and 16 work. macOS cannot mute every microphone. For one that it cannot, the page says "unknown": mute
+it in the call itself.
 
 | Dial | Volume of | To mute it, hold dial 9 and press |
 |---|---|---|
@@ -231,7 +232,7 @@ Nothing makes a sound or stops your music. In a Meet call the line is hidden, if
 | "Fifthwheel is not running" | [Start it](../README.md#play). The page connects again by itself |
 | A key makes no sound | It is not a safe note, or in Lessons not the note to play. The page shows which keys are |
 | A chord does not stop | Press its pad again. To have chords stop when you let go, tap dial 1 |
-| No sound at all | Turn up dials 16 and 10, and check that neither is muted. On a Mac, use the Mac's own volume in place of dial 10 |
+| No sound at all | Turn up dials 16 and 10, and check that neither is muted. |
 | On a Mac, another instrument sounds too | Quit GarageBand. It hears the MiniLab as well |
-| "Linux only" on a dial or pad | That control [does nothing on a Mac](../README.md#on-a-mac) |
+| "Not on a Mac" on a dial or pad | That control [does nothing on a Mac](../README.md#on-a-mac) |
 | A dial and its value differ | That is normal after a start or a mode change. They meet again at either end of the dial |

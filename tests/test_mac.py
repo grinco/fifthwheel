@@ -15,11 +15,20 @@ import pytest
 from test_app import DIAL_9_DOWN, DIAL_9_UP, FakeMiniLab, cards, open_page, until
 
 from fifthwheel import sound
+from fifthwheel.audio import MIC, SPEAKERS
+from fifthwheel.audio_mac import INPUT, OUTPUT, MacAudio
+from fifthwheel.coreaudio import CoreAudio
 from fifthwheel.service_mac import LABEL, agent_file
 
 PROGRAM = Path(sys.executable).with_name("fifthwheel")
 
 
+changes_this_mac = pytest.mark.skipif(
+    not os.environ.get("CI"), reason="it changes the real microphone, speakers or login items"
+)
+
+
+@changes_this_mac
 async def test_the_real_program(unused_tcp_port, tmp_path):
     """Started as the player does, but without HOMEBREW_PREFIX, which only some shells have."""
     env = {name: value for name, value in os.environ.items() if name != "HOMEBREW_PREFIX"}
@@ -48,7 +57,7 @@ async def test_the_real_program(unused_tcp_port, tmp_path):
             state = await page.settle()
             assert state["call"]["mic"] == "unknown"
             assert state["pads"][0]["role"] == "Unknown"
-            assert state["pads"][1]["role"] == "Linux only"
+            assert state["pads"][2]["role"] == "Not on a Mac"
             fake.keys.send_message(DIAL_9_UP)
 
             fake.pad(3)
@@ -100,7 +109,7 @@ def run(*command):
     return subprocess.run(command, capture_output=True, text=True, check=False)
 
 
-@pytest.mark.skipif(not os.environ.get("CI"), reason="it changes what starts after a login")
+@changes_this_mac
 async def test_launchd_starts_it_again_after_a_crash_but_not_after_quit():
     def number():
         """Of the running process, or None."""
@@ -132,3 +141,24 @@ async def test_launchd_starts_it_again_after_a_crash_but_not_after_quit():
     assert "Stopped" in removed.stdout
     assert not agent_file().exists()
     assert run("launchctl", "print", agent).returncode
+
+
+@changes_this_mac
+async def test_the_real_microphone_and_speakers():
+    """Each is changed, seen changed by a second look at CoreAudio, and put back."""
+    audio, second = MacAudio(CoreAudio()), CoreAudio()
+    found = await audio.read()
+    print(found)
+    for dial, side in ((MIC, INPUT), (SPEAKERS, OUTPUT)):
+        (target,) = found[dial]
+        device = second.default(side)
+        assert target.id == second.uid(device) and target.name
+        for muted in (True, False):
+            await audio.set_muted(target, muted)
+            assert (await audio.read())[dial][0].muted is muted
+        await audio.set_level(target, 0.4)
+        assert second.level(device, side) == pytest.approx(0.4, abs=0.05)
+        await audio.set_level(target, target.level)
+    assert await audio.mute_microphones()
+    assert (await audio.read())[MIC][0].muted
+    await audio.set_muted(found[MIC][0], False)

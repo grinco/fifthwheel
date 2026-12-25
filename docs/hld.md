@@ -7,7 +7,7 @@ guitarist has not happened yet. Reviews are in section 10.
 
 Fifthwheel turns an Arturia MiniLab MkII into a jam instrument for a beginner and a desk
 controller for Claude Code sessions and calls. This version runs on one Linux desktop, plus a
-small Chrome extension for calls. On a Mac, Jam and Lessons work and little else (section 2).
+small Chrome extension for calls. On a Mac some of it is missing (section 2).
 It replaces an earlier, larger
 [design](https://github.com/grinco/fifthwheel/blob/f4f1845/docs/design.md), which remains
 useful for detail but is no longer the plan.
@@ -24,7 +24,7 @@ useful for detail but is no longer the plan.
 5. Every pad light matches its card on the screen, and the dials are useful in every mode.
 6. A stray touch never does harm.
 
-**Not in this version:** volumes and microphone on a Mac, SSH, call apps other than Google Meet,
+**Not in this version:** volumes of single apps on a Mac, SSH, call apps other than Google Meet,
 desktop call apps, recording. See section 9.
 
 ## 2. Shape
@@ -85,15 +85,19 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   that names this command.
 - **On a Mac** the same command starts Jam and Lessons, and Linux comes first. FluidSynth, from
   Homebrew, plays through CoreAudio, and the MiniLab is found through CoreMIDI by the same name.
-  What needs Linux is off: the volumes and the microphone (`pactl`), the camera notification,
-  `--apps`, and showing windows and sending prompts in Code (`/proc`).
-  - The page and the terminal say so in one sentence. The system microphone is always "unknown"
-    there. Only Google Meet itself, through the extension, can make the page say "muted" (6.2).
+  What needs Linux is off: the volumes of single apps, the camera notification, `--apps`, and showing windows and sending prompts in Code (`/proc`).
+  - The page and the terminal say so in one sentence.
+  - The microphone and the speakers go through CoreAudio (`coreaudio.py`, with `ctypes`), and
+    `audio_mac.py` gives them the methods that `audio.py` has on Linux. A device is known by its UID,
+    which stays the same after a restart, because the push-to-talk marker stores it. It looks for
+    changes every 0.3 s. As on Linux, the default microphone and every other one in use count.
+  - A microphone without a mute of its own is "unknown" and never "muted". Volume 0 would be no mute,
+    because on many microphones that is only the lowest gain. Speakers without one do get volume 0.
   - `--install-service` writes a launchd agent (`service_mac.py`). launchd starts Fifthwheel again
     after a crash, at once if it ran for 10 s, and leaves it off after Quit. It never gives up, and
     has no step after a stop as systemd has.
   - `system.MAC` is the switch for all of this, except the tray icon, which asks for
-    Linux. The app then simply runs without its Desktop part.
+    Linux.
   - CoreAudio asks for 512 or more samples at once. FluidSynth gives no sound at all if its
     `audio.period-size` times `audio.periods` is less, so the small values for PipeWire are not used.
     Seen on GitHub's Mac: with 256 its clock stood still, with 1024 and 4096 it ran.
