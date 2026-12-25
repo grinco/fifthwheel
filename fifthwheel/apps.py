@@ -77,7 +77,7 @@ def _switch(path: Path, name: str, on: str) -> bool:
 
 def choose(config: dict[str, Any]) -> Apps:
     """Raises Mistake, in words for the player, when something is wrong."""
-    if unknown := set(config) - {"dials", "auto_call_mode", "quiet_in_calls"}:
+    if unknown := set(config) - {"dials", "auto_call_mode", "quiet_in_calls", "calendar"}:
         log.warning("Settings that Fifthwheel does not know: %s", ", ".join(sorted(unknown)))
     dials = config.get("dials", {})
     if not isinstance(dials, dict):

@@ -22,6 +22,7 @@ function drawCall(root, state) {
   marks.append(make("ul", "", ...state.marks.map((mark) => make("li", "",
     make("span", "", mark.time), make("strong", "", mark.type), make("span", "", mark.saved ? "" : "Not saved")))));
   const side = make("div", "call-side", ...state.warnings.map((text) => make("p", "call-warning", text)),
+    make("p", "call-meeting", ...state.next_meeting.map((text) => make("span", "", text))),
     make("div", "call-parts", marks, timer));
 
   const output = make("div", "call-output", make("h2", "", "Sound device and its volume, dial 1"));

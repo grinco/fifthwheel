@@ -18,8 +18,10 @@ classifiers = [
 dependencies = [
     "aiohttp>=3.10",
     "dbus-fast>=5.2 ; sys_platform == 'linux'",
+    "icalendar>=7.3",
     "pyfluidsynth>=1.4",
     "python-rtmidi>=1.5.8",
+    "recurring-ical-events>=3.10",
 ]
 
 [project.urls]

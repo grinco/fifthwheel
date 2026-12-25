@@ -248,7 +248,7 @@ The top right of the page always says whether the microphone is live, muted or u
 
 ## Call
 
-![Call mode with the microphone muted: a large Muted sign and two marks](images/call.png)
+![Call mode in a Meet call: a large Muted sign, the sound devices, the minutes to the next meeting, two marks, the meeting timer, and a line that says Spotify is turned down](images/call.png)
 
 This changes your real microphone. Mute and hold to talk work in any call on this computer, but
 [not on a Mac](../README.md#on-a-mac).
@@ -258,14 +258,14 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
 | Pad 1 | Mute or unmute |
 | Pad 2 | Hold to talk, while you are muted. Let go, and you are muted again |
 | Pad 3, Meet only | Camera: hold for half a second to turn it on, press once to turn it off |
-| Pad 4, Meet only | Raise or lower your hand |
+| Pad 4 | In Google Meet: raise or lower your hand. While no Meet call is open, shortly before a meeting: [open its page](#the-next-meeting) |
 | Pad 5, Meet only | Leave the call: press twice within 3 seconds |
 | Pads 6, 7 and 8 | Write down the time of an action item, a decision or a question |
 | Dial 1 | Turn: choose the headset, the speakers or another sound device, on Linux only. Hold: the mode menu |
 | Dial 2, Meet only | How long the call should last: off, or 5 to 120 minutes |
 | Dial 3 | How many minutes before the end the page warns: 1 to 15 |
 
-- **Pads 3, 4 and 5 work only in Google Meet**, and need the
+- **In a call, pads 3, 4 and 5 work only in Google Meet**, and need the
   Chrome extension: [install it](../fifthwheel/extension/README.md#install) in five steps.
   With it, pads 1 and 2 also press the mute button in Meet, so you see in the call that you are muted.
   It has not been tried in a real call yet.
@@ -299,6 +299,45 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
   switch this off, put `quiet_in_calls = false` in the same place as `auto_call_mode` above.
 - **Your marks** are in `~/.local/share/fifthwheel/marks/`. They hold the time and the type, nothing
   that was said.
+
+### The next meeting
+
+Fifthwheel can say how long it is to your next meeting, and open the meeting's page. This is off until you
+give it your calendar's secret address.
+
+| When | You see or do |
+|---|---|
+| Any time, in Call mode | "Next meeting in 1 h 20 min", for the next 12 hours |
+| The last 10 minutes, in every mode | The minutes, at the top of the page |
+| From 10 minutes before the start until 10 minutes after it, in Call mode | Pad 4 is blue and says "Join Meet". One press opens the page in your default browser. You still click Join there |
+
+To set it up with Google Calendar:
+
+1. Open <https://calendar.google.com> on a computer. Click the gear, then "Settings".
+2. On the left, under "Settings for my calendars", click your calendar, then "Integrate calendar".
+3. Under "Secret address in iCal format", click the copy button. Take the secret one: the public address
+   works only if everybody may see your calendar. No secret address there? In a calendar from work or
+   school, the administrator may have switched it off.
+4. Put it in `~/.config/fifthwheel/config.toml`, above any `[dials...]` section, between the quotes:
+
+   ```toml
+   calendar = "https://calendar.google.com/calendar/ical/..."
+   ```
+
+5. Make the file yours only: `chmod 600 ~/.config/fifthwheel/config.toml`
+6. [Start Fifthwheel again](../README.md#play). It looks at the calendar every 5 minutes.
+
+**Never share that address.** Whoever has it can read your whole calendar. Do not paste it into a chat, a screenshot
+or an issue. If it got out, click "Reset" next to it in Google Calendar and put the new one in the file.
+
+- **A new or moved meeting can take hours to show up,** because Google may send an older copy of your calendar.
+  Google does not say how long; people report up to a day. For a meeting that was changed today, trust the calendar itself.
+- **The page never shows a title, a name or a link,** so you can share your screen.
+- **Pad 4 knows links to Google Meet, Zoom, Teams and Slack.** For a meeting with another link, or with none, you only see
+  the time. Mute works in all of them, but the camera, hand and leave pads work only in Google Meet.
+- If your default browser is not the Chrome with the extension, Meet opens without it, and those pads stay dark.
+- All-day events, cancelled ones and those you declined do not count.
+- When two meetings overlap, pad 4 goes to the one that starts next. Its card says when that is.
 
 ## Code
 
@@ -398,6 +437,7 @@ press pad 8), or in a Meet call. Fifthwheel knows about Meet calls only with the
 | A chord does not stop | Press its pad again. To have chords stop when you let go, tap dial 1 |
 | No sound at all | Turn up dials 16 and 10, and check that neither is muted. |
 | On a Mac, another instrument sounds too | Quit GarageBand. It hears the MiniLab as well |
+| "Calendar not available" | Fifthwheel tries again by itself, after 1 to 30 minutes. If it stays, copy [the address](#the-next-meeting) again |
 | "Not on a Mac" on a dial or pad | That control [does nothing on a Mac](../README.md#on-a-mac) |
 | Spotify or a game is very quiet after a call | It comes back 15 seconds after the call, or a minute if Chrome or its extension stopped. If the app was closed, start Fifthwheel and play something in it |
 | A dial and its value differ | That is normal after a start or a mode change. They meet again at either end of the dial |
