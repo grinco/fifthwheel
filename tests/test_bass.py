@@ -11,12 +11,13 @@ from test_repeat import Rendered, press, wait
 from fifthwheel import sound
 from fifthwheel.bass import LINES, LOWEST, PAUSES, tones
 from fifthwheel.beats import BEATS, LESSONS_BEAT
-from fifthwheel.device import Click, DialAt, DialTurn, Pad
+from fifthwheel.device import DialAt, DialTurn, Pad
 from fifthwheel.jam import Jam
 from fifthwheel.lessons import Lessons
 from fifthwheel.modes import Modes
 from fifthwheel.music import UPPER_LOW, Chord, name, voicing
 from fifthwheel.styles import STYLES
+from fifthwheel.tracks import Tracks
 
 VERSIONS = [(style, beat, busier) for style in STYLES for beat in range(4) for busier in (0, 1)]
 FOLK, ROCK, BLUES, COUNTRY, FUNK, JAZZ = STYLES
@@ -103,7 +104,7 @@ def jam():
     jam.home = KEY_C
     jam.dials[2].set(120)
     jam._apply(2)
-    jam.press_menu(5)
+    jam.toggle_bass()
     yield jam
     jam.sound.close()
 
@@ -365,10 +366,10 @@ def test_the_bass_has_the_volume_of_the_drums_and_replaces_the_root_of_the_chord
     jam.handle(DialAt(3, 0), 0)
     level(jam)
     assert level(jam) < playing / 20  # neither bass nor the chord's own low note
-    jam.press_menu(5)
+    jam.toggle_bass()
     level(jam)
     assert level(jam) > playing / 5  # that note is back, and the bass is not
-    jam.press_menu(5)
+    jam.toggle_bass()
     level(jam)
     assert level(jam) < playing / 20
     press(jam, 14)  # without the beat, too
@@ -383,11 +384,12 @@ def test_the_bass_is_neither_lost_nor_too_loud(jam, style):
     alone = {}
     for part in ("bass", "drums", "chords"):
         if jam.bass != (part == "bass"):
-            jam.press_menu(5)
+            jam.toggle_bass()
         for number, wanted in ((3, part != "chords"), (4, part != "drums")):
             jam.sound.level("drums" if number == 3 else "chords", jam.dials[number].value * wanted)
         if part == "bass":
-            for channel in (*sound.DRUM_CHANNELS.values(), sound.CHORDS, sound.CHORD_PAD):
+            jam.choose_drums(False)
+            for channel in (sound.CHORDS, sound.CHORD_PAD):
                 jam.sound._synth.cc(channel, 7, 0)
         press(jam, style.home_pad)
         press(jam, 14)
@@ -420,24 +422,19 @@ def loudest(jam, ms):
 def test_mute_and_the_first_start_are_without_bass():
     jam = Jam(FakeSound())
     assert not jam.bass
-    jam.press_menu(5)
+    jam.toggle_bass()
     assert ("bass", True) in jam.sound.take()
     jam.toggle_mute()
     assert jam.sound.take() == [("level", "master", 0)]  # which is above everything
     assert jam.bass
 
 
-def test_the_menu_and_the_page_say_whether_the_bass_is_on():
+def test_pad_10_of_tracks_and_the_page_say_whether_the_bass_is_on():
     jam = Jam(FakeSound())
-    modes = Modes([jam])
+    tracks = Tracks(jam)
     for on, label, dial in ((False, "Bass: off", "Drums"), (True, "Bass: on", "Drums, bass")):
         assert jam.bass == on == jam.view()["bass_line"]
         assert jam.view()["dials"][2]["label"] == dial
-        modes.handle(Click(1, True), 0)
-        modes.tick(1)
-        modes.handle(Click(1, False), 1)
-        assert modes.pads()[5] == modes.pads()[13] == jam.menu_pads()[5]
-        assert modes.pads()[5].label == label
-        assert modes.pads()[7].label == ""
-        modes.handle(Pad(13 if on else 5, True), 1.1)
-        assert not modes.open and not jam.playing and not jam.repeat.on
+        assert tracks.pads()[10].label == label
+        assert tracks.handle(Pad(10, True), 1.1)
+        assert not jam.playing and not jam.repeat.on

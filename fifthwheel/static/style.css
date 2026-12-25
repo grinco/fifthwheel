@@ -61,7 +61,7 @@ h1, h2 { margin: 0; font-size: 20px; font-weight: 500; color: var(--soft); }
 .guitar svg { width: 180px; height: 170px; }
 .bass { width: 140px; }
 .guitar.bass svg { width: 124px; }
-#keys { position: relative; display: flex; height: 160px; }
+:is(#keys, .keys) { position: relative; display: flex; height: 160px; }
 .key { display: flex; align-items: flex-end; justify-content: center; color: var(--ink); font-weight: 700; }
 .key.natural { flex: 1; min-width: 0; padding-bottom: 10px; border: 1px solid var(--bg); border-radius: 0 0 8px 8px; }
 .key.sharp { position: absolute; top: 0; width: 4.2%; height: 60%; padding-bottom: 6px; border: 2px solid var(--bg); border-radius: 0 0 6px 6px; font-size: 14px; }
@@ -125,7 +125,7 @@ footer { padding: 14px 40px 20px; background: var(--deep); display: grid; gap: 1
   .guitar { gap: 2px; }
   .guitar svg { width: 138px; height: 130px; }
   .guitar.bass svg { width: 95px; }
-  #keys { height: 120px; }
+  :is(#keys, .keys) { height: 120px; }
   footer { padding-block: 10px 12px; gap: 10px; }
   .pad { min-height: 76px; padding-block: 8px; }
   .pad strong { font-size: 30px; } .pad.long strong { font-size: 22px; } .pad.longest strong { font-size: 17px; }
@@ -135,7 +135,7 @@ footer { padding: 14px 40px 20px; background: var(--deep); display: grid; gap: 1
   .now { padding-block: 8px; gap: 6px; }
   #chord { min-height: 104px; font-size: 104px; }
   .guitar svg { height: 100px; }
-  #keys { height: 84px; }
+  :is(#keys, .keys) { height: 84px; }
   #choices { gap: 14px; }
   #choices li { width: 220px; height: 130px; padding: 12px 18px; font-size: 17px; }
   #choices strong { font-size: 42px; } #choices .long strong { font-size: 28px; }

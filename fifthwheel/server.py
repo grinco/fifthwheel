@@ -33,6 +33,8 @@ FILES = {
     "/call.css": "call.css",
     "/code.js": "code.js",
     "/effects.js": "effects.js",
+    "/tracks.js": "tracks.js",
+    "/tracks.css": "tracks.css",
     "/effects.css": "effects.css",
     "/app.js": "app.js",
     "/app.webmanifest": "app.webmanifest",  # with it, a browser can install the page as an app

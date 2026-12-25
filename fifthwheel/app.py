@@ -36,6 +36,7 @@ from .recorder import Recorder, music_folder
 from .server import Display
 from .sessions import Report
 from .setup import cannot_start, setup
+from .tracks import Tracks
 
 if TYPE_CHECKING:
     from .sound import Synth  # needs FluidSynth, which may be missing until after --setup
@@ -94,9 +95,10 @@ class Fifthwheel:
         self.quiet = Quiet(apps, quiet and not system.MAC, memory.load(self._owed))
         self.lessons = Lessons(synth, self.jam.dials, songs)
         self.effects = Effects(synth)
+        self.tracks = Tracks(self.jam)
         self.modes = Modes(
             [self.jam, self.lessons, self.call, self.code, *other_modes],
-            [self.effects],
+            [self.tracks, self.effects],
         )
         self.display = Display(port, self.link, self._hear)
         self._restore()
@@ -208,6 +210,7 @@ class Fifthwheel:
         self.code.focus.restore(saved.part("focus"))
         self.code.restore(saved.part("code"))
         self.effects.restore(saved.part("effects"))
+        self.tracks.restore(saved.part("tracks"))
         if wrong:
             log.warning("Not everything in %s could be used: %s", self._memory, ", ".join(wrong))
 
@@ -219,6 +222,7 @@ class Fifthwheel:
             "focus": self.code.focus.settings(),
             "code": self.code.settings(),
             "effects": self.effects.settings(),
+            "tracks": self.tracks.settings(),
         }
         return json.dumps(settings, indent=1)
 

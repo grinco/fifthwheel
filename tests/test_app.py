@@ -27,6 +27,8 @@ from fifthwheel.audio import MIC, SPEAKERS, Audio
 from fifthwheel.audio_mac import INPUT, LOOK_SECONDS, OUTPUT, MacAudio
 from fifthwheel.call import marker
 from fifthwheel.device import BANK_BUTTON, IDENTITY_REQUEST, LIGHT_VALUES, DialAt
+from fifthwheel.loop import State
+from fifthwheel.loop_sound import LOOP_CHANNELS
 from fifthwheel.meet import ORIGIN
 
 IDENTITY = recording("full_pass.log")[0]  # the real MiniLab's answer
@@ -607,7 +609,8 @@ def menu_lights(current):
     return lights
 
 
-async def test_menu_opens_while_dial_1_is_held_and_changes_the_mode(two_modes):
+async def test_menu_opens_while_dial_1_is_held_and_changes_the_mode(two_modes, monkeypatch):
+    monkeypatch.setattr("fifthwheel.modes.MENU_SECONDS", 60)  # the next test lets it close
     app, fake, other = two_modes
     async with aiohttp.ClientSession() as session:
         page = await open_page(session, app.display.port)
@@ -616,7 +619,8 @@ async def test_menu_opens_while_dial_1_is_held_and_changes_the_mode(two_modes):
         await until(lambda: app.jam.ringing is not None)
         fake.keys.send_message(DIAL_1_DOWN)
         await until(lambda: fake.lights == menu_lights(current=1))  # nothing else was sent
-        state = await page.settle()
+        await page.shows(lambda state: state["menu"])
+        state = page.state
         labels = ["Jam", "Lessons", "Call", "Code", "Other", "Repeat", "Record", "Effects"]
         assert (state["mode"], [p["label"] for p in state["menu"]]) == ("Jam", labels)
         assert fake.lights == cards(state)
@@ -627,8 +631,7 @@ async def test_menu_opens_while_dial_1_is_held_and_changes_the_mode(two_modes):
         await until(lambda: app.modes.current is other)
         assert (app.jam.ringing, app.jam.sticky) == (None, True)
         await until(lambda: fake.lights[1] == "off")
-        await page.settle()
-        assert (page.state["mode"], page.state["menu"]) == ("Other", None)
+        await page.shows(lambda state: (state["mode"], state["menu"]) == ("Other", None))
         assert [d["number"] for d in page.state["dials"]] == [1, 16]
         assert other.events == []  # neither the pad nor dial 1 was meant for it
 
@@ -1396,17 +1399,22 @@ async def test_the_bass_from_the_menu_follows_the_chords_until_the_minilab_is_lo
             fake.pad(pad, down=False)
 
         async def bass(label):
-            """Presses pad 5 in the menu, where it must say this."""
-            fake.keys.send_message(DIAL_1_DOWN)
-            await until(lambda: app.modes.open)
-            fake.keys.send_message(DIAL_1_UP)
+            """Presses pad 10 of Tracks, which must say this."""
             state = await page.settle()
-            assert state["menu"][4]["number"] == 5 and state["menu"][4]["label"] == label
-            assert fake.lights == cards(state)
-            await tap(5)
-            await until(lambda: not app.modes.open)
+            assert state["pads"][9]["label"] == label
+            await until(lambda: fake.lights == cards(state))  # they are sent one by one
+            before = app.jam.bass
+            await tap(10)
+            await until(lambda: app.jam.bass != before)
             return (await page.settle())["view"]
 
+        fake.keys.send_message(DIAL_1_DOWN)
+        await until(lambda: app.modes.open)
+        fake.keys.send_message(DIAL_1_UP)
+        state = await page.settle()
+        assert state["menu"][4]["number"] == 5 and state["menu"][4]["label"] == "Tracks"
+        await tap(5)
+        await until(lambda: app.modes.over is app.tracks)
         view = await bass("Bass: off")
         assert view["bass_line"] and view["dials"][2]["label"] == "Drums, bass"
         await tap(14)
@@ -1429,3 +1437,100 @@ async def test_the_bass_from_the_menu_follows_the_chords_until_the_minilab_is_lo
         assert json.loads(app._settings())["jam"]["bass"]
         fake.plug_in()
         await until(lambda: app.minilab.connected)
+
+
+async def test_a_loop_from_the_keys_in_the_running_app(unused_tcp_port, monkeypatch):
+    monkeypatch.setattr("fifthwheel.sound.Synth", Heard)
+    async with running(unused_tcp_port) as (app, fake), aiohttp.ClientSession() as session:
+        page = await open_page(session, unused_tcp_port)
+        app.jam.dials[2].set(160)
+        place, looped, passed = app.synth.beat_place, [], app.synth.tape._pass
+
+        def note(at, call):
+            if call[0] == "noteon" and call[1][0] in LOOP_CHANNELS:
+                looped.append(call[1][1])
+            passed(at, call)
+
+        app.synth.tape._pass = note
+
+        async def shows(label):
+            await page.shows(lambda state: state["pads"][11]["label"] == label)
+            state = await page.settle()
+            pads = {p["number"]: p["colour"] for p in state["pads"] if not p["blink"]}
+            await until(lambda: {n: fake.lights[n] for n in pads} == pads)
+            assert state["over"]["name"] == "Tracks"
+
+        async def tap(pad):
+            fake.pad(pad)
+            await asyncio.sleep(0.03)
+            fake.pad(pad, down=False)
+
+        await open_menu_and_press(app, fake, 5)
+        await shows("Loop: empty")
+        await tap(12)
+        await until(lambda: app.jam.playing)
+        assert place() < 0  # it counts in
+        await shows("Loop: waiting")
+        await until(lambda: place() >= 0.5)
+        fake.keys.send_message([0x90, 67, 90])
+        await until(lambda: 67 in app.jam.held)
+        fake.keys.send_message([0x90, 67, 0])
+        await until(lambda: not app.jam.held)
+        await tap(12)
+        await until(lambda: app.jam.loop.layers)
+        await shows("Loop: playing")
+        await until(lambda: len(looped) >= 2)
+        assert set(looped) == {67}
+
+        # A held pad clears it by itself, and letting go does nothing more.
+        fake.pad(16)
+        await page.shows(lambda state: state["pads"][15]["label"].startswith("Clear loop in"))
+        await until(lambda: not app.jam.loop.layers)
+        fake.pad(16, down=False)
+        await shows("Loop: empty")
+        count = len(looped)
+        await tap(16)
+        await until(lambda: len(looped) > count)
+
+        # Another mode silences it, and it is still there afterwards.
+        await open_menu_and_press(app, fake, 2)
+        assert not app.jam.playing and app.jam.loop.layers
+        assert not app.synth._loop._sounds
+        await open_menu_and_press(app, fake, 1)
+        await tap(14)
+        count = len(looped)
+        await until(lambda: len(looped) > count)
+        assert json.loads(app._settings())["tracks"] == {"Bass": 0.5, "Loop": 0.8}
+
+
+async def test_a_late_press_does_not_double_the_loop_in_the_running_app(
+    unused_tcp_port, monkeypatch
+):
+    monkeypatch.setattr("fifthwheel.sound.Synth", Heard)
+    async with running(unused_tcp_port) as (app, fake):
+        app.jam.dials[2].set(60)
+        place = app.synth.beat_place
+
+        async def strike(key, beat):
+            await until(lambda: place() is not None and place() >= beat, 10)
+            fake.keys.send_message([0x90, key, 90])
+            await until(lambda: key in app.jam.held)
+
+        await open_menu_and_press(app, fake, 5)
+        fake.pad(12)
+        fake.pad(12, down=False)
+        await until(lambda: app.jam.playing)
+        await strike(67, 0.5)
+        fake.keys.send_message([0x90, 67, 0])
+        await strike(69, 4.02)  # the next round has begun already
+        fake.pad(12)
+        fake.pad(12, down=False)
+        await until(lambda: app.jam.loop.state is not State.RECORDING)
+        assert 4 < place() < 5, "the computer was too slow for this test"
+        assert app.jam.loop.bars == 1
+        assert [note.key for note in app.jam.loop.layers[0]] == [67]
+        assert app.pads()[12].label == "Loop: playing"
+        fake.keys.send_message([0x90, 69, 0])
+        await until(lambda: not app.jam.held)
+        await until(lambda: any(s.key == 67 for s in app.synth._loop._sounds))
+        assert all(s.key == 67 for s in app.synth._loop._sounds)
