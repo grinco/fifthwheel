@@ -264,7 +264,7 @@ Tested in software only: nobody has learned a song with it yet.
   because the next number is the 1 on which to play. The pad that starts it stays silent. It is the
   chord's own pad and not pad 14, which would need a change of pad bank within those 4 beats. A
   press more than 0.35 of a beat before the 1 only sounds.
-- **The counter** shows the next chord and the beats left, such as "G in 2", then "G now" in a box.
+- **The counter** shows the next chord and the beats left, such as "G in 2", then "G now" in a box for half a beat.
   Below it are the beats of the current chord as numbered circles, the current one filled in. The
   pad to press is lit on the beat and dark after it.
 - **Listen, pad 13,** plays one round in any step: the count-in, the drums and the chords, with the

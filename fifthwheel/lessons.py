@@ -164,9 +164,9 @@ class Lessons:
             self.listening = True
 
     def _next_change(self) -> tuple[int, int]:
-        """The change to play next, and how many beats are left; 0 is now."""
+        """The change to play next, and how many beats are left; 0 is now, for half a beat."""
         beat = self.half // 2
-        change = max(0, math.ceil(beat / self.song.beats))
+        change = max(0, math.ceil(self.half / 2 / self.song.beats))
         if not self.listening:  # one already played, maybe a little early, is not wanted again
             change = max(change, self.last_change + 1)
         return change, change * self.song.beats - beat
@@ -375,7 +375,7 @@ class Lessons:
         change, left = self._next_change()
         chord = self.wanted.name
         if self.listening:
-            chord = self.song.round[change].name if change < len(self.song.round) else "The end"
+            chord = self.song.round[change].name if change < len(self.song.round) else "End"
         return {
             "beat": (beat + BAR if beat < 0 else beat % beats) + 1,
             "beats": BAR if beat < 0 else beats,

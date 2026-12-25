@@ -61,6 +61,8 @@ def test_the_count_says_when_the_next_chord_comes(lessons):
 
 def test_the_count_after_a_missed_and_an_early_chord(lessons):
     beat_step(lessons)
+    assert count(lessons, 10.4) == (1, "G", 0)
+    assert count(lessons, 10.6) == (1, "G", 4)  # a press is late now, so it no longer says "now"
     assert count(lessons, 11.01) == (2, "G", 3)  # missed, so take the next change
     press(lessons, 1, 13.8)  # that one, a little early but right
     assert cards(lessons) == ["On the beat"]
@@ -115,7 +117,7 @@ def test_the_count_follows_the_drums_that_are_heard(lessons):
     lessons.sound.place = 0.98  # the sound card is 20 ms behind, too little to matter
     assert count(lessons, 11) == (2, "G", 3)
     lessons.sound.place = 0.9
-    assert count(lessons, 11) == (1, "G", 0)
+    assert count(lessons, 11) == (1, "G", 4)
     lessons.sound.place = None
     assert count(lessons, 11.11) == (2, "G", 3)
 
@@ -162,7 +164,7 @@ def test_listen_counts_to_the_next_chord_and_the_end(lessons):
     press(lessons, 13, 5.98)
     assert count(lessons, 9.01) == (4, "G", 1)
     assert [count(lessons, t + 0.01) for t in (10, 11, 13, 14, 23)] == [
-        (1, "G", 0), (2, "D", 3), (4, "D", 1), (1, "D", 0), (2, "The end", 3),
+        (1, "G", 0), (2, "D", 3), (4, "D", 1), (1, "D", 0), (2, "End", 3),
     ]  # fmt: skip
 
 
