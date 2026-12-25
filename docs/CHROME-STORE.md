@@ -95,10 +95,11 @@ call that is open in Chrome.
 **Reason for each permission**
 
 `scripting`: to give the script to Meet and Slack tabs that were open before the extension was installed or updated, so that
-nobody has to reload them.
+nobody has to reload them. It needs the two sites below under `host_permissions` too. These are the same two that the
+scripts run on, so it can reach no more pages than before.
 
-The update from a folder is only for the unpacked extension. Before the store version is used, take out `Link.newest`
-in `app.py`: the store updates by itself, and its version may differ.
+The update from a folder is only for the unpacked extension. Before the store version is used, no longer set `app.link.newest`
+in `serve()` of `app.py`: the store updates by itself, and its version may differ.
 
 It runs scripts on these sites only:
 

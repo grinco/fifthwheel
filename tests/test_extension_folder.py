@@ -78,3 +78,11 @@ def test_only_another_version_is_asked_and_not_for_ever(caplog):
         link._update(socket, "0.4.0")
     assert outbox.sent == [{"do": "update"}] * UPDATE_ASKS
     assert caplog.text.count("another folder") == 1
+
+
+def test_a_damaged_extension_does_not_stop_the_start(folder, tmp_path, monkeypatch, caplog):
+    before = files(folder)
+    monkeypatch.setattr(extension_folder, "SOURCE", tmp_path / "nothing")
+    assert refresh(folder) is None
+    assert "damaged" in caplog.text
+    assert files(folder) == before

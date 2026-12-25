@@ -41,6 +41,9 @@ def refresh(folder: Path = FOLDER) -> str | None:
     """Brings the player's copy up to date, if there is one. The version that Chrome can load now,
     or None if that failed. A folder that holds something else is not touched."""
     ours = manifest(SOURCE)
+    if not ours:
+        log.warning("The Chrome extension that comes with Fifthwheel is damaged")
+        return None
     if manifest(folder).get("key") == ours["key"]:
         try:
             copy(folder)

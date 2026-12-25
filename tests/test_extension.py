@@ -729,18 +729,23 @@ async def test_the_window_while_something_is_not_running(rig):
 
 
 async def test_the_window_when_no_page_has_reported(rig):
-    """A tab from before the installation has no script until it is loaded again."""
     ident = meet.ORIGIN.removeprefix("chrome-extension://")
     await rig.chrome.ask("Extensions.uninstall", id=ident)
-    tab = await rig.chrome.open()
-    await until_loaded(tab)
     await rig.chrome.ask("Extensions.loadUnpacked", path=str(rig.folder))
     window = await rig.chrome.window()
     assert "Checking..." in await window.says("e")  # its worker has just started
     await window.says("No Google Meet or Slack tab has reported. If one is open, reload it.")
     await asyncio.sleep(2.5)
     assert not rig.link._outbox  # looking is no reason to connect, which would clear a warning
-    await rig.chrome.ask("Page.reload", tab.session)
+
+
+async def test_a_call_from_before_the_installation_is_found_without_a_reload(rig):
+    ident = meet.ORIGIN.removeprefix("chrome-extension://")
+    await rig.chrome.ask("Extensions.uninstall", id=ident)
+    tab = await rig.chrome.open()
+    await until_loaded(tab)
+    await rig.chrome.ask("Extensions.loadUnpacked", path=str(rig.folder))
+    window = await rig.chrome.window()
     await window.says("Connected to Fifthwheel.", "Google Meet: a call is open")
     await tab.close()
     await window.says("No Google Meet or Slack tab has reported.")
@@ -759,14 +764,14 @@ async def test_the_window_in_a_huddle(rig):
     await window.says("Slack: no call found", "Google Meet: a call is open")
 
 
-async def test_the_window_needs_no_permission(rig):
+async def test_the_only_permission_is_for_tabs_that_are_open_already(rig):
     window = await rig.chrome.window()
     await window.says("No Google Meet")
     script = "chrome.permissions.getAll().then((all) => { granted = all }); 0"
     await window.run(script)
     await asyncio.sleep(0.3)
     granted = await window.run("granted")
-    assert granted == {"origins": [f"{SLACK}/*", f"{MEET}/*"], "permissions": []}
+    assert granted == {"origins": [f"{SLACK}/*", f"{MEET}/*"], "permissions": ["scripting"]}
 
 
 # Updates
