@@ -66,7 +66,7 @@ DRUM_CHANNELS = {kit: DRUMS + i for i, kit in enumerate(KITS)}
 CHORD_ROOT, CHORD_PAD_ROOT = 5, 6
 CHORD_CHANNELS = CHORDS, CHORD_PAD, CHORD_ROOT, CHORD_PAD_ROOT
 BASS_CHANNELS = {program: 3 + i for i, program in enumerate(BASSES)}
-ECHO_CHANNELS = 19, 20  # of the keys, in turn, so that a repeat does not end the one before
+ECHO_CHANNELS = 19, 20, 25, 26  # one for each repeat of a key, so that none ends another
 LOOP_CHANNELS = 16, 17, 21, 22, 23, 24  # one for each instrument
 EXPRESSION = 11  # a second MIDI volume, for what must not touch the dials
 ROOM_DB, ROOM_DOWN_MS, ROOM_UP_MS = 2, 80, 250  # chords and loop make room for the voice
@@ -267,7 +267,7 @@ class Synth:
         self._end_repeats(note, now)
         for at, i, softer in self._echo.press(note, now, velocity, self._bpm):
             self._sequencer.note_on(
-                at, ECHO_CHANNELS[i % 2], note, softer, source=self._repeats, dest=self._to_synth
+                at, ECHO_CHANNELS[i], note, softer, source=self._repeats, dest=self._to_synth
             )
 
     def key_off(self, note: int) -> None:
@@ -277,7 +277,7 @@ class Synth:
     def _end_repeats(self, note: int, now: int) -> None:
         for at, i in self._echo.let_go(note, now):
             self._sequencer.note_off(
-                at, ECHO_CHANNELS[i % 2], note, source=self._repeats, dest=self._to_synth
+                at, ECHO_CHANNELS[i], note, source=self._repeats, dest=self._to_synth
             )
 
     def instrument(self, number: int) -> None:
