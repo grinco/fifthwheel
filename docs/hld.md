@@ -126,8 +126,8 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
     their song is gone, because it may come back.
   - A volume below 20% starts at 20%, so that nobody starts in silence without knowing why.
   - The dials do not jump: only the value is kept, and the first move of a dial tells where it is.
-  - Every 2 s the app compares the settings with those before, and writes when they changed and
-    then stayed the same. A normal stop writes too. A crash loses the last seconds. The write is in a
+  - Every 2 s the app compares the settings with the last look, and writes when they changed and
+    then stayed the same. A normal stop writes too. A crash loses the last seconds. A write that fails is tried again. The write is in a
     thread, to a second file that is then renamed.
   - Each value is checked by itself. A wrong one is left out, with one line in the log for the whole
     file, and a file that cannot be read is a first start.
@@ -351,7 +351,7 @@ Tested in software only: nobody has learned a song with it yet.
 - **Pads during the keys steps** play their chord, only to hear it.
 - **No scores.** The page shows the steps, the chords of the round, what to press in words, and
   the keys. Steps already done have a tick. A song with all four done is finished: it says
-  so next to its title, and has a tick on pads 7 and 8. Both are remembered after a restart.
+  so next to its title, and pads 7 and 8 have a tick when the song they lead to is finished. Both are remembered after a restart.
 - **Volumes are shared with Jam.** Each song brings its own tempo, and dial 2 changes it.
 - **Lights:** as in Jam: home magenta, majors yellow, minors cyan, the ringing chord white. The pad
   to press blinks, or with drums flashes on the beat. Listen is blue, and white while it plays.
@@ -930,3 +930,7 @@ where it is code.
 | Mac speakers without a mute: turned to 0, the dial could not turn them up again | Fixed, with a test |
 | Own songs: a song whose capitals were changed is no longer found | Fixed: one rule for what is the same song, with a test |
 | Own songs: a mode without the new `start` would crash | Not so: every mode is in this program, and mypy checks them |
+| Remembered settings: a write that fails is not tried again | Fixed, with a test |
+| Remembered settings: the guide put the tick of the current song on pads 7 and 8 | Fixed: they show the songs before and after it |
+| Remembered settings: a mistake while collecting them could stop the app | Declined: they are plain text and numbers, and the tests write all of them |
+| Remembered settings: the file has no version number | Declined: each value is checked by itself, so an older file loses only what no longer fits |

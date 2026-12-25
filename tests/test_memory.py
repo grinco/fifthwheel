@@ -312,6 +312,11 @@ async def test_the_app_runs_on_when_it_cannot_write(unused_tcp_port, tmp_path, w
         await until(lambda: "Could not remember" in caplog.text)
         fake.pad(14)
         await until(lambda: not app.jam.playing)
+        await asyncio.sleep(0.5)  # several more tries
+        assert caplog.text.count("Could not remember") == 1
+        (tmp_path / "file").unlink()  # the trouble is over, and nothing more is changed
+        await until(lambda: writes)
+        assert writes[-1] == json.loads(app._settings())
 
 
 async def test_the_last_change_wins_over_a_slow_write(tmp_path, monkeypatch):

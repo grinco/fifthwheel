@@ -51,12 +51,9 @@ def load(file: Path) -> object:
 def save(file: Path, text: str) -> None:
     """Writes a second file and renames it, so a crash leaves the old one or the new one."""
     new = file.with_suffix(".new")
-    try:
-        file.parent.mkdir(parents=True, exist_ok=True)
-        with new.open("w", encoding="utf-8") as output:
-            output.write(text)
-            output.flush()
-            os.fsync(output.fileno())
-        new.replace(file)
-    except OSError as error:
-        log.warning("Could not remember the settings: %s", error)
+    file.parent.mkdir(parents=True, exist_ok=True)
+    with new.open("w", encoding="utf-8") as output:
+        output.write(text)
+        output.flush()
+        os.fsync(output.fileno())
+    new.replace(file)

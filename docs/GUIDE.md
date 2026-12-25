@@ -137,8 +137,8 @@ play, because the song waits for you.
 You can go to any step with its pad. Pad 14 stops the sound and starts the round again. Dial 2
 is the tempo, and dials 3, 4 and 5 are the volumes, as in Jam.
 
-A step you have done has a tick. When all four are done, the song says "Finished", and has a tick on
-pads 7 and 8.
+A step you have done has a tick. When all four are done, the song says "Finished" next to its title.
+Pads 7 and 8 show the songs before and after it, with a tick if you have finished them.
 
 ### Add your own songs
 

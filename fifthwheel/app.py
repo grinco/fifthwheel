@@ -76,6 +76,7 @@ class Fifthwheel:
         self.display = Display(port, self.link, self._hear)
         self._restore()
         self._remembered = self._settings()  # so that a start alone writes nothing
+        self._write_failed = False
         self._writer = ThreadPoolExecutor(1)  # one, so that the newest settings are written last
         self._loop = asyncio.get_running_loop()
         self.minilab = MiniLab(device_name)
@@ -177,10 +178,17 @@ class Fifthwheel:
     async def _write(self, settings: str) -> None:
         if settings != self._remembered:
             self._remembered = settings
-            # Not in the loop, which a slow disk would hold up. A stop does not call it off.
-            await asyncio.shield(
-                self._loop.run_in_executor(self._writer, memory.save, self._memory, settings)
-            )
+            # Not in the loop, which a slow disk would hold up. A stop does not cancel the write.
+            try:
+                await asyncio.shield(
+                    self._loop.run_in_executor(self._writer, memory.save, self._memory, settings)
+                )
+                self._write_failed = False
+            except OSError as error:
+                self._remembered = ""  # so the next look tries again
+                if not self._write_failed:  # one line, not one every 2 s
+                    log.warning("Could not remember the settings, trying again: %s", error)
+                self._write_failed = True
 
     async def run(self) -> None:
         if self.audio:
