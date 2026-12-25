@@ -63,8 +63,8 @@ class Fifthwheel:
         device_name: str = "MiniLab",
         other_modes: Sequence[Mode] = (),  # after the built-in ones, in the order of the menu
         data: Path = DATA,  # for the marks, push-to-talk's marker and what is remembered
-        auto_call: bool = True,  # a Meet call opens Call mode
-        quiet: bool = True,  # music and games go down during a Meet call
+        auto_call: bool = True,  # a call in Meet or Slack opens Call mode
+        quiet: bool = True,  # music and games go down during a call
         songs: Path | None = None,  # the file with the player's own songs for Lessons
         prompts: Path | None = None,  # and the one with their own prompts for Code
         calendar: str = "",  # its secret address. "" leaves the next meeting out

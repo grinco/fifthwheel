@@ -1,4 +1,5 @@
-"""Music and games go down during a Meet call, and back after it. Pure logic, except for `apply`.
+"""Music and games go down during a call in Meet or Slack, and back after it. Pure logic, except for
+`apply`.
 
 PipeWire remembers one volume for each app and gives it to the app's next sound. So an app that is
 closed during a call stays quiet until somebody turns it up again. What is owed to each app is

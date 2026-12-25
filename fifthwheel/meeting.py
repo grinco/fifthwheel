@@ -1,4 +1,4 @@
-"""The meeting timer in Call mode: how long a Meet call has lasted, and a warning before its planned
+"""The meeting timer in Call mode: how long a call has lasted, and a warning before its planned
 end. Pure logic, and only for the page: a sound could be heard by the others in the call.
 """
 
@@ -7,8 +7,8 @@ import math
 from .dial import Dial
 from .memory import Saved
 
-# Reloading Meet and joining again takes some seconds, and looks the same as the end of the call. So
-# does a call that is joined right after another one, which is why this is not longer.
+# Reloading the page and joining again takes some seconds, and looks the same as the end of the call.
+# So does a call that is joined right after another one, which is why this is not longer.
 GRACE_SECONDS = 60.0
 STEP = 5  # minutes, for the planned length
 LONGEST = 120
@@ -91,7 +91,7 @@ class Timer:
         """For Call mode's own part of the page."""
         length = f"{self.minutes} min" if self.minutes else "Off"
         return {
-            "text": self.text() or "The timer works in Meet calls, with the Chrome extension.",
+            "text": self.text() or "The timer works in Meet and Slack, with the Chrome extension.",
             "dials": [
                 {
                     "number": 2,

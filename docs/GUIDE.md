@@ -258,19 +258,26 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
 |---|---|
 | Pad 1 | Mute or unmute |
 | Pad 2 | Hold to talk, while you are muted. Let go, and you are muted again |
-| Pad 3, Meet only | Camera: hold for half a second to turn it on, press once to turn it off |
-| Pad 4 | In Google Meet: raise or lower your hand. While no Meet call is open, shortly before a meeting: [open its page](#the-next-meeting) |
-| Pad 5, Meet only | Leave the call: press twice within 3 seconds |
+| Pad 3, Meet and Slack | Camera: hold for half a second to turn it on, press once to turn it off |
+| Pad 4 | In Google Meet: raise or lower your hand. In a Slack huddle: the page says that it cannot. While no call is open, shortly before a meeting: [open its page](#the-next-meeting) |
+| Pad 5, Meet and Slack | Leave the call: press twice within 3 seconds |
 | Pads 6, 7 and 8 | Write down the time of an action item, a decision or a question |
 | Dial 1 | Turn: choose the headset, the speakers or another sound device, on Linux only. Hold: the mode menu |
-| Dial 2, Meet only | How long the call should last: off, or 5 to 120 minutes |
+| Dial 2, Meet and Slack | How long the call should last: off, or 5 to 120 minutes |
 | Dial 3 | How many minutes before the end the page warns: 1 to 15 |
 
-- **In a call, pads 3, 4 and 5 work only in Google Meet**, and need the
-  Chrome extension: [install it](../fifthwheel/extension/README.md#install) in five steps.
-  With it, pads 1 and 2 also press the mute button in Meet, so you see in the call that you are muted.
-  It has not been tried in a real call yet.
-- **With the extension, a Meet call opens Call mode by itself.** The mode before comes back after the
+- **In a call, pads 3 and 5 work only in Google Meet and in Slack huddles, and pad 4 only in Meet.** Both must be
+  open in Chrome, not in Slack's own app, and need the
+  Chrome extension: [install it](../fifthwheel/extension/README.md#install) in five steps. With it, pads 1 and 2 also press the mute
+  button in Meet or Slack, so you see in the call that you are muted.
+- **This has never been tried in a real Meet call or a real huddle.** Keep the mouse ready the first time, and
+  look at the call itself to see whether you are muted.
+- **Slack must be in English.** In another language pad 1 mutes only your system microphone.
+- **Leave a huddle with pad 5 or Slack's Leave button.** If you only close its window, Fifthwheel takes that for the
+  end of the call, even if the huddle goes on in the Slack tab. **Slack may then still hear you**, music comes back,
+  and pad 1 mutes only your system microphone.
+- **With two calls open** you can only mute and turn the camera off, and that acts on both.
+- **With the extension, a call in Meet or Slack opens Call mode by itself.** The mode before comes back after the
   call. To choose modes only by hand, put this at the top of `~/.config/fifthwheel/config.toml`, above
   any `[dials...]` section, and start Fifthwheel again:
 
@@ -278,12 +285,12 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
   auto_call_mode = false
   ```
 
-- **The meeting timer** also needs the extension, and works only in Google Meet. The top of the page says
+- **The meeting timer** also needs the extension, and works only in Google Meet and Slack huddles. The top of the page says
   how long the call has lasted, in every mode.
   - Set a length with dial 2, and the page says "5 minutes left." near the end, then "Time is up." and
     how far over you are. It never makes a sound, because the others could hear it.
   - The length goes back to off a minute after the call. The minutes of dial 3 are remembered.
-  - Reload Meet and join again within a minute, and the timer goes on. If you join another call that
+  - Reload the page and join again within a minute, and the timer goes on. If you join another call that
     quickly, both the time and the length of the first one go on. To start from 0, wait a minute before you join.
   - If you start Fifthwheel again during a call, it counts from 0.
 
@@ -294,9 +301,9 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
   - Sound on a third device stays there.
   - Unplugged and virtual devices are not in the list. If the switch fails, the page says so.
   - Some call apps have their own choice of speaker. If the call stays on the old device, choose it there.
-- **With the extension, Spotify and games go down during a Meet call**, to 20% of their volume, and come
+- **With the extension, Spotify and games go down during a call in Meet or Slack**, to 20% of their volume, and come
   back about 15 seconds after it. The line above the dials says so. Turn dial 12 or 13 if you want
-  another volume: it then stays, also after the call. Fifthwheel does not know about calls outside Meet. To
+  another volume: it then stays, also after the call. Fifthwheel does not know about other calls. To
   switch this off, put `quiet_in_calls = false` in the same place as `auto_call_mode` above.
 - **Your marks** are in `~/.local/share/fifthwheel/marks/`. They hold the time and the type, nothing
   that was said.
@@ -335,8 +342,8 @@ or an issue. If it got out, click "Reset" next to it in Google Calendar and put 
   Google does not say how long; people report up to a day. For a meeting that was changed today, trust the calendar itself.
 - **The page never shows a title, a name or a link,** so you can share your screen.
 - **Pad 4 knows links to Google Meet, Zoom, Teams and Slack.** For a meeting with another link, or with none, you only see
-  the time. Mute works in all of them, but the camera, hand and leave pads work only in Google Meet.
-- If your default browser is not the Chrome with the extension, Meet opens without it, and those pads stay dark.
+  the time. Mute works in all of them, but the camera and leave pads work only in Google Meet and Slack huddles, and the hand pad only in Meet.
+- If your default browser is not the Chrome with the extension, the call opens without it, and those pads stay dark.
 - All-day events, cancelled ones and those you declined do not count.
 - When two meetings overlap, pad 4 goes to the one that starts next. Its card says when that is.
 
@@ -402,7 +409,7 @@ another set, add another `[[set]]` part below it.
 4. A yellow box there says "Claude needs you: website" or "Claude is done: website". Finish what you are
    playing, then hold dial 1 and press pad 4 to go back to Code. The box is gone once you have been there.
 
-Nothing makes a sound or stops your music. In a Meet call the line is hidden, if you use the
+Nothing makes a sound or stops your music. In a call in Meet or Slack the line is hidden, if you use the
 [Chrome extension](../fifthwheel/extension/README.md).
 
 ### Focus timer
@@ -424,7 +431,7 @@ It counts down while you work, and then a break. You need no Claude session for 
 | Make the break longer or shorter | Turn dial 3, also during the break |
 
 There is no sound while something plays in Jam or Lessons, while Fifthwheel is muted (hold dial 9 and
-press pad 8), or in a Meet call. Fifthwheel knows about Meet calls only with the
+press pad 8), or in a call in Meet or Slack. Fifthwheel knows about those only with the
 [Chrome extension](../fifthwheel/extension/README.md), and not about other calls: mute it there.
 
 ## When something is not right

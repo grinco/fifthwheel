@@ -1,11 +1,11 @@
-// Passes button states from the Meet tabs to Fifthwheel, and commands back. It decides nothing.
+// Passes button states from the call pages to Fifthwheel, and commands back. It decides nothing.
 
 const ADDRESS = "ws://127.0.0.1:8765/extension";
 const KEEPALIVE_MS = 20_000; // Chrome stops a worker that is quiet for 30 s
 const RECONNECT_MS = 2000;
-const GATHER_MS = 1500; // after a restart, time for every tab to report before Fifthwheel hears
+const GATHER_MS = 1500; // after a restart, time for every page to report before Fifthwheel hears
 
-const calls = new Map(); // one entry for each Meet tab: its button states, or null outside a call
+const calls = new Map(); // one entry for each Meet or Slack page: its button states, or null outside a call
 let socket = null;
 
 function send() {
