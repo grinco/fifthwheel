@@ -1,8 +1,8 @@
 # Fifthwheel: high-level design
 
-Status: stage 1 (Jam) is built and has been played on the real MiniLab. The mixer and mute from
-stage 2 are built, and the player has tried them on the real microphone and speakers. The six
-styles and the two chord modes are built and tested in software only. A real jam with a
+Status: all stages of section 8 are built, except 6c, the voice. The player has played the first version of Jam on the real MiniLab,
+and tried the mixer and mute on the real microphone and speakers. All else was tested in software only, and nobody has judged its
+sound: the styles, beats, bass, repeated chords, Tracks and the effects. A real jam with a
 guitarist has not happened yet. Reviews are in section 10.
 
 Fifthwheel turns an Arturia MiniLab MkII into a jam instrument for a beginner and a desk
@@ -139,6 +139,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   - Call: how many minutes before the end the meeting timer warns, not the length of a call.
   - Focus timer: the two lengths. Never that it counts, so nothing starts by itself.
   - Code: the volume of its sound and the brightness of the page.
+  - Tracks: the volumes of the bass and the loop.
   - Effects (section 4.5): which are on and their settings. With section 4.4 (not built) also the correction for the start of a take. Never the input.
   - Not remembered: that anything played or was recorded, the loop, a take, the mode, any mute, and the microphone, calls, other apps
     and Claude sessions. A start is silent and opens Jam.
@@ -468,7 +469,7 @@ The menu, whether a view is open or not. While a call is open, pad 8, and pad 1 
     the drums (1 dB less on average) and of the chords (1 dB more). Weighted for the ear they are 7 and 8 dB below, because
     the ear hears low notes less. With every volume at full, the bass
     clipped in 54 of 2304 renders in all 12 keys, and 12 clipped without it, so it is a little softer than the dial says and the top volume of everything went down
-    1.1 dB. Measured once, with FluidSynth 2.6.4: none of 4608 renders clips with the bass (every version, all 12 keys, at 60, 92, 120 and
+    1.1 dB. Measured once with that top volume, before it went down again for the loop, with FluidSynth 2.6.4: none of 4608 renders clips with the bass (every version, all 12 keys, at 60, 92, 120 and
     160 BPM, with a fill, with one chord and with repeating ones), nor any of 4608 without it. The closest is 0.1 dB below.
   - **The page** and `/guitar` say "with bass" in the line about the beat. The shapes for
     a bass player stay: root and fifth fit this line too.
@@ -530,7 +531,8 @@ The menu, whether a view is open or not. While a call is open, pad 8, and pad 1 
     versions and the beat of Lessons are within 2.8 dB of each other.
   - **No clipping:** with every volume at full, a beat with a chord and three organ keys clipped in
     30 of 36 renders of the old beats. So kicks and toms are held back in Jam, and the top volume of
-    everything went down another 1.6 dB, also in Lessons, later 1.1 dB more for the bass, and 2.6 dB more for the loop, the effects and the chorus. Measured once before the bass, in G only, with FluidSynth
+    everything went down another 1.6 dB, also in Lessons. Later it went down 1.1 dB more for the bass, and 2.6 dB more for the loop, the effects and the chorus. It is now 0.38
+    (`TOP_GAIN`), and section 4.3 has the peaks with it. Measured once before the bass, so with a louder top volume, in G only, with FluidSynth
     2.6.4: none of 388 renders clips (every version at 60, 92, 120 and 160 BPM, with and without a
     fill), nor any of 768 with repeating chords. The closest is 0.13 dB below. The tests render fewer
     each time: every version at 120 and 160 BPM with a fill, and one beat with each instrument. In CI,
@@ -1554,15 +1556,15 @@ Each stage is usable on its own. The order can change after stage 1.
 |---|---|---|
 | 0. Hardware check | A small test script | The table below is answered on the real device. Done, except the exact delay: the player judged it instant |
 | 1. Jam | Chords, wheel, safe notes, beats, display. Added after the first play: styles, held chords, louder chords for harder hits | Used in a real jam, where a guitarist finds that the styles fit; lights match cards |
-| 2. Mixer and system mute | Second dial row, mute and the mode menu (built), then push-to-talk, marks | Pad and PipeWire agree whichever changes first; a crash or mode change during push-to-talk leaves the mic muted |
-| 3. Meet extension | Mute and camera, then hand and leave | Used on real calls for one day before stage 4. Pad and Meet agree on mute and camera whichever is pressed first; stopping the extension, the worker or Fifthwheel during push-to-talk leaves the user muted; stopping the extension with the camera on shows the warning |
+| 2. Mixer and system mute | Second dial row, mute, the mode menu, push-to-talk and marks (built) | Pad and PipeWire agree whichever changes first; a crash or mode change during push-to-talk leaves the mic muted |
+| 3. Meet extension | Mute and camera, then hand and leave (built, not yet tried in a real call) | Used on real calls for one day before stage 4. Pad and Meet agree on mute and camera whichever is pressed first; stopping the extension, the worker or Fifthwheel during push-to-talk leaves the user muted; stopping the extension with the camera on shows the warning |
 | 4. Code | Session lights and quick actions (built, not yet tried with real sessions) | Two live sessions show correct states; every refusal rule is tested |
 | 5. Lessons | Eighteen songs, from pads to real chords (built) | A beginner learns one of them start to finish |
-| 6a. Views and the equaliser | Section 3.1, and the equaliser with its own section 4.6 | Bands turn while a jam goes on. Off, nothing is in the path of the sound; after a crash the normal sound is back |
-| 6b. Tracks and the loop | Section 4.3 without the voice and the parts | A loop of two layers stays in time for 10 minutes and follows the wheel |
+| 6a. Views and the equaliser (built) | Section 3.1, and the equaliser with its own section 4.6 | Bands turn while a jam goes on. Off, nothing is in the path of the sound; after a crash the normal sound is back |
+| 6b. Tracks and the loop (built) | Section 4.3 without the voice and the parts | A loop of two layers stays in time for 10 minutes and follows the wheel |
 | 6c. Voice and tuning | Section 4.4 | A sung line lands on the notes and on the beat, and the microphone is open only as section 7 says |
-| 6d. Reverb, echo, even out, warmth | The rest of section 4.5 | A recording has the same effects as were heard |
-| 6e. Verse and chorus | The rest of section 4.3 | A song of two parts plays from start to end by itself |
+| 6d. Reverb, echo, even out, warmth (built) | The rest of section 4.5 | A recording has the same effects as were heard |
+| 6e. Verse and chorus (built) | The rest of section 4.3 | A song of two parts plays from start to end by itself |
 
 | Stage 0 question | If the answer is bad |
 |---|---|
