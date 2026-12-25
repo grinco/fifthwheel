@@ -48,6 +48,7 @@ def hold(tracks, now=0.0):
     tracks.tick(now + 0.4)
     assert tracks.jam.parts.place is None
     assert tracks.tick(now + 0.5)
+    assert not tracks.tick(now + 0.6)  # only once
     tracks.handle(Pad(15, False), now + 0.7)
 
 
@@ -296,6 +297,39 @@ def test_undo_and_clear_touch_only_this_part(tracks):
     assert len(chorus.layers) == 1
 
 
+@pytest.mark.parametrize("number", [12, 15])
+def test_a_pad_in_the_moment_of_the_change_is_for_the_new_part(tracks, number):
+    verse_round(tracks)
+    press(tracks, 15)
+    parts = tracks.jam.parts
+    tracks.jam.sound.place = parts.change + 0.01  # the app has not looked yet
+    press(tracks, number)
+    assert parts.now is parts.chorus
+    if number == 12:
+        assert parts.chorus.loop.waits and not parts.verse.loop.waits
+    else:
+        assert parts.next is parts.verse and parts.change == 32
+
+
+def test_a_loop_begins_with_its_first_bar_when_its_part_comes_back(tracks):
+    jam = tracks.jam
+    verse_round(tracks)
+    at(tracks, 15.9)
+    press(tracks, 12)
+    for bar in range(4, 9):  # eight bars with the last three empty, from beat 16
+        play(tracks, bar * 4 + 1, 60 + bar)
+    press(tracks, 12)
+    at(tracks, 47)
+    press(tracks, 15)
+    at(tracks, 48)
+    press(tracks, 15)
+    assert jam.parts.now is jam.parts.chorus and jam.parts.change == 64
+    assert jam._loop_notes(2 * 57) == []
+    assert [heard.key for heard in jam._loop_notes(2 * 65)] == [64]  # not from its middle
+    at(tracks, 64)
+    assert jam.loop.bar(64) == 1 and [heard.key for heard in jam._loop_notes(2 * 69)] == [65]
+
+
 @pytest.mark.parametrize("seconds", [0.1, 2.5])
 def test_pad_16_does_nothing_when_the_part_changes_under_it(tracks, seconds):
     verse_round(tracks)
@@ -309,7 +343,8 @@ def test_pad_16_does_nothing_when_the_part_changes_under_it(tracks, seconds):
     at(tracks, change - 0.1)
     tracks.handle(Pad(16, True, 90), 5)
     at(tracks, change)
-    tracks.tick(5 + seconds)
+    if seconds > 1:
+        tracks.tick(5 + seconds)
     tracks.handle(Pad(16, False), 5 + seconds)
     assert len(jam.parts.verse.loop.layers) == len(jam.parts.chorus.loop.layers) == 1
 
@@ -510,6 +545,35 @@ def test_the_chorus_is_2_db_louder_and_its_chords_get_more_reverb(jam):
     jam.sound._synth.get_samples(4800)
     jam.sound.pump()
     assert [sent(c) for c in range(sound.CHANNELS)] == before
+
+
+@pytest.mark.parametrize("busier", [False, True])
+def test_the_drums_play_the_version_of_each_part_and_the_chorus_louder(jam, busier):
+    tracks = two_parts(jam)
+    jam.parts.chorus.busier = busier
+    notes = tape(jam.sound)
+    press(tracks, 14)
+    wait(jam, 0.5)
+    first = notes[0][0]
+    press(tracks, 15)
+    change = jam.parts.change
+    wait(jam, change + 3.9)
+
+    def bar(beat):
+        since = first + beat * 500
+        hits = [n for n in pick(notes, KITS) if since <= n[0] < since + 1900]
+        return {
+            (when - since, drum): hard for when, _, drum, hard in hits if drum != DRUMS["crash"]
+        }
+
+    verse, chorus = bar(4), bar(change)
+    if busier:
+        assert len(chorus) > len(verse)
+        return
+    chorus.pop((0, DRUMS["kick"])), verse.pop((0, DRUMS["kick"]))  # the fill lands on it too
+    assert verse.keys() == chorus.keys()
+    more = [40 * np.log10(chorus[hit] / verse[hit]) for hit in verse]
+    assert more and more == pytest.approx([2] * len(more), abs=0.3)
 
 
 def test_a_whole_song_ends_with_one_home_chord_and_then_silence(jam):

@@ -1506,7 +1506,8 @@ async def test_a_loop_from_the_keys_in_the_running_app(unused_tcp_port, monkeypa
 async def test_a_song_plays_to_its_end_in_the_running_app(unused_tcp_port, monkeypatch):
     """With lights, cards and notes, and without the view, which closes halfway."""
     monkeypatch.setattr("fifthwheel.sound.Synth", Heard)
-    monkeypatch.setattr("fifthwheel.parts.SONG", ("Verse", "Chorus"))
+    for module in ("parts", "jam", "tracks"):
+        monkeypatch.setattr(f"fifthwheel.{module}.SONG", ("Verse", "Chorus"))
     monkeypatch.setattr("fifthwheel.parts.LEAST_BARS", 2)
     monkeypatch.setitem(READY, "Folk", (2, 1))
     monkeypatch.setitem(READY_CHORUS, "Folk", (3, 1))

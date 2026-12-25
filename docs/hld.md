@@ -473,7 +473,7 @@ The menu of dial 1, whether a view is open or not. While a call is open, pads 5 
 - **The strips do nothing**, because pitch bend could turn a safe note into a wrong one.
 - **The drums:** each style has four beats of its own, the most typical on pad 9, and each beat has
   a simple and a busier version. Pressing the pad of the chosen beat switches between them. Another
-  beat or style begins with its simple version. The card says "Shuffle: busier", and the line at the
+  beat or style begins with its simple version, and in a chorus with the busier one (section 4.3). The card says "Shuffle: busier", and the line at the
   bottom of the Jam panel says it too. A new style never changes the tempo.
 
   | Style | Pad 9 | Pad 10 | Pad 11 | Pad 12 |
@@ -794,7 +794,10 @@ style and all dials are shared. A voice for each part comes when section 4.4 is 
 - **Timing:** `now` is the part that is heard. Drums, bass, chords and loop are planned up to 150 ms ahead, so they ask for the part of each beat, and not for `now`. Measured without a sound card:
   crash, kick, chord, bass and loop of the chorus start at the same millisecond, also when tempo and key turn just before. After 75 changes in
   10 minutes, every chord and note of the loop is on its beat to the millisecond.
-- **Loudness, measured:** LOUDNESS
+- **Loudness, measured** and weighted for the ear: chords are 2.0 dB louder, 2.1 with half a reverb. A beat is 2.0 dB louder on average, 0.3 at the least (some hits are at the most that
+  MIDI has) and 2.9 at the most. The busier beat of the chorus is 1.4 to 4.1 dB above the simple one of the verse.
+- **Clipping, measured** with every volume at full and the top volume of 0.44, 1920 renders of a chorus: without a loop none clips, and the loudest is at 0.92 of full scale. With eight layers 26 of 960 clip, up to 1.06.
+  The same renders of a verse reach 0.97. So the top volume has to go down to 0.41, by 0.6 dB. That waits until voice and parts are in one branch.
 
   | Style | Ready-made round of the chorus, one bar each, in C | Source |
   |---|---|---|
