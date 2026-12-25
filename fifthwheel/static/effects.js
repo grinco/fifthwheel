@@ -7,7 +7,7 @@ function drawEffects(root, state) {
   const { left, right, top, bottom, most } = CURVE;
   const x = (at) => left + at * (right - left);
   const y = (gain) => (top + bottom) / 2 - (Math.max(-most, Math.min(most, gain)) / most) * ((bottom - top) / 2);
-  const failed = state.state && !["On", "Starting"].includes(state.state);
+  const failed = state.on && state.all_on && state.failed;
   const heard = state.on && state.all_on && !failed;
   const chart = svg("svg", { viewBox: "0 0 1200 356", role: "img",
     "aria-label": `Curve: ${state.bands.map((band) => `${band.name} ${band.gain} dB`).join(", ")}` });

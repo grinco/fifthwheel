@@ -29,6 +29,7 @@ volumes, calls and Claude Code sessions.
   [add your own songs](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#add-your-own-songs).
 - **A mixer.** The second row of dials controls your microphone, speakers and app volumes, and
   the page always shows whether the microphone is live, muted or unknown.
+- **An equaliser.** Eight dials for the bass, voices and highs of all that you hear, with ready-made curves. On Linux only.
 
 **Status:** Jam works and has been played on a real MiniLab, though not yet with a guitarist.
 The styles, their drums, the bass, the repeating chords and the recordings are new, and no player has judged them yet. Nobody has learned a song with Lessons yet.

@@ -9,8 +9,10 @@ from .pads import PadState
 PAD_ALL = 7  # not 8, which a second press on the menu's pad would hit
 
 
-def _word(state: str) -> str:
-    return {"": "on", "On": "on", "Starting": "starts"}.get(state, "does not work")
+def _word(effect: Equaliser) -> str:
+    if effect.failed:
+        return "does not work"
+    return "starts" if effect.state == "Starting" else "on"
 
 
 class Effects:
@@ -28,7 +30,7 @@ class Effects:
 
     def words(self) -> str:
         """For the top of the page, in every mode."""
-        return ", ".join(f"{e.name} {_word(e.state)}" for e in self._effects if self.active(e.name))
+        return ", ".join(f"{e.name} {_word(e)}" for e in self._effects if self.active(e.name))
 
     def fits(self, _mode: Mode) -> bool:
         return True

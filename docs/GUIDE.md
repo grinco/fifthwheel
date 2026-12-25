@@ -44,12 +44,13 @@ the first pad is 9 and the last is 16. Press it again to go back to 1-8.
 
 ## Switch modes
 
-![The mode menu: Jam on pad 1, Lessons on pad 2, Call on pad 3, Code on pad 4, Bass on pad 5, Repeat on pad 6 and Record on pad 7](images/menu.png)
+![The mode menu: Jam on pad 1, Lessons on pad 2, Call on pad 3, Code on pad 4, Bass on pad 5, Repeat on pad 6, Record on pad 7 and Effects on pad 8](images/menu.png)
 
 1. Hold dial 1 down until the page shows the menu. You can let go then.
 2. Press pad 1 for Jam, 2 for Lessons, 3 for Call or 4 for Code. In the other bank, use pads 9-12.
    In Jam, pad 5 or 13 [adds a bass](#add-a-bass), and pad 6 or 14 [repeats the chords](#let-the-chords-repeat).
    In Jam, pad 7 or 15 [records what you play](#record-your-jam).
+   In any mode, pad 8 or 16 opens [the equaliser](#the-equaliser).
 
 The menu closes by itself after 2 seconds, and you stay in the mode you were in. The name of the mode is at the top
 left of the page.
@@ -245,6 +246,7 @@ The next time Fifthwheel starts, these are as you left them:
 - **Lessons:** the song, the step, your own tempo, and the ticks.
 - **Focus timer:** the minutes of focus and break. It never starts by itself.
 - **Meeting timer:** how many minutes before the end it warns.
+- **Equaliser:** on or off, the eight bands, your own two curves, and the switch for all effects.
 - **Fifthwheel's own volume,** dial 16.
 
 It always starts in Jam, with nothing playing and Fifthwheel not muted. A volume below 20% starts at 20%, so
@@ -276,6 +278,32 @@ While you hold dial 9, a card says "On", "Muted" or "Idle". Idle means the app p
 so there is no volume to change. You can [choose other apps for dials 11-14](../README.md#choose-the-apps-for-dials-11-14).
 
 The top right of the page always says whether the microphone is live, muted or unknown.
+
+## The equaliser
+
+![The equaliser over Jam: eight bands with their curve, More bass is chosen, and the switch for all effects is on](images/equaliser.png)
+
+It makes the bass, the voices or the highs of everything you hear louder or softer: music, films, games, calls and
+Fifthwheel itself. It works on the speakers or headset in use, on Linux only. Others in a call never hear it, and it never touches your microphone.
+
+1. Hold dial 1 until the menu shows, then press pad 8, "Effects". What you play goes on.
+2. Press pad 1 to turn the equaliser on. Press it again to turn it off.
+3. Pick a curve on pads 9-14, or turn dials 1-8.
+4. To go back, hold dial 1 and press pad 8 again. The equaliser stays on.
+
+| Control | Does |
+|---|---|
+| Dials 1-8 | One band each, from deep bass to air. The page shows its frequency. In the middle a band changes nothing, and the dial catches there |
+| Pad 1 | Equaliser on or off |
+| Pad 7 | All effects on or off. "Off" keeps your settings, and the sound is then exactly as without Fifthwheel |
+| Pads 9-14 | Flat, More bass, Less bass, Clear voices, Softer highs, Brighter |
+| Pads 15 and 16 | Your own two curves. Hold for half a second to save the bands as they are now, tap to use them |
+
+- **Louder bands make the rest softer.** That way nothing gets louder by itself. Turn up dial 10 if it is too soft.
+- **The top of the page says "Equaliser on"** in every mode.
+- **Another headset or speaker** gets the same curve. The sound stops for a moment when it changes, and when you turn the equaliser on or off.
+- **A call closes the view,** so that the pads are the call's. The equaliser stays on.
+- **The normal sound comes back** when Fifthwheel stops, also after a crash.
 
 ## Call
 
@@ -494,6 +522,7 @@ press pad 8), or in a call in Meet or Slack. Fifthwheel knows about those only w
 | A chord does not stop | Press its pad again. To have chords stop when you let go, tap dial 1 |
 | No sound at all | Turn up dials 16 and 10, and check that neither is muted. |
 | On a Mac, another instrument sounds too | Quit GarageBand. It hears the MiniLab as well |
+| "Equaliser does not work" | The sound is normal meanwhile. Open Effects to read the reason. It needs PipeWire 1.4 and WirePlumber 0.5, or newer |
 | "Calendar not available" | Fifthwheel tries again by itself, after 1 to 30 minutes. If it stays, copy [the address](#the-next-meeting) again |
 | "Not on a Mac" on a dial or pad | That control [does nothing on a Mac](../README.md#on-a-mac) |
 | Spotify or a game is very quiet after a call | It comes back 15 seconds after the call, or a minute if Chrome or its extension stopped. If the app was closed, start Fifthwheel and play something in it |

@@ -200,6 +200,7 @@ async def test_what_cannot_work_is_named_and_the_sound_stays(desktop, unused_tcp
         app.effects.handle(Pad(1, True), 0)
         await page.shows(lambda state: state["effects"] == "Equaliser does not work")
         assert app.effects.equaliser.state == NEEDS
+        assert app.effects.pads()[1].label == "Does not work"
         assert EQUALISER not in desktop.run("pw-link", "-o", "-i")
         app.effects.handle(Pad(1, True), 0)
         await page.shows(lambda state: state["effects"] == "")

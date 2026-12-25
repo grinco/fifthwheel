@@ -88,6 +88,10 @@ class Equaliser:
     def gains(self) -> list[float]:
         return [gain_at(dial.value) for dial in self.dials]
 
+    @property
+    def failed(self) -> bool:
+        return self.state not in ("", "Starting", "On")
+
     # Events
 
     def handle(self, event: Event, now: float) -> None:
@@ -163,6 +167,8 @@ class Equaliser:
         look = ("white", self.name, "On") if self.on else ("cyan", self.name, "Off")
         if self.on and not all_on:
             look = ("yellow", self.name, "On, but all are off")
+        elif self.on and self.failed:
+            look = ("yellow", self.name, "Does not work")
         pads = {1: PadState(*look)}
         now = self.curve
         for number, name in ({n: name for n, (name, _) in CURVES.items()} | OWN).items():
@@ -196,6 +202,7 @@ class Equaliser:
             "on": self.on,
             "curve_name": self.curve,
             "state": self.state,
+            "failed": self.failed,
             "message": self.message or " ".join(hints),
             "bands": [
                 {"name": name, "hertz": hertz_words(hertz), "at": place(hertz), "gain": gain}
