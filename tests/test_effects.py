@@ -217,7 +217,7 @@ async def test_what_cannot_work_is_named_and_the_sound_stays(desktop, unused_tcp
 async def test_an_equaliser_that_fails_does_not_stop_the_app(unused_tcp_port, monkeypatch, caplog):
     tries = []
 
-    async def missing(_audio):
+    async def missing(_audio, _device):
         tries.append(1)
         raise OSError("no more processes")
 

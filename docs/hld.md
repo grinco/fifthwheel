@@ -932,9 +932,13 @@ With music-like sound (pink noise, a bass and chords that come twice a second), 
 
 Less noise at the high rates needs another kind of filter. That is [issue 134](https://github.com/grinco/fifthwheel/issues/134).
 
-- **It needs** PipeWire 1.4 and WirePlumber 0.5. Otherwise the page says so, pad 1 says "Does not work", the sound stays normal, and Fifthwheel tries again after 5 s.
+- **It needs** PipeWire 1.4 and WirePlumber 0.5, both running. Otherwise the page says so, pad 1 says "Does not work", the sound stays normal, and Fifthwheel tries again after 5 s.
 - **Tests** run on a private PipeWire with made-up devices. The equaliser's own (`tests/test_chain.py`) need Fedora in CI, because Ubuntu 24.04 is too old.
 - **It cannot work on a device that is itself an effect,** such as virtual surround: WirePlumber leads the sound past it. The page says so, also when the player changes to one.
+- **"On" means that the sound goes through it.** When nothing does for 1.5 s, the filter is started again, or the page says what is wrong. That is so while WirePlumber is gone: `pw-cli` lives on, but
+  nothing is linked. A shorter moment, or no answer from the audio system, changes nothing.
+- **The places of the speakers are those of the device,** also `AUX0 AUX1` of a card in its Pro Audio profile: left stays left. A device with a place that Fifthwheel does not know is refused, because
+  stereo in its place would lose some speakers.
 - **While dial 1 changes the device, the filter stays as it is** and is started for the new one afterwards. Taken down earlier, an app that was put on the old device by hand could stay behind. That was seen once, in CI.
 - **An error in it never stops Fifthwheel.** It is logged once, shown, and tried again.
 - **Echo cancelling in calls** should go on working: an app compares the microphone with what it plays, and an equaliser changes that evenly, as a
@@ -970,13 +974,21 @@ converts its 48 kHz to whatever the card has.
 - **Only where every card stays open while idle** (`session.suspend-timeout-seconds` is 0). WirePlumber usually
   closes a card after 5 s, and opening it again would delay the key: 10 to 24 ms with the made-up card, and a real one was not tried.
   There the stream stays open as before.
+- **With the equaliser on** (section 4.6) it works the same, so Fifthwheel rests there too. The filter does not keep the card
+  running, and Fifthwheel wakes the whole way through it. With a made-up card, 100 of 100 first keys after a rest came out of it, and the card took the
+  rate of 18 of 18 songs. Keys also came out after the equaliser or the output had changed, in a rest and during a beat.
+  A rest adds as much to the first key as without the equaliser: a median of 3.7 ms against 2.9 ms (150 keys each, on a busier computer than above).
+- **The equaliser counts Fifthwheel's stream as an app,** although it is in a link group like a filter. So a rest never looks as if the sound went past the equaliser.
+- **If PipeWire itself restarts,** Fifthwheel is silent until it is started again, with or without this chapter: FluidSynth does not open its stream again.
+  That is [issue 142](https://github.com/grinco/fifthwheel/issues/142). After a restart of WirePlumber alone the keys sound again. In about 100 tries each, it went wrong once with this
+  chapter and once without.
 - **Not solved:** a song that starts less than 5 s after the last sound of Fifthwheel is still converted, until
   the card is idle again.
 - **Not Fifthwheel's doing:** a USB card whose playback takes its time from its microphone side can only run at the
   rate of that side while it is open. This is a rule of the Linux kernel (`hw_rule_rate` in `sound/usb/pcm.c`). The graph then follows the music, and the card does not.
 - **From PipeWire 1.6 on.** With 1.0.5 (Ubuntu 24.04) Fifthwheel sometimes started without any sound, in 1 of 6 tries. Versions in
-  between were not tried. With an older one, or if the second node cannot be made, the stream is always open, as before. CI has 1.0.5, so the
-  tests of the rest run only on a newer desktop.
+  between were not tried. With an older one, or if the second node cannot be made, the stream is always open, as before. Ubuntu in CI has
+  1.0.5, so the tests of the rest run there on Fedora, beside those of the equaliser.
 
 ## 5. Code
 
@@ -1771,6 +1783,8 @@ where it is code.
 | Studio design, second round: moving a take needs sound that is thrown away | True, but at the end and not at the start: the microphone stays open for up to 0.5 s more |
 | Studio design, second round: nobody builds the filter against rumble | Fixed: always on, with stage 6d |
 | Views and the Effects view (#128): 5 findings, none real | Not so: only dials 1 and 9 send relative turns, never 2 to 8. `focus.leave()` only forgets where its dials were, and does not end the timer. No menu pad is used twice with the views of today. The page's header on a Mac is settled with the reverb. `Saved.get` gives None for a missing key |
+| Equaliser: the page says "On" while WirePlumber is gone | Fixed, with tests: it looks whether the sound still goes through the filter. Two smaller ones fixed too: a mark that was kept after a wrong answer, and "On" for a filter that was about to be replaced |
+| Equaliser: an error in `show`, a race of two reads, FL FR for speakers in unknown places | Declined: `_refresh` only sets an event. The fields are cleared and set without an `await` between them. The last was true for surround with speakers in the ceiling, so such a device is refused now, and the known places are complete |
 | Reverb and echo: 7 findings | One real bug, fixed with a test: the third and fourth repeat of a long key ended too early. Two texts fixed. The rest declined: volume and reverb messages do reach the tape, through `Player.cc`; numpy stays a normal dependency, because the app starts the tuning; leaving Jam, Lessons or Code does end the echo; a sentence as the marker for the voice hint is harmless |
 | Mac login: installing it again shows a command that launchd refuses | Fixed: it first says to unload the old one, with a test |
 | Mac login: the remove command says "stopped" when nothing ran | Fixed, with a test |
@@ -1817,3 +1831,4 @@ where it is code.
 | Documents: the README says Linux and the guide says that a Mac works too | Not so: the README says next that not everything works on a Mac, and the guide links there |
 | Documents: the new README table reads as if Spotify, games and the sound device were tried for real | Fixed: it says that nobody has used these features for real, and names dial 1 |
 | Documents: the guide's steps for the menu leave out Repeat | Not so: step 2 names pads 6 and 14, in Jam |
+| The card's rate: memory, order of arguments and the end of a loop in `waker.py`; settings that may do nothing; a start that waits up to 2 s for `pactl`; a restart of the sound system | Declined, except the last. The structure keeps its array, the order is right, and stopping a loop that never ran does nothing. Tests see the card change its rate. The 2 s come only when nobody answers. A restart was tried, and is the same with and without the change (section 4.7) |

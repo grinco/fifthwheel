@@ -1,13 +1,17 @@
 """The sound card's rate, and Fifthwheel's rest. On a private PipeWire, with silence only."""
 
+import asyncio
 import time
 from types import SimpleNamespace
 
 import pytest
+from test_chain import following, switch
+from test_chain import until as wait
 
 from fifthwheel import sound
-from fifthwheel.audio import stay_open
-from fifthwheel.waker import works
+from fifthwheel.audio import EQUALISER, Audio, equalised, stay_open
+from fifthwheel.chain import LOST_SECONDS, Chain
+from fifthwheel.waker import GROUP, works
 
 # Newer WirePlumbers read the first file, and older ones the rest. Only with these does it leave the
 # real sound cards, headsets and cameras of this computer alone.
@@ -143,6 +147,66 @@ def test_another_output_while_it_plays_and_while_it_rests(card, synth):
     until(lambda: plays_on("second"), "it does not move in a rest")
     synth.key_on(60, 100)
     assert runs(synth), "no sound on the other output"
+
+
+async def test_it_rests_and_wakes_with_the_equaliser(card, synth, monkeypatch):
+    card.add("second", "Audio/Sink", "session.suspend-timeout-seconds=0")
+    starts, start = [], Chain.start
+    monkeypatch.setattr(Chain, "start", lambda *known: starts.append(1) or start(*known))
+    audio = Audio()
+
+    async def key(way):
+        synth.key_on(60, 100)
+        assert await asyncio.to_thread(runs, synth), "no sound"
+        synth.key_off(60)
+        assert f"fluidsynth:output_FL\n  |-> {way}:playback_FL" in card.run("pw-link", "-l")
+
+    async with following(audio) as effects:
+        switch(effects)
+        await wait(lambda: effects.equaliser.state == "On")
+        await asyncio.to_thread(rest, synth)
+        for music in (44100, 96000, 48000):
+            player = card.play("Music", "music", rate=music)
+            await wait(lambda music=music: rate(card) == music)
+            await key(EQUALISER)
+            player.kill()
+            await wait(lambda: len(card._streams()) == 2)  # Fifthwheel and the equaliser
+            await key(EQUALISER)
+            await asyncio.to_thread(rest, synth)
+        await asyncio.sleep(LOST_SECONDS + 1)
+        assert effects.equaliser.state == "On"
+        assert len(starts) == 1, "a rest looked as if the sound went past the equaliser"
+        card.pactl("set-default-sink", "second")
+        await wait(lambda: audio.equalised == "second" and effects.equaliser.state == "On")
+        await key(EQUALISER)
+        await asyncio.to_thread(rest, synth)
+        switch(effects)
+        await wait(
+            lambda: effects.equaliser.state == "" and EQUALISER not in card.run("pw-link", "-l")
+        )
+        await key("second")
+
+
+def test_fifthwheel_itself_shows_that_the_sound_goes_through_the_equaliser():
+    """Also when another app was led past it on purpose."""
+
+    def stream(sink, **properties):
+        named = {name.replace("_", "."): value for name, value in properties.items()}
+        return {"sink": sink, "client": "9", "properties": named}
+
+    def group(name):
+        return {"properties": {"node.link-group": name}}
+
+    everything = {
+        "clients": [],
+        "sinks": [{"index": 1, "name": "speakers"}, {"index": 2, "name": EQUALISER}],
+        "sink_inputs": [
+            stream(1, node_name=f"{EQUALISER}-out"), stream(1), stream(2) | group(GROUP),
+        ],
+    }  # fmt: skip
+    assert equalised(everything) == "speakers"
+    everything["sink_inputs"][2] |= group("another effect")
+    assert equalised(everything) is None
 
 
 def test_without_the_waker_the_stream_is_always_open(card, monkeypatch):
