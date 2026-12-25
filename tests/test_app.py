@@ -1400,7 +1400,7 @@ async def test_the_bass_from_the_menu_follows_the_chords_until_the_minilab_is_lo
             """Presses pad 10 of Tracks, which must say this."""
             state = await page.settle()
             assert state["pads"][9]["label"] == label
-            assert fake.lights == cards(state)
+            await until(lambda: fake.lights == cards(state))  # they are sent one by one
             before = app.jam.bass
             await tap(10)
             await until(lambda: app.jam.bass != before)
@@ -1455,7 +1455,7 @@ async def test_a_loop_from_the_keys_in_the_running_app(unused_tcp_port, monkeypa
             await page.shows(lambda state: state["pads"][11]["label"] == label)
             state = await page.settle()
             pads = {p["number"]: p["colour"] for p in state["pads"] if not p["blink"]}
-            assert {n: fake.lights[n] for n in pads} == pads
+            await until(lambda: {n: fake.lights[n] for n in pads} == pads)
             assert state["over"]["name"] == "Tracks"
 
         async def tap(pad):
