@@ -1606,9 +1606,9 @@ async def test_shift_twice_ends_every_sound_of_a_jam_and_nothing_else(
             sound.ECHO_CHANNELS, (sound.KEYS,),
         )  # fmt: skip
         notes.clear()
-        fake.keys.send_message([0x90, 72, 90])
+        fake.keys.send_message([0x90, 71, 90])
         await until(lambda: all(set(kind) & set(notes) for kind in kinds), 10)
-        assert max(peaks[-20:]) > 0.005
+        assert max(peaks[-20:]) > 300  # of 32767
         streams, dials = desktop.pactl("list", "sources"), app._settings()
 
         await tap_shift(app, fake)
@@ -1621,11 +1621,11 @@ async def test_shift_twice_ends_every_sound_of_a_jam_and_nothing_else(
         assert (jam.playing, jam.ringing, jam.repeat.on, jam.held) == (False, None, False, set())
         assert jam.loop.layers and app.modes.over is app.tracks
         fake.keys.send_message(SHIFT_UP)
-        for key in (69, 72):
+        for key in (69, 71):
             fake.keys.send_message([0x90, key, 0])
         await asyncio.sleep(3)  # over an echo, a bar and the tail of the room
         assert notes == [] and not app.modes.open
-        assert max(peaks[-20:]) < 0.001
+        assert max(peaks[-20:]) <= 3  # the noise that FluidSynth adds when it rounds
         state = await page.settle()
         assert fake.lights == cards(state)
         assert "Recording" in state["recording"] and app.recorder.on
@@ -1655,8 +1655,9 @@ async def test_shift_shows_the_menu_in_both_banks_although_the_minilab_changes_l
         page = await open_page(session, app.display.port)
         fake.keys.send_message(SHIFT_DOWN)
         await asyncio.sleep(0.4)
-        fake.lights[4] = "red"  # as if the device showed its memory there
-        fake.lights[13] = "red"
+        for pad in (6, 16):  # cyan before and in the menu, so nothing else sends them
+            assert fake.lights[pad] == "cyan"
+            fake.lights[pad] = "red"  # as if the device showed its memory there
         fake.keys.send_message(SHIFT_UP)
         await until(lambda: app.modes.open)
         state = await page.settle()
@@ -1688,9 +1689,11 @@ async def test_shift_opens_no_menu_while_dial_9_is_held(rig):
     await until(lambda: app.mixer.held)
     fake.keys.send_message(SHIFT_DOWN)
     fake.keys.send_message(SHIFT_UP)
+    await asyncio.sleep(0.1)
+    assert not app.modes.open
     fake.pad(8)
     await until(lambda: app.jam.muted)
-    assert not app.modes.open and app.pads() == app.mixer.pads()
+    assert app.pads() == app.mixer.pads()
     fake.keys.send_message(DIAL_9_UP)
     await until(lambda: not app.mixer.held)
     assert not app.modes.open
