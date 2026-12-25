@@ -313,8 +313,11 @@ async def serve(port: int) -> None:
     app = Fifthwheel(Synth(), audio, port, auto_call=auto_call_mode(file))
     running = asyncio.create_task(app.run())
     icon = None
-    if sys.platform == "linux":
-        from .tray import show_icon
+    if system.MAC or sys.platform == "linux":
+        if system.MAC:
+            from .icon_mac import show_icon
+        else:
+            from .tray import show_icon
 
         # A task of its own, so that nothing that goes wrong with it can stop the app.
         icon = asyncio.create_task(

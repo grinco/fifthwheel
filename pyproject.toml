@@ -19,6 +19,7 @@ dependencies = [
     "aiohttp>=3.10",
     "dbus-fast>=5.2 ; sys_platform == 'linux'",
     "pyfluidsynth>=1.4",
+    "pyobjc-framework-cocoa>=12 ; sys_platform == 'darwin'",
     "python-rtmidi>=1.5.8",
 ]
 
@@ -53,5 +54,5 @@ files = ["fifthwheel"]
 strict = true
 
 [[tool.mypy.overrides]]
-module = ["fluidsynth", "rtmidi"]
+module = ["AppKit", "fluidsynth", "rtmidi"]
 ignore_missing_imports = true
