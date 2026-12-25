@@ -139,7 +139,7 @@ is the tempo, and dials 3, 4 and 5 are the volumes, as in Jam.
 
 ### Add your own songs
 
-1. Make a text file `~/.config/fifthwheel/songs.toml` and copy this into it. It is the traditional
+1. Make a text file `~/.config/fifthwheel/songs.toml`, and its folder if it is not there. Copy this into it. It is the traditional
    "Skip to My Lou":
 
    ```toml

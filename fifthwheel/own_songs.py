@@ -36,14 +36,17 @@ def load(path: Path) -> tuple[list[Song], list[str]]:
 
 def read(text: str) -> tuple[list[Song], list[str]]:
     # Each song is read by itself, so that a missing quote in one does not lose the others.
-    before, *parts = re.split(r"(?m)^[ \t]*\[\[[ \t]*song[ \t]*\]\]", text)
+    before, *parts = re.split(r"(?m)^[ \t]*(\[.*)$", text)
+    rule = "Every song must start with [[song]], in double brackets."
     songs: list[Song] = []
     mistakes = []
     if re.search(r"(?m)^\s*[^\s#]", before):
-        mistakes.append("songs.toml: every song must start with [[song]], in double brackets.")
+        mistakes.append(f"songs.toml: there are settings above the first song. {rule}")
     line = before.count("\n")
-    for number, part in enumerate(parts, start=1):
+    for number, (header, part) in enumerate(zip(parts[::2], parts[1::2], strict=True), start=1):
         try:
+            if not re.fullmatch(r"\[\[[ \t]*song[ \t]*\]\][ \t]*(#.*)?", header):
+                raise Mistake(f"line {line + 1} is {header.strip()}. {rule}")
             song = _song(_table(part, line, number), number)
             if any(_same(song, other) for other in (*SONGS, *songs)):
                 raise Mistake(f"'{song.title}' is there already. Change its title a little.")
@@ -78,8 +81,8 @@ def _song(table: dict[str, Any], number: int) -> Song:
     who = f"'{title}'"
     if unknown := set(table) - {"title", "artist", "key", "bpm", "chords", "beats"}:
         raise Mistake(
-            f"{who} has a setting that Fifthwheel does not know: {', '.join(sorted(unknown))}. "
-            "It knows title, artist, key, bpm, chords and beats."
+            f"{who} has an unknown setting: {', '.join(sorted(unknown))}. "
+            "Use title, artist, key, bpm, chords and beats."
         )
     artist = _text(table, "artist", who) if "artist" in table else ""
     key = _text(table, "key", who)

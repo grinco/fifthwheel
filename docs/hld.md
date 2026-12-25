@@ -346,7 +346,7 @@ Tested in software only: nobody has learned a song with it yet.
 [guide](GUIDE.md#add-your-own-songs) lists the settings.
 
 - **They come after the 18 built-in ones.** The numbers of those stay the same, a beginner still
-  starts with the easiest, and pad 7 on the first song goes to the newest own one. The page says "Song 19 of 19, your own".
+  starts with the easiest, and pad 7 on the first song goes to the last one in the file. The page says "Song 19 of 19, your own".
 - **The file is read at the start and each time Lessons opens.** Nothing sounds then, so no song
   changes while it is played. The song stays chosen, by title and artist. If it was edited, it
   starts again at the first step. If it is gone, the first song is chosen.

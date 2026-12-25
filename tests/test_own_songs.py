@@ -93,7 +93,7 @@ def test_a_song_with_the_least_and_the_signs_of_the_page(file):
     "text, words",
     [
         (song(chords='"C D E F G A B"'), "'My Song' uses 7 different chords, but there are only 6"),
-        (song(chords='"G "') + 'chord = "G"', "does not know: chord. It knows title,"),
+        (song(chords='"G "') + 'chord = "G"', "unknown setting: chord. Use title,"),
         (song(chords=f'"{"G " * 17}"'), "has 17 chords in its line, but only 16 fit"),
         (song(chords='"G Bbsus4"'), "uses the chord Bbsus4. Only these kinds work: Bb, Bbm, Bb5,"),
         (song(chords='"G/B"'), "uses the chord G/B. Only these kinds work: G, Gm, G5, G7, Gm7 and"),
@@ -118,8 +118,9 @@ def test_a_song_with_the_least_and_the_signs_of_the_page(file):
         (song(title=f'"{"a" * 31}"'), "has title with 31 letters, but only 30 fit."),
         (song(artist="5"), "'My Song' needs its artist in quotes"),
         (song(title='"RIPTIDE"', artist='"Vance Joy"'), "'RIPTIDE' is there already."),
-        (song().replace("[[song]]", "[song]"), "must start with [[song]], in double brackets"),
-        (song().replace("[[song]]", "[[songs]]"), "must start with [[song]], in double brackets"),
+        (song().replace("[[song]]", "[song]"), "line 2 is [song]. Every song must start with"),
+        (song().replace("[[song]]", "[[songs]]"), "line 2 is [[songs]]. Every song must start"),
+        (song().replace("[[song]]", "[[song]"), "line 2 is [[song]. Every song must start"),
         (song(title='"My Song'), "song number 1 has a mistake in line 3."),
     ],
 )
@@ -130,7 +131,7 @@ def test_a_mistake_is_explained_and_the_other_songs_stay(text, words):
     assert mistake.startswith("songs.toml: ") and words in mistake
     # A song before it is read all the same, and one after it too.
     before, after = song(title='"Before"'), song(title='"After"')
-    songs, mistakes = read(before + (text if "[[song]]" in text else "") + after)
+    songs, mistakes = read(before + text + after)
     assert [s.title for s in songs] == ["Before", "After"]
 
 
@@ -139,6 +140,12 @@ def test_a_missing_quote_is_found_in_its_own_line():
     (mistake,) = read(text)[1]
     line = text.splitlines().index('key = "G') + 1
     assert f"song number 2 has a mistake in line {line}." in mistake
+
+
+def test_settings_above_the_first_song():
+    songs, (mistake,) = read('title = "Up here"\n' + song())
+    assert len(songs) == 1
+    assert "settings above the first song" in mistake
 
 
 def test_the_same_title_and_artist_twice():

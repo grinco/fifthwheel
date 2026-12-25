@@ -152,6 +152,9 @@ footer { padding: 14px 40px 20px; background: var(--deep); display: grid; gap: 1
 .lesson-count ol { display: flex; gap: 14px; margin: 6px 0 0; padding: 0; list-style: none; }
 .lesson-count li { flex: 0 1 92px; min-width: 0; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border: 4px solid #8d7c9b; border-radius: 50%; font-size: 52px; line-height: 1; font-weight: 700; color: var(--soft); }
 .lesson-count li.here { border-color: var(--text); background: var(--text); color: var(--ink); }
+/* A mistake in the player's songs takes a line, so the rest gives some room. */
+.lesson-mistake ~ .lesson-steps :is(strong, span) { display: inline; margin-right: 12px; }
+.lesson-mistake ~ .lesson-now .lesson-count > span { display: none; }
 .lesson-keys { position: relative; display: flex; height: 190px; }
 .lesson-keys .natural { background: var(--text); }
 .lesson-keys .sharp { background: #46384f; }
@@ -174,9 +177,7 @@ footer { padding: 14px 40px 20px; background: var(--deep); display: grid; gap: 1
   .lesson-now .lesson-next { font-size: 54px; }
   .lesson-count li { flex-basis: 54px; font-size: 30px; }
   .lesson-count > span, .counting p:not(.lesson-next) { display: none; }
-  /* A mistake in the player's songs takes a line, so the rest gives some room. */
   .lesson-mistake { padding-block: 4px; font-size: 15px; }
-  .lesson-mistake ~ .lesson-steps span { display: none; }
   .lesson-mistake ~ .lesson-now { padding-block: 6px; }
   .lesson-mistake ~ .lesson-now .lesson-keys { height: 100px; }
 }
