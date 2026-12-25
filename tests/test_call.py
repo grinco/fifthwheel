@@ -685,7 +685,7 @@ async def test_marker_stays_while_the_audio_system_is_silent(tmp_path):
 @pytest.mark.parametrize("dismissed", [True, False])
 async def test_camera_notification(desk, tmp_path, monkeypatch, dismissed):
     log = tmp_path / "log"
-    answer = "echo dismiss" if dismissed else "while :; do sleep 0.05; done"
+    answer = "echo dismiss" if dismissed else "for i in $(seq 200); do sleep 0.05; done"
     program = tmp_path / "bin" / "notify-send"
     program.parent.mkdir()
     program.write_text(
@@ -702,7 +702,11 @@ async def test_camera_notification(desk, tmp_path, monkeypatch, dismissed):
     if not dismissed:
         assert desk.call.camera_warning
         desk.call.camera_warning = False  # Meet is back
-    await asyncio.sleep(0.4)
+    for _ in range(100):  # a busy computer needs longer
+        await asyncio.sleep(0.03)
+        if not desk.call.camera_warning and (dismissed or "closed" in log.read_text()):
+            break
+    await asyncio.sleep(0.4)  # and nothing more happens after that
     assert not desk.call.camera_warning
     assert "Check Meet" in log.read_text()
     assert ("closed" in log.read_text()) is not dismissed

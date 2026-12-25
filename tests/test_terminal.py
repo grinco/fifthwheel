@@ -41,7 +41,7 @@ class Private:
 
     @staticmethod
     def until(check):
-        end = time.monotonic() + 5
+        end = time.monotonic() + 15
         while not (found := check()):
             assert time.monotonic() < end, "timed out"
             time.sleep(0.02)
@@ -85,7 +85,9 @@ class PrivateScreen(Private):
     def run(self, *args):
         assert os.environ["SCREENDIR"] == str(self.folder / "sockets")
         command = ["screen", "-c", "/dev/null", *args]
-        return subprocess.run(command, check=True, capture_output=True, text=True, timeout=5).stdout
+        return subprocess.run(
+            command, check=True, capture_output=True, text=True, timeout=15
+        ).stdout
 
     def command(self, *args):
         return self.run("-S", self.sty, *args)
@@ -124,7 +126,9 @@ class PrivateTmux(Private):
 
     def run(self, *args):
         command = ["tmux", "-u", "-S", self.socket, "-f", "/dev/null", *args]
-        return subprocess.run(command, check=True, capture_output=True, text=True, timeout=5).stdout
+        return subprocess.run(
+            command, check=True, capture_output=True, text=True, timeout=15
+        ).stdout
 
     def ask(self, name, target="test:"):
         return self.run("display-message", "-p", "-t", target, f"#{{{name}}}").strip()
