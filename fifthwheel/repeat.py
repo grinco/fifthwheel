@@ -75,7 +75,10 @@ def played(chords: dict[int, int], place: float) -> Round:
         if last >= first + length:
             once = cut(first, bars)
             if once.pads and all(
-                once.starts(b) == chords.get(b) for b in range(first + length, last + 1)
+                once.starts(b) == chords.get(b)
+                # A sticky chord that still rings is not pressed again.
+                or (b not in chords and once.starts(b) == chords[max(c for c in beats if c < b)])
+                for b in range(first + length, last + 1)
             ):
                 return once
 

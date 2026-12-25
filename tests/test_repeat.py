@@ -38,6 +38,10 @@ def heard(round, beat, count):
         ((E, C, G, D, E, C, G, D, E, C), 9.5, [E, C, G, D]),
         ((G, G, C, C), 3.5, [G, G, C, C]),  # not C alone
         ((G, None, C, None, G, None, C), 6.5, [G, None, C, None]),
+        # A sticky chord that still rings is not pressed again.
+        ((G, C, D, G, None, C), 5.5, [G, C, D, G]),
+        ((G, C, D, G, None, C, D), 6.5, [G, C, D, G]),
+        ((G, C, D, G, None, C, D, G), 7.5, [None, C, D, G]),
     ],
 )
 def test_the_round_is_whole_bars_of_what_was_played(chords, bar, expected):
@@ -182,6 +186,20 @@ def test_repeating_starts_in_phase_without_a_gap_or_a_second_chord(jam):
         hold(jam)
     assert seen == ["G", "C", "D", "G"] * 2
     assert sorted(jam.sound.starts) == list(range(16, 48, 4))
+
+
+def test_a_round_that_ends_as_it_begins_is_known_when_it_begins_again(jam):
+    start(jam, G, C, D, G)
+    wait(jam, 20.1)
+    press(jam, C)
+    wait(jam, 21.5)
+    jam.press_menu(6)
+    seen = []
+    for bar in range(5, 13):
+        wait(jam, bar * 4 + 2.5)
+        seen.append(jam.ringing.name)
+        hold(jam)
+    assert seen == ["C", "D", "G", "G"] * 2
 
 
 def test_held_chords_come_back_on_the_next_beat(jam):

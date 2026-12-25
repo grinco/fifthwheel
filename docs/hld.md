@@ -319,7 +319,8 @@ a set number of minutes before the end.
   - **Timing:** the drums ask for the chord of each beat when they plan that beat, up to 150 ms ahead, and
     FluidSynth's sequencer starts both at the same millisecond. A turn of the wheel in between
     asks again. Measured without a sound card over 31 or more chords: 0 ms between kick and chord, also when the tempo jumps
-    between 60, 160 and 90 BPM, and at most 1 ms when the app wakes only every 170 ms. A chord missed in a longer
+    between 60, 160 and 90 BPM, and at most 1 ms when the app wakes only every 170 ms. The chord's own
+    sound takes some 20 ms to swell, as it does when played by hand. A chord missed in a longer
     stall starts as soon as the app is back. At fast tempos a slow strum is shortened, to end before the next chord is planned.
 
   | Style | Ready-made round, one bar each, in C | Source |
