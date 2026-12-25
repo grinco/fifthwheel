@@ -145,6 +145,7 @@ dependencies = [
     { name = "aiohttp" },
     { name = "dbus-fast", marker = "sys_platform == 'linux'" },
     { name = "icalendar" },
+    { name = "numpy" },
     { name = "pyfluidsynth" },
     { name = "python-rtmidi" },
     { name = "recurring-ical-events" },
@@ -153,7 +154,6 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "mypy" },
-    { name = "numpy" },
     { name = "pytest" },
     { name = "pytest-aiohttp" },
     { name = "ruff" },
@@ -164,6 +164,7 @@ requires-dist = [
     { name = "aiohttp", specifier = ">=3.10" },
     { name = "dbus-fast", marker = "sys_platform == 'linux'", specifier = ">=5.2" },
     { name = "icalendar", specifier = ">=7.3" },
+    { name = "numpy", specifier = ">=2.0" },
     { name = "pyfluidsynth", specifier = ">=1.4" },
     { name = "python-rtmidi", specifier = ">=1.5.8" },
     { name = "recurring-ical-events", specifier = ">=3.10" },
@@ -172,7 +173,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "mypy" },
-    { name = "numpy" },
     { name = "pytest" },
     { name = "pytest-aiohttp" },
     { name = "ruff" },

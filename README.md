@@ -23,6 +23,7 @@ volumes, calls and Claude Code sessions.
 - **A loop from the keys.** Play a few bars, and they come round again in time with the drums. Play up to eight layers over each other.
 - **Chords that repeat.** Play a round once, and it goes on by itself in time with the drums. Both hands are
   then free for a melody.
+- **Reverb and echo.** Put the music in a small room or a big hall, or let each key repeat in time with the beat.
 - **Recording.** Save what you play as a sound file, to listen to later or to open in GarageBand. Only Fifthwheel's own
   sound is in it.
 - **Lessons.** Eighteen popular songs, from pressing the pad that blinks to playing real chords on
@@ -32,7 +33,7 @@ volumes, calls and Claude Code sessions.
   the page always shows whether the microphone is live, muted or unknown.
 
 **Status:** Jam works and has been played on a real MiniLab, though not yet with a guitarist.
-The styles, their drums, the bass, the repeating chords, the loop and the recordings are new, and no player has judged them yet. Nobody has learned a song with Lessons yet.
+The styles, their drums, the bass, the repeating chords, the loop, the effects and the recordings are new, and no player has judged them yet. Nobody has learned a song with Lessons yet.
 The mixer is new: the microphone, speakers and Spotify have been tried for real, games, Chrome
 and Slack have not.
 It runs on a Linux desktop. [On a Mac](#on-a-mac) not everything works, and nobody has tried
