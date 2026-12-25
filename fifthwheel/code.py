@@ -184,11 +184,15 @@ class Code:
         self.message, self.ticks = "", 0
         self.forget_dials()
         self._sample_at = None
+        self.stop_playing()
+        for session in self.sessions.pads.values():
+            session.unseen = False  # the player leaves Code, and saw it there
+
+    def stop_playing(self) -> None:
+        """Ends the keys. What is armed or being typed goes on."""
         for note in list(self.jam.held):
             self.jam.handle(Key(note, 0), self.now)
         self.jam.sound.end_echo()
-        for session in self.sessions.pads.values():
-            session.unseen = False  # the player leaves Code, and saw it there
 
     def forget_dials(self) -> None:
         """They may be turned while Code does not see it."""

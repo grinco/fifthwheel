@@ -57,7 +57,14 @@ class BankButton:
     """Pressed or released. The MiniLab does not say which bank is now active."""
 
 
-Event = Pad | Key | DialTurn | DialAt | Click | BankButton
+@dataclass(frozen=True)
+class Shift:
+    """While it is down, the MiniLab uses its pads and keys itself. See section 8 of hld.md."""
+
+    down: bool
+
+
+Event = Pad | Key | DialTurn | DialAt | Click | BankButton | Shift
 
 RELATIVE_DIALS = {112: 1, 114: 9}
 CLICKS = {113: 1, 115: 9}
@@ -67,6 +74,7 @@ ABSOLUTE_DIALS = {
 }  # fmt: skip
 SYSEX = [0xF0, 0x00, 0x20, 0x6B, 0x7F, 0x42]
 BANK_BUTTON = [*SYSEX, 0x02, 0x00, 0x00, 0x2F]
+SHIFT = [*SYSEX, 0x02, 0x00, 0x00, 0x2E]
 IDENTITY_REQUEST = [0xF0, 0x7E, 0x7F, 0x06, 0x01, 0xF7]
 
 # Name to light value. The page has a colour for each name in static/style.css.
@@ -79,6 +87,8 @@ LIGHT_VALUES = {
 def decode(message: list[int]) -> Event | None:
     if message[:-2] == BANK_BUTTON:
         return BankButton()
+    if message[:-2] == SHIFT:
+        return Shift(message[-2] > 0)
     if len(message) != 3:
         return None
     status, first, second = message

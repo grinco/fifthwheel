@@ -50,6 +50,7 @@ class LoopPlayer:
         self._synth, self._sequencer, self._to_synth = synth, sequencer, to_synth
         self._source = sequencer.register_client("loop", lambda *_: None)
         self._ask: Ask | None = None
+        self.until: Callable[[int], float] | None = None  # when the part of a half beat ends
         self._steps: list[Step] = []
         self._sounds: list[Sound] = []
 
@@ -148,7 +149,8 @@ class LoopPlayer:
             )  # fmt: skip
 
     def _ends(self, sound: Sound, step: Step) -> None:
-        """Works out when it ends, if that is in this half beat."""
-        if sound.off is None and sound.ends * 2 < step.half + 1:
-            at = step.at + max(0, round((sound.ends * 2 - step.half) * step.ms))
+        """Works out when it ends, if that is in this half beat. It never lasts into another part."""
+        ends = min(sound.ends, self.until(sound.half)) if self.until else sound.ends
+        if sound.off is None and ends * 2 < step.half + 1:
+            at = step.at + max(0, round((ends * 2 - step.half) * step.ms))
             sound.off = max(at, sound.starts + SAME_MS)

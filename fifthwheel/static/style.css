@@ -39,6 +39,8 @@ main > section { flex: 1; min-width: 0; }
 [hidden] { display: none !important; }
 #menu { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 28px; padding: 28px 40px; }
 #menu h1 { font-size: 36px; color: var(--text); }
+#menu p { margin: 0; font-size: 22px; color: var(--soft); }
+#menu b { color: var(--text); }
 #choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; margin: 0; padding: 0; list-style: none; }
 #choices li { display: flex; flex-direction: column; justify-content: space-between; width: 280px; height: 190px; padding: 20px 24px; border-radius: 14px; color: var(--ink); font-size: 20px; }
 #choices strong { font-size: 52px; line-height: 1; }

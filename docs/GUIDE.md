@@ -29,17 +29,26 @@ time you open the app: the app is only the page.
 - **Safari on a Mac** (macOS Sonoma or newer): open the page, then File and "Add to Dock". Fifthwheel
   must run on the same Mac, where [not everything works](../README.md#on-a-mac).
 
-## The four things that are hard to guess
+## Stop everything
+
+**Tap the Shift key twice**: once for the menu, and once more while the menu is on the page. The beat, the chords, the loop,
+the keys and their echo stop at once, and so does a round in Lessons. If nothing plays, only the menu closes.
+
+- **A recording goes on.** So do the focus timer and a call. No mute and no volume changes.
+- **The loop is not lost.** Pad 14 starts the beat and the loop again.
+
+## The five things that are hard to guess
 
 | To | Do this |
 |---|---|
-| **Switch modes** | Hold dial 1 down for half a second, without turning it. When the menu shows on the page, press a pad within 2 seconds |
+| **Open the menu**, for another mode and more | Tap Shift and let go. Then press a pad within 5 seconds |
+| **[Stop everything](#stop-everything)** | Tap Shift twice |
 | **Switch chords between sticky and hold** | In Jam, tap dial 1: press it down and let go at once |
 | **Mute the microphone** | Tap dial 9, in any mode |
 | **Mute anything else** | Hold dial 9 down and press a pad |
 
 Only dials 1 and 9 can be pressed. They are the first dials of the two rows. The last line of the page
-repeats what dials 1 and 9 and the bank button do, and the last line of the Jam panel says what a tap on dial 1 does.
+repeats what Shift, dial 9 and the bank button do, and the last line of the Jam panel says what a tap on dial 1 does.
 
 **Lights and cards match.** The 16 cards at the bottom of the page are the 16 pads. The MiniLab
 has only 8 real pads. **For pads 9-16, press the bank button first**, labelled "Pad 1-8 / 9-16". Then
@@ -47,14 +56,29 @@ the first pad is 9 and the last is 16. Press it again to go back to 1-8.
 
 ## Switch modes
 
-![The mode menu: Jam on pad 1, Lessons on pad 2, Call on pad 3, Code on pad 4, Tracks on pad 5, Repeat on pad 6, Record on pad 7 and Effects on pad 8](images/menu.png)
+![The menu in Jam: Tracks on pad 1, Lessons on pad 2, Call on pad 3, Code on pad 4, Bass on pad 5, Repeat on pad 6, Record on pad 7 and Effects on pad 8](images/menu.png)
 
-1. Hold dial 1 down until the page shows the menu. You can let go then.
+1. Tap Shift and let go. The page shows the menu.
 2. Press pad 1 for Jam, 2 for Lessons, 3 for Call or 4 for Code. In the other bank, use pads 9-12.
-   In Jam, pad 5 or 13 opens [Tracks](#tracks-build-a-song-in-layers), for a bass and a loop, and pad 6 or 14 [repeats the chords](#let-the-chords-repeat).
-   In Jam, pad 7 or 15 [records what you play](#record-your-jam).
+   If you are in Jam already, pad 1 opens Tracks, and from Tracks it goes back to Jam.
 
-The menu closes by itself after 2 seconds, and you stay in the mode you were in. The name of the mode is at the top
+The menu has more pads. The other bank has the same ones, from 9 on:
+
+| Pad | Does |
+|---|---|
+| 1, in Jam | Opens [Tracks](#tracks-build-a-song-in-layers), where you build a song with a loop, and goes back to Jam |
+| 5, in Jam | [Bass](#add-a-bass) on or off |
+| 6, in Jam | [Repeats the chords](#let-the-chords-repeat), or stops that |
+| 7, in Jam | [Records what you play](#record-your-jam), or stops that |
+| 8 | Effects: [the equaliser](#the-equaliser), [a room or an echo](#add-a-room-or-an-echo), and back |
+
+**Shift, let go, then the pad.** Do not hold Shift while you press a pad or a key: the MiniLab then changes its own settings, and pads or keys
+may do the wrong thing or nothing. If that happened, hold Shift and press the first pad, to go back to memory 1 of the MiniLab. For the keys, hold Shift
+and press the key marked 1. Or unplug the MiniLab and plug it in again, which also brings back memory 1. This is from Arturia's manual, and nobody has tried it with Fifthwheel yet.
+
+**Dial 1 opens the menu too:** hold it down for half a second, without turning it. Then you have 2 seconds to press a pad.
+
+The menu closes by itself, and you stay in the mode you were in. The name of the mode is at the top
 left of the page.
 
 ## Jam
@@ -85,7 +109,7 @@ When the chords repeat, both hands are free for a melody on the keys.
 
 1. Start the beat, pad 14, and play your chords over it. A new chord on the first beat of a bar works best.
    Chords from before the beat started do not count.
-2. Hold dial 1 until the menu shows, then press pad 6, "Repeat". The chords go on in time with the drums.
+2. Tap Shift, then press pad 6, "Repeat". The chords go on in time with the drums.
 
 The page says "Chords repeat" and which chord comes next.
 
@@ -93,7 +117,8 @@ The page says "Chords repeat" and which chord comes next.
   twelve-bar blues, and the beat starts by itself.
 - **You made a mistake?** Play the round twice in a row without one. Only that part repeats.
 - **To play the chords yourself again,** press any chord pad.
-- **To stop repeating** and keep the beat, hold dial 1 and press pad 6 again. Pad 14 stops the beat and the chords.
+- **To stop repeating** and keep the beat, tap Shift and press pad 6 again. Pad 14 stops the beat and the chords.
+- **In Tracks,** pad 11 does the same as pad 6 of the menu.
 - Another key, beat, tempo or a drum fill works as always. A new key begins with the next chord. In another style, your own
   round keeps its pads, and a ready-made one changes to the round of that style.
 
@@ -101,8 +126,8 @@ The page says "Chords repeat" and which chord comes next.
 
 ![Tracks: the drums play, the bass and the chords go with them, and a second layer of a loop of two bars is being recorded](images/tracks.png)
 
-Hold dial 1 until the menu shows, then press pad 5, "Tracks". The music goes on, and pads 9 to 16 now do something else.
-To go back, hold dial 1 and press pad 5 again. That stops nothing either.
+In Jam, tap Shift, then press pad 1, "Tracks". The music goes on, and pads 9 to 16 now do something else.
+To go back, tap Shift and press pad 1 again, "Jam". That stops nothing either.
 
 **Your first loop:**
 
@@ -121,7 +146,7 @@ To go back, hold dial 1 and press pad 5 again. That stops nothing either.
 | Pad 12 | The loop: record it, or play another layer |
 | Pad 13 | Dark. A place for your voice, which is not built yet |
 | Pad 14 | Start or stop the beat, and the loop with it |
-| Pad 15 | Dark. A place for a chorus, which is not built yet |
+| Pad 15 | Press: to the chorus, or back to the verse. Hold: play [a whole song](#a-verse-a-chorus-and-a-whole-song) |
 | Pad 16 | Press: take the last layer away. Press again: bring it back. Hold for 2 seconds: clear the whole loop |
 | Dials 1-5 | As in Jam |
 | Dial 6 | The bass, softer or louder than the drums |
@@ -135,10 +160,31 @@ To go back, hold dial 1 and press pad 5 again. That stops nothing either.
   [record your jam](#record-your-jam) to keep it.
 - **No drums in Jam?** If "drums off" is in the line above the dials, press one of the beat pads.
 
+### A verse, a chorus and a whole song
+
+![Tracks while a whole song plays: seven boxes for its parts, two done, the chorus now, and the next verse after it](images/song.png)
+
+A song has a verse and a chorus, and Fifthwheel can play both. Each has its own chords, its own loop and its own version of the beat.
+
+**The quick way:** tap Shift, then press pad 1 for Tracks. Hold pad 15 for half a second. You hear four clicks, and then a whole song plays by itself: verse, verse, chorus, verse, verse,
+chorus, chorus. It ends on the home chord. Play over it on the keys. A press of pad 15 leaves the song, and the part you are in goes on.
+
+**Step by step:**
+
+1. Play your chords over the beat, once round. That is your verse. Or play nothing, for ready-made chords.
+2. Press pad 15. When the round is over, the drums play a fill and the chorus begins. The page says in how many bars. Changed your mind? Press it again.
+3. The chorus has other chords, busier drums, and is a little louder. Press pad 15 again to go back to the verse.
+4. Hold pad 15 to hear it all as a song.
+
+- **Make the chorus your own:** while it plays, play other chords, and press pad 11 to repeat them. A loop that you record there belongs to the chorus.
+- **Pad 16 takes away layers only from the part you hear.** The other part keeps its loop.
+- **A chord pad stops the song,** because then you play the chords.
+- **Your verse and chorus stay** when the beat stops, or in another mode. When Fifthwheel stops, they are gone.
+
 ### Add a bass
 
-Open [Tracks](#tracks-build-a-song-in-layers) and press pad 10. "Bass: off" was on it, and now a bass line plays with the beat.
-Press it again to turn the bass off.
+In Jam, tap Shift, then press pad 5. "Bass: off" was on it, and now a bass line plays with the beat.
+Do the same again to turn the bass off. In [Tracks](#tracks-build-a-song-in-layers), pad 10 does it too.
 
 - **It needs the beat and a chord.** With no beat or no chord, there is no bass.
 - **It follows your chords,** and also the ones that repeat. A new chord gets its bass note at once, also in the middle of a bar.
@@ -148,9 +194,9 @@ Press it again to turn the bass off.
 
 ### Record your jam
 
-1. Hold dial 1 until the menu shows, then press pad 7, "Record". The page says "Recording" and for how long.
+1. Tap Shift, then press pad 7, "Record". The page says "Recording" and for how long.
 2. Play.
-3. Hold dial 1 and press pad 7 again. The page shows the name of the file.
+3. Tap Shift and press pad 7 again. The page shows the name of the file.
 
 The files are in the folder **Fifthwheel inside your Music folder**. Each is named after the day and time it began, such as
 `Fifthwheel 2026-12-25 14.30.05.wav`. Open one with any music player, or drag it into GarageBand.
@@ -165,7 +211,7 @@ The files are in the folder **Fifthwheel inside your Music folder**. Each is nam
 
 ### Add a room or an echo
 
-Hold dial 1 until the menu shows, then press pad 8, "Effects". What you play goes on. The same pad brings Jam back.
+Tap Shift, then press pad 8, "Effects". What you play goes on. The same way brings Jam back.
 
 1. Press pad 3 for **Reverb**, the sound of a room, or pad 4 for **Echo**, which repeats each key more softly.
 2. Press the same pad again to turn it on, and once more to turn it off and compare.
@@ -189,7 +235,8 @@ Hold dial 1 until the menu shows, then press pad 8, "Effects". What you play goe
 | Pad 14 | Start or stop the beat |
 | Pad 15 | Tap two or more times to set the tempo |
 | Pad 16 | Next instrument for the keys |
-| Dial 1 | Turn: another key. Tap: sticky or held chords. Hold: the menu, for another mode, for Tracks, to repeat the chords or to record |
+| Shift | Tap: the menu, for another mode, Tracks, the bass, to repeat the chords or to record. Twice: [stop everything](#stop-everything) |
+| Dial 1 | Turn: another key. Tap: sticky or held chords. Hold: the menu |
 | Dial 2 | Tempo |
 | Dials 3, 4 and 5 | Volume of the drums with the bass, the chords and the keys |
 | Dial 6 | Tone: warm, clear or bright |
@@ -299,7 +346,7 @@ The next time Fifthwheel starts, these are as you left them:
 
 - **Jam:** key, style, beat and its version, tempo, instrument, sticky or held chords, bass on or off, and the other dials.
 - **Lessons:** the song, the step, your own tempo, and the ticks.
-- **Effects:** which are on, and their settings.
+- **Effects:** which are on, their settings, your own two curves of the equaliser, and the switch for all effects.
 - **Focus timer:** the minutes of focus and break. It never starts by itself.
 - **Meeting timer:** how many minutes before the end it warns.
 - **Fifthwheel's own volume,** dial 16.
@@ -334,6 +381,34 @@ so there is no volume to change. You can [choose other apps for dials 11-14](../
 
 The top right of the page always says whether the microphone is live, muted or unknown.
 
+## The equaliser
+
+![The equaliser over Jam: eight bands with their curve, More bass is chosen, and the switch for all effects is on](images/equaliser.png)
+
+It makes the bass, the voices or the highs of everything you hear louder or softer: music, films, games, calls and
+Fifthwheel itself. It works on the speakers or headset in use, on Linux only. Others in a call never hear it, and it never touches your microphone.
+
+1. Tap Shift, then press pad 8, "Effects". What you play goes on.
+2. If the page shows another effect, press pad 1 to come to the equaliser. Then pad 1 turns it on and off.
+3. Pick a curve on pads 9-14, or turn dials 1-8.
+4. To go back, tap Shift and press pad 8 again. The equaliser stays on.
+
+| Control | Does |
+|---|---|
+| Dials 1-8 | One band each, from deep bass to air. The page shows its frequency. In the middle a band changes nothing, and the dial catches there |
+| Pad 1 | Equaliser on or off |
+| Pad 7 | All effects on or off. "Off" keeps your settings, and the sound is then exactly as without Fifthwheel |
+| Pads 9-14 | Flat, More bass, Less bass, Clear voices, Softer highs, Brighter |
+| Pads 15 and 16 | Your own two curves. Hold for half a second to save the bands as they are now, tap to use them |
+
+- **Louder bands make the rest softer.** That way nothing gets louder by itself. Turn up dial 10 if it is too soft.
+- **The top of the page says "Equaliser on"** in every mode.
+- **Another headset or speaker** gets the same curve. The sound stops for a moment when it changes, and when you turn the equaliser on or off.
+- **At very high sample rates** (192 kHz and more) the equaliser adds a little noise. Off adds none.
+- **Virtual surround and other effects of your system:** the equaliser cannot work on such a sound device, and says so.
+- **A call closes the view,** so that the pads are the call's. The equaliser stays on.
+- **The normal sound comes back** when Fifthwheel stops, also after a crash.
+
 ## Call
 
 ![Call mode in a Meet call: a large Muted sign, the sound devices, the minutes to the next meeting, two marks, the meeting timer, and a line that says Spotify is turned down](images/call.png)
@@ -349,7 +424,7 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
 | Pad 4 | In Google Meet: raise or lower your hand. In a Slack huddle: the page says that it cannot. While no call is open, shortly before a meeting: [open its page](#the-next-meeting) |
 | Pad 5, Meet and Slack | Leave the call: press twice within 3 seconds |
 | Pads 6, 7 and 8 | Write down the time of an action item, a decision or a question |
-| Dial 1 | Turn: choose the headset, the speakers or another sound device, on Linux only. Hold: the mode menu |
+| Dial 1 | Turn: choose the headset, the speakers or another sound device, on Linux only. Hold: the menu |
 | Dial 2, Meet and Slack | How long the call should last: off, or 5 to 120 minutes |
 | Dial 3 | How many minutes before the end the page warns: 1 to 15 |
 
@@ -510,10 +585,10 @@ another set, add another `[[set]]` part below it.
 
 1. Give Claude something to do. If you send it with a pad, wait until the page says "Sent": leaving Code
    mode earlier cancels it.
-2. Hold dial 1 and press pad 1 for Jam or pad 2 for Lessons.
+2. Tap Shift, then press pad 1 for Jam or pad 2 for Lessons.
 3. Play. The top of the page says what Claude does, for example "Claude: website is working, 3 min".
 4. A yellow box there says "Claude needs you: website" or "Claude is done: website". Finish what you are
-   playing, then hold dial 1 and press pad 4 to go back to Code. The box is gone once you have been there.
+   playing, then tap Shift and press pad 4 to go back to Code. The box is gone once you have been there.
 
 No sound comes while you play, and nothing stops your music. In a call in Meet or Slack the line is hidden, if you use the
 [Chrome extension](../fifthwheel/extension/README.md).
@@ -526,7 +601,7 @@ It counts down while you work, and then a break. You need no Claude session for 
 2. Turn dial 2 to the minutes of focus, 5 to 60, and let go. It starts after 2 seconds.
 3. Go to any mode. The time left is at the top of the page.
 4. When the focus ends, you hear two soft notes, going down, and the break starts by itself. A good moment to
-   play: hold dial 1, then press pad 1 for Jam or pad 2 for Lessons.
+   play: tap Shift, then press pad 1 for Jam or pad 2 for Lessons.
 5. When the break ends, the two notes go up and the page says "Break over". To focus again, go to Code
    and turn dial 2 a little.
 
@@ -544,13 +619,16 @@ press pad 8), or in a call in Meet or Slack. Fifthwheel knows about those only w
 
 | What you see | What to do |
 |---|---|
-| The page shows only Jam | Hold dial 1 to [switch modes](#switch-modes). After an update, reload the page too |
+| The page shows only Jam | Tap Shift to [switch modes](#switch-modes). After an update, reload the page too |
 | "MiniLab not found" | Plug it in. Fifthwheel finds it within a few seconds |
 | "Fifthwheel is not running" | [Start it](../README.md#play). The page connects again by itself |
 | A key makes no sound | It is not a safe note, or in Lessons not the note to play. The page shows which keys are |
+| Something does not stop | [Tap Shift twice](#stop-everything). For a note of the keys, pressing the same key again helps too |
+| Pads or keys do the wrong thing after Shift was held | [Go back to memory 1](#switch-modes) of the MiniLab |
 | A chord does not stop | Press its pad again. To have chords stop when you let go, tap dial 1 |
 | No sound at all | Turn up dials 16 and 10, and check that neither is muted. |
 | On a Mac, another instrument sounds too | Quit GarageBand. It hears the MiniLab as well |
+| "Equaliser does not work" | The sound is normal meanwhile. Open Effects to read the reason. It may need PipeWire 1.4 and WirePlumber 0.5, or newer, or another sound device. If no app has any sound, WirePlumber may have stopped: log out and in again |
 | "Calendar not available" | Fifthwheel tries again by itself, after 1 to 30 minutes. If it stays, copy [the address](#the-next-meeting) again |
 | "Not on a Mac" on a dial or pad | That control [does nothing on a Mac](../README.md#on-a-mac) |
 | Spotify or a game is very quiet after a call | It comes back 15 seconds after the call, or a minute if Chrome or its extension stopped. If the app was closed, start Fifthwheel and play something in it |

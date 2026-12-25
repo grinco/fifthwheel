@@ -38,7 +38,7 @@ jobs:
         # The second part is everything the others leave out, so a new test file is always run.
         files:
           - tests/test_app.py
-          - tests --ignore=tests/test_app.py --ignore=tests/test_extension.py
+          - tests --ignore=tests/test_app.py --ignore=tests/test_extension.py --ignore=tests/test_chain.py
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,7 +50,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -yqq --no-install-recommends jackd2 libfluidsynth3 \
-            pipewire pipewire-pulse pulseaudio-utils tmux dbus-daemon
+            pipewire pipewire-pulse wireplumber pulseaudio-utils tmux dbus-daemon
       # Ubuntu's GNU screen 4 cannot copy a window with Claude's prompt in it. Homebrew has 5.
       - name: Install GNU screen 5
         run: |
@@ -71,6 +71,25 @@ jobs:
           sleep 2
           # shellcheck disable=SC2086 # several arguments
           uv run pytest -rs $FILES
+
+  # The equaliser and the rest of the sound card need a newer PipeWire than Ubuntu 24.04 has.
+  filters:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container: registry.fedoraproject.org/fedora:44@sha256:90e2fa9815ff49423117086992e7bd0dc0412239d26c27879047460ebe73de2c
+    steps:
+      - name: Install PipeWire and WirePlumber
+        run: >
+          dnf install -qy --setopt=install_weak_deps=False git tar gzip pipewire pipewire-utils
+          pipewire-pulseaudio pulseaudio-utils wireplumber util-linux fluidsynth-libs dbus-daemon
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - name: Download the sounds
+        run: uv run fifthwheel --setup
+      - run: uv run pytest -rs tests/test_chain.py tests/test_waker.py
 
   # Mostly real waiting, so two halves take half the time. Chrome is part of GitHub's machine.
   extension:
@@ -120,7 +139,7 @@ jobs:
 
   # The check that main requires. It always runs, because GitHub accepts a skipped check.
   test:
-    needs: [desk, extension]
+    needs: [desk, filters, extension]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -129,8 +148,10 @@ jobs:
       - name: Every part must have passed
         env:
           DESK: ${{ needs.desk.result }}
+          FILTERS: ${{ needs.filters.result }}
           EXTENSION: ${{ needs.extension.result }}
         run: |
-          echo "desk: $DESK, extension: $EXTENSION"
+          echo "desk: $DESK, filters: $FILTERS, extension: $EXTENSION"
           test "$DESK" = success
+          test "$FILTERS" = success
           test "$EXTENSION" = success

@@ -182,14 +182,30 @@ Python adds noticeable delay, only the Device and Sound parts would be rewritten
 
 ## 3. Modes
 
-**Hold the click on dial 1 for half a second without turning it** and the menu opens, while the
-dial is still held. All 16 pads and the page then show the menu: pad 1 is the first mode, pad 2
+**Tap Shift** and the menu opens when the key is let go, however long it was down. Or hold the click on
+dial 1 for half a second without turning it, and it opens while the dial is still held. All 16 pads and the page then show the menu: pad 1 is the first mode, pad 2
 the next, and pads 9-16 repeat them, so the bank does not matter. The current mode is white, the
-others blue and the rest dark. From Jam, pads 5 and 6 are there too: the view Tracks (section 4.3) and repeating the
-chords (section 4). Both stay in Jam. Press a pad to choose. The menu closes 2 s after it opened, or
-when a mode is chosen.
+others blue and the rest dark. From Jam, pads 5, 6 and 7 are there too: the bass, repeating the chords (section 4) and
+a recording (section 4.2), and pad 1 opens the view Tracks. All of these stay in Jam; section 3.1 has the whole table. Press a pad
+to choose. The menu closes when something is chosen, or by itself: 2 s after dial 1 opened it, and 5 s after
+Shift did, because the hand moves from Shift to the pads.
 
-From Jam, pad 7 is there too: it starts or stops a recording (section 4.2).
+**Shift again, while the menu is open, stops everything** at the press and closes the menu, however it was opened. Tested in
+software only.
+
+- **What stops:** the beat, chords, also sticky and repeated ones, the loop, the keys, their echo and a round of Lessons. The loop
+  keeps its layers, as when the beat stops, and the view stays open.
+- **What goes on:** a recording, the focus timer, a prompt that is armed or being typed, and calls. No mute and no volume changes. In Call there is nothing to
+  stop, so the menu only closes.
+- **One method for each mode does it,** `stop_playing`. Whatever is added to a mode and can sound must end there. `stop`, for a
+  change of the mode, calls it too.
+- **No pad while Shift is down.** The MiniLab then uses its pads and keys itself (section 8), so the page always says "tap Shift, then" the pad.
+- **At the press of Shift every pad that is held counts as let go,** because the MiniLab may not send the real release while
+  Shift is down. So push-to-talk ends at once.
+- **Nothing opens later** when the MiniLab was lost, or the mode changed, between press and release. A release that never comes leaves
+  nothing behind but that the next one opens the menu.
+- **While dial 9 is held** the pads are the mixer's, and Shift opens nothing and stops nothing. If dial 9 is let go before Shift, the menu opens as usual. Over a view it opens the same menu
+  as over a mode.
 
 - **A tap on dial 1 shorter than half a second belongs to the mode.** In Jam it switches between
   sticky and held chords. Opening the menu never counts as a tap.
@@ -205,7 +221,7 @@ From Jam, pad 7 is there too: it starts or stops a recording (section 4.2).
   beat (section 4.1).
 - **On the page** each mode has its own section and script. The header, dials and pads are shared.
   Dial 16 is there in every mode. The last line, the same in every mode, names the controls that
-  nothing else shows: hold dial 1, tap or hold dial 9, and the bank button.
+  nothing else shows: tap Shift, once or twice, tap or hold dial 9, and the bank button. Dial 1 is in the guide.
 
 Jam, Lessons, Call and Code are in the menu. It has been tested with a fake MiniLab, not yet on the real one.
 
@@ -318,21 +334,23 @@ The meeting timer in Call never makes a sound (section 6.4).
 
 ### 3.1 Views over a mode
 
-Designed, not built. A view opens on top of the current mode and changes only what some controls do. **Opening or
+Built, with Effects and Tracks. A view opens on top of the current mode and changes only what some controls do. **Opening or
 closing one stops nothing:** the beat, the chords, the keys and a recording go on. That is why Tracks and Effects are not modes:
 changing the mode stops the music, and nobody can set an effect without hearing it.
 
-The menu of dial 1, whether a view is open or not. While a call is open, pads 5 and 8 are dark; all else, also the choice of modes, stays:
+The menu, whether a view is open or not. While a call is open, pad 8, and pad 1 in Jam, are dark and say "Not during a call"; all else stays:
 
 | Menu pad | In Jam | In Lessons, Call and Code |
 |---|---|---|
-| 1-4 or 9-12 | The modes, as before | The same |
-| 5 or 13 | Tracks (section 4.3) | Dark |
+| 1 or 9 | Without a view: "Tracks" (section 4.3). With one: "Jam", which closes it | Jam, without a view |
+| 2-4 or 10-12 | The other modes | The modes. The pad of the current one closes a view, or only the menu |
+| 5 or 13 | "Bass: on" or "Bass: off" (section 4). Pad 10 in Tracks does the same | Dark |
 | 6 or 14 | "Repeat" or "Stop repeating", as before (section 4). Pad 11 in Tracks does the same | Dark |
 | 7 or 15 | Record, as before | Dark |
 | 8 or 16 | Effects (section 4.5) | Effects |
 
-- **The bass moved** from pad 5 of the menu to pad 10 of Tracks. It ends with the beat or the chord, so nothing in Jam is left without a way to stop it.
+- **Shift, then pad 1, goes back and forth** between Jam and Tracks. The player asked for this, and for bass, repeat and record
+  one pad after Shift. The pad of the current mode had nothing useful to do in the menu.
 - **While the menu is open, all pads are the menu's,** as in section 3. The pads of the view come back when it closes.
 - **Effects also opens in Call mode** when no call is open.
 - **Back,** in the menu: the pad of the view says "Back to Jam" while the view is open, and the pad of the current mode does the same.
@@ -384,7 +402,7 @@ The menu of dial 1, whether a view is open or not. While a call is open, pads 5 
   read 15 or less out of 127 and the hardest 107, so soft hits are raised.
 - **Chords can repeat by themselves,** so that both hands are free for the keys (`repeat.py`). Tested in
   software only.
-  - **The control** is pad 6 or 14 in the menu of dial 1, while Jam is the current mode: "Repeat" in cyan,
+  - **The control** is pad 6 or 14 in the menu, while Jam is the current mode, and pad 11 of Tracks: "Repeat" in cyan,
     then "Stop repeating" in white. It never stops the music.
   - **What repeats** is what was played over the beat, each chord on its nearest beat, in whole bars from
     the bar of the first chord. When the last bars are the same round twice, of 1, 2, 4, 8 or 12 bars,
@@ -422,7 +440,7 @@ The menu of dial 1, whether a view is open or not. While a call is open, pads 5 
 
   Only the sources for Blues and Funk give the bars. The other lengths are our own choice.
 - **A bass line can go with the beat** (`bass.py`). Tested in software only: no player has judged the feel.
-  - **The control** is pad 10 of the view Tracks (section 4.3): "Bass: off" in cyan,
+  - **The control** is pad 5 or 13 in the menu, while Jam is the current mode, and pad 10 of Tracks (section 4.3): "Bass: off" in cyan,
     "Bass: on" in white. At the first start it is off, so that Jam sounds as before until the player asks, and a real
     bass player has room. The choice is remembered like sticky or held chords, because it plays nothing by itself.
   - **It plays** while the beat and a chord do, whether the player pressed the chord or Repeat plays it. It ends with
@@ -487,7 +505,7 @@ The menu of dial 1, whether a view is open or not. While a call is open, pads 5 
 - **The strips do nothing**, because pitch bend could turn a safe note into a wrong one.
 - **The drums:** each style has four beats of its own, the most typical on pad 9, and each beat has
   a simple and a busier version. Pressing the pad of the chosen beat switches between them. Another
-  beat or style begins with its simple version. The card says "Shuffle: busier", and the line at the
+  beat or style begins with its simple version, and in a chorus with the busier one (section 4.3). The card says "Shuffle: busier", and the line at the
   bottom of the Jam panel says it too. A new style never changes the tempo.
 
   | Style | Pad 9 | Pad 10 | Pad 11 | Pad 12 |
@@ -512,7 +530,7 @@ The menu of dial 1, whether a view is open or not. While a call is open, pads 5 
     versions and the beat of Lessons are within 2.8 dB of each other.
   - **No clipping:** with every volume at full, a beat with a chord and three organ keys clipped in
     30 of 36 renders of the old beats. So kicks and toms are held back in Jam, and the top volume of
-    everything went down another 1.6 dB, also in Lessons, later 1.1 dB more for the bass, and 1.3 dB more for the loop. Measured once before the bass, in G only, with FluidSynth
+    everything went down another 1.6 dB, also in Lessons, later 1.1 dB more for the bass, and 2.6 dB more for the loop, the effects and the chorus. Measured once before the bass, in G only, with FluidSynth
     2.6.4: none of 388 renders clips (every version at 60, 92, 120 and 160 BPM, with and without a
     fill), nor any of 768 with repeating chords. The closest is 0.13 dB below. The tests render fewer
     each time: every version at 120 and 160 BPM with a fill, and one beat with each instrument. In CI,
@@ -658,7 +676,7 @@ lengths of Bad Moon Rising are now confirmed, but it was not needed for this lis
 
 Jam can be recorded to a sound file. Tested in software only.
 
-- **The control** is pad 7 or 15 in the menu of dial 1, while Jam is the current mode: "Record" in cyan,
+- **The control** is pad 7 or 15 in the menu, while Jam is the current mode: "Record" in cyan,
   then "Stop recording" in white. Nothing else starts one.
 - **How:** everything Jam plays goes to FluidSynth as notes and settings. `tape.py` writes these down
   with the time of the sound card's clock. While recording, a thread (`recorder.py`) plays them on a second FluidSynth that has
@@ -689,11 +707,11 @@ Jam can be recorded to a sound file. Tested in software only.
   as if struck 2 s earlier. Drum hits from before are not. After the end, the last notes get 3 s to fade.
 - **Volume and mute:** dial 16, the speakers and the mute do not change the file, so nobody loses a jam to a
   volume that was low. While Fifthwheel is muted, the page says that the file is not. All other dials do change it.
-- **Loudness:** the file has a volume of its own, 2.6 times the loudest of dial 16. With the first settings, two bars of
+- **Loudness:** the file has a volume of its own, 2.7 times the loudest of dial 16. With the first settings, two bars of
   each style then have peaks at 0.36 to 0.44 of full scale, with and without the bass.
   Louder places are turned down 50 ms before they come, to 95% of full scale, and the volume rises again by 1 dB a second. So
   nothing clips, tested with 25 keys and every volume at full.
-- **It ends** with pad 7, another mode, a call that opens Call mode, a lost MiniLab or a normal stop. All but pad 7 end the music too, so nothing is
+- **It ends** with pad 7, another mode, a call that opens Call mode, a lost MiniLab or a normal stop, but not with Shift twice. All but pad 7 end the music too, so nothing is
   lost. If it went on in a call, the page would say "Recording", as if the call were recorded. Each start makes a new file. After a restart nothing records.
 - **It ends by itself** after 60 minutes, which is 690 MB, or when less than 1 GB is free on the disk, and does not start then either. The music
   goes on, and the page says why it ended.
@@ -704,7 +722,9 @@ Jam can be recorded to a sound file. Tested in software only.
 
 ### 4.3 Tracks
 
-Built without the voice (pad 13 and dial 8) and the parts (pad 15): those pads are dark, and their cards say "No voice yet" and "No chorus yet".
+It opens with pad 1 in the menu while Jam is the current mode, and the same pad goes back to Jam.
+
+Built without the voice (pad 13 and dial 8): that pad is dark, and its card says "No voice yet".
 Tested in software only: no player has tried it. A view over Jam (section 3.1) for building a song from layers. The player is a beginner, so
 every step gives something that sounds finished.
 
@@ -723,8 +743,8 @@ every step gives something that sounds finished.
 | Dial 6 | Bass, compared with the drums |
 | Dials 7 and 8 | Volume of the loop and of the voice |
 
-**Hold** is half a second, except for pad 16, and acts at once when that time is up, so the player sees it happen. Pads 9 to 12 have no hold and act
-when they are pressed. Pad 16 has one, so its short press counts when it is let go, within half a second. Let go between that and 2 s, it does nothing. Beats, fill, tap tempo and the
+**Hold** is half a second for pads 13 and 15, 2 s for pad 16, and acts at once when that time is up, so the player sees it happen. Pads 9 to 12 have no hold and act
+when they are pressed. Pads 13, 15 and 16 have one, so a short press counts when it is let go, within half a second. Pad 16 does nothing when it is let go between that and 2 s, or when the part changes under it. While the song plays, pad 15 has no hold. Beats, fill, tap tempo and the
 instrument stay in Jam. Closing the view brings them back. The card and light of a pad say what the track does now:
 off, waiting for the bar, recording, playing or silent. Each state has its own word, and waiting blinks.
 
@@ -773,21 +793,57 @@ on purpose: the loop is about to play.
   while the tempo jumps between 60 and 160 BPM and the wheel turns. At 90 BPM, 900 beats later, the kick and the loop are heard
   within 6 ms of each other, as at the start, and the beat is where it should be to 1 ms.
 - **Loudness of the loop:** at full, it is 4 dB softer than the keys at full. With every volume at full, eight layers of one held note each, every instrument among them,
-  added up to 0.9 dB to the highest peaks of 1152 renders (every beat, six keys), and the four repeats of a full echo add more. So the top volume of everything went down 2.3 dB, to 0.39.
-  With it, the loudest of 4608 renders is at 0.96 of full scale: every beat, six keys, eight layers, reverb and echo at full, and three organ keys held for four bars or struck in each.
+  added up to 0.9 dB to the highest peaks of 1152 renders (every beat, six keys), and the four repeats of a full echo add more. A chorus adds up to 0.5 dB more. So the top volume of everything went down 2.6 dB, to 0.38.
+  With it, the loudest of 4608 renders of a verse is at 0.94 of full scale: every beat, six keys, eight layers, reverb and echo at full, and three organ keys held for four bars or struck in each.
 - **Effects:** the loop gets the reverb of the keys (section 4.5). It gets no echo, also when its keys were played with one.
 - **It ends** with the beat, and starts from its first bar with the next one. Another mode stops the sound and keeps the loop. A stop of the app
   forgets it: a start is silent, and what the player wants to keep is a recording.
 
-**Verse and chorus.** Each part has its own round of chords, loop, voice and version of the beat.
+**Verse and chorus.** Each part has its own round of chords, loop and version of the beat, simple or busier (`parts.py`). The beat itself, the key, the
+style and all dials are shared. A voice for each part comes when section 4.4 is in the same branch. Tested in software only: no player has judged it.
 
-- Pad 15 goes to the other part when the round is over, with a drum fill before it. The first time, the chorus is ready-made for the style:
-  another round of chords and the busier beat. Its chords and drums are 2 dB louder, because
-  a chorus that is no bigger than its verse does not feel like one. If reverb is on, the chords get more of it, the bass and drums do not. The top volume of everything
-  leaves room for this, measured like the bass: nothing clips with every volume at full.
-- **Hold pad 15** for a backing track: verse, verse, chorus, verse, verse, chorus, chorus, and then it stops on the home chord. The page shows
-  all parts and where the song is. A press of pad 15 leaves the song and stays in the part.
-- The ready-made rounds of the chorus get a source each, like those of the verse in section 4.
+- **A press of pad 15** goes to the other part when the round is over, with a drum fill in the last bar before it. The card says "Chorus: waiting" and
+  blinks, and the page says in how many bars. Another press stays in the part. A press less than half a beat before the end of the round is
+  too late and waits for the next end, because the drums are planned ahead.
+- **It needs a round,** so if the chords do not repeat yet, pad 15 starts that too, as pad 11 does: what was played over the beat, or the ready-made
+  round. A chord pad or pad 11 ends the repeating, and with it a change that waits, or the song. While the beat is off, pad 15 changes the part at once, and pad 14
+  starts it.
+- **The first time, the chorus is ready-made for the style:** another round of chords and the busier beat. In the chorus, chords and drums are hit harder, for
+  2 dB more, because a chorus that is no bigger than its verse does not feel like one. If reverb is on, the chords get 1.4 times as much of it, up to the
+  most there is. The bass, drums and loop do not.
+- **A part begins at its own beginning:** the first chord of its round and the first bar of its beat. Its loop comes along, so that each note is over the same chord as when it was played, also after a stop of
+  the beat. A loop that was recorded from the second bar of the round begins there again, and its last bar is heard before that. No note of a loop lasts into the other part.
+- **To make a part your own:** play other chords in it and press pad 11, record a loop with pad 12, or press the pad of the beat in Jam. Undo and clear with pad 16
+  touch only the part that is heard. A recording or a layer that is on when the part changes ends there and is kept. One that waits for that very bar begins in the
+  new part.
+- **Hold pad 15** for a backing track: verse, verse, chorus, verse, verse, chorus, chorus, and then one bar in which only the home chord rings. Then the beat stops and the next start is a
+  verse. The page shows all seven and where the song is. With the beat off, one bar counts in. A verse that repeats already counts as the first one, and from the chorus the song waits
+  for the end of the round. A press of pad 15 leaves the song at once and stays in the part.
+- **In the song, a part lasts** as long as its round, or as many rounds as it takes for 4 bars and for its whole loop. Funk has a round of 2 bars, which would be over in 5 s.
+  At 92 BPM the ready-made song takes 1 minute and 13 s in Folk, 3 minutes in Blues.
+- **The song is part of Jam,** not of the view, so it goes on when the view closes. The line about the chords, also on `/guitar`, says "Song: chorus, 3 of 7". "Next" names the first chord of the
+  next part in time.
+- **A new style** changes the ready-made rounds of both parts, the one that is heard from the next bar. The player's own rounds keep their pads. Both parts begin with their own version of the new beat.
+- **What is kept:** before the first press of pad 15, everything is as without parts. After it, both rounds and loops stay when the beat stops or another
+  mode opens. A stop of the app forgets them. The remembered version of the beat is that of the verse.
+- **Timing:** `now` is the part that is heard. Drums, bass, chords and loop are planned up to 150 ms ahead, so they ask for the part of each beat, and not for `now`. Measured without a sound card:
+  crash, kick, chord, bass and loop of the chorus start at the same millisecond, also when tempo and key turn just before. After 75 changes in
+  10 minutes, every chord and note of the loop is on its beat to the millisecond.
+- **Loudness, measured** and weighted for the ear: chords are 2.0 dB louder, 2.1 with half a reverb. A beat is 2.0 dB louder on average, 0.3 at the least (some hits are at the most that
+  MIDI has) and 2.9 at the most. The busier beat of the chorus is 1.4 to 4.1 dB above the simple one of the verse.
+- **Clipping, measured** with every volume, reverb and echo at full, a bass, eight layers and three organ keys: of 4608 renders of a chorus (every beat, six keys) none clips. The loudest is at 0.99 of full scale,
+  with the top volume of 0.38; at 0.39 one clipped. Worked out from renders at 0.39, because the volume only scales them. Without a loop or effects a chorus reaches 0.79, and a verse 0.67.
+
+  | Style | Ready-made round of the chorus, one bar each, in C | Source |
+  |---|---|---|
+  | Folk | F C G Am | [IV I V vi](https://en.wikipedia.org/wiki/I%E2%80%93V%E2%80%93vi%E2%80%93IV_progression), in the chorus of some songs there. The same chords as the verse, from another place |
+  | Rock | A♭5 B♭5 C5 C5 | [♭VI ♭VII I](https://viva.pressbooks.pub/openmusictheory/chapter/modal-schemas/), a way to end on the home chord |
+  | Blues | F7 F7 C7 C7, G7 F7 C7 G7 | [Eight-bar blues](https://en.wikipedia.org/wiki/Eight-bar_blues), as in "Mary Had a Little Lamb" by Buddy Guy |
+  | Country | F C G7 C | [IV I V I](https://goodguitarist.com/this-land-is-your-land-guitar-tutorial), as in the verse and chorus of "This Land Is Your Land", which has two bars of each |
+  | Funk | E♭maj7 B♭ Cm7 Cm7 | [♭III ♭VII i](https://www.jeffreypepperrodgers.com/blog/songwriting-lesson-chord-progressions-in-minor-keys), as in the chorus of "Another Brick in the Wall", whose verse is i and IV like ours |
+  | Jazz | Cmaj7 Am7 Dm7 G7 | [I vi ii V](https://en.wikipedia.org/wiki/Turnaround_(music)), the usual turnaround |
+
+  Only the sources for Blues and Country give the bars, and Country is half as long here. The other lengths, and the sevenths in Funk, are our own choice.
 
 ### 4.4 Voice
 
@@ -800,7 +856,7 @@ live version stays an open question in issue #123.
 
 **The steps**
 
-1. Hold dial 1, press pad 8 for Effects, then pad 2 for Tuning, and turn dial 1 to an input. It starts at "Off", and each input has the name that the desktop gives it.
+1. Tap Shift, press pad 8 for Effects, then pad 2 for Tuning, and turn dial 1 to an input. It starts at "Off", and each input has the name that the desktop gives it.
    Without an input, pad 13 of Tracks is dark and its card says "Choose an input in Effects".
 2. In Tracks, press pad 13. It waits for the next bar and records while the music plays. Another press ends the take on the nearest bar. A take is at most 16 bars, or as many whole bars as fit in 60 s.
 3. The page says "Tuning", and the take plays from the next time the round begins.
@@ -843,14 +899,14 @@ The filter against rumble and the softer "s" are always on for a voice, except w
 
 ### 4.5 Effects
 
-Reverb, Echo, Even out and Warmth are built, and tested in software only: no player has judged how they sound. Even out and Warmth
-have no effect until section 4.4 is built. A view over any mode (section 3.1).
+The equaliser, Reverb, Echo, Even out and Warmth are built, and tested in software only: no player has judged how they sound. Even out and Warmth
+have no effect until section 4.4 is built. Tuning is designed only. A view over any mode (section 3.1).
 
 | Control | Does |
 |---|---|
 | Pads 1-6 | Choose an effect: Equaliser, Tuning, Reverb, Echo, Even out, Warmth. A press on the chosen one turns it on or off |
-| Pad 7 | All effects on or off. Off keeps every setting |
-| Pad 8 | Dark |
+| Pad 7 | "All effects" on or off. Off keeps every setting |
+| Pad 8 | Dark, because a second press on the menu's pad 8 would hit it |
 | Pads 9-16 | Ready-made settings of the chosen effect, with names for how it sounds: "Small room", "Big hall", "Robot" |
 | Dials 1-8 | The settings of the chosen effect. Those it does not use say "Not used" |
 
@@ -860,7 +916,7 @@ have no effect until section 4.4 is built. A view over any mode (section 3.1).
 |---|---|---|
 | Voice, from the chosen input | Tuning, Even out, Warmth, Reverb, Echo | Yes |
 | Fifthwheel's music | Reverb, Echo | Yes |
-| All that the speakers play, every app | Equaliser (a section of its own, written with its code) | No. It corrects the player's speakers, and would sound wrong on others |
+| All that the speakers play, every app | Equaliser (section 4.6) | No. It corrects the player's speakers, and would sound wrong on others |
 
 | Effect | Dials | How |
 |---|---|---|
@@ -870,6 +926,9 @@ have no effect until section 4.4 is built. A view over any mode (section 3.1).
 | Even out | 1 amount | On the take: loud places down, quiet ones up |
 | Warmth | 1 amount | On the take: soft overdrive, with four times the sample rate inside so that it does not turn harsh |
 
+- **All effects off means nothing of them is left:** no work, no delay and no change to the sound. The switch keeps every setting, so "on" brings the same sound back. It is on at
+  the first start, and remembered. Turning on one effect while all are off changes nothing yet, and its pad says "On, but all are off". Code asks `effects.active(name)` and nothing else.
+- **The top of the page says in every mode** which effects are on, or that one does not work.
 - **Off until chosen.** At the first start Jam sounds as it does today. What the player sets is remembered like the volumes of Jam, and a start is still silent, because an effect makes no sound by itself. The input is not remembered: see section 7.
 - **Nothing gets louder by itself.** Turning an effect on keeps the loudness within 1 dB, measured with the same music. The chorus is louder on purpose, and by a fixed amount (section 4.3).
 - **While somebody sings, the music makes room:** chords and loop go down by 2 dB where the take has a voice. The places come from the untouched take, and the change is
@@ -911,6 +970,122 @@ have no effect until section 4.4 is built. A view over any mode (section 3.1).
 - **Channels:** reverb and echo are set for each MIDI channel. The loop has 16, 17 and 21 to 24, the voice 18, and the echo of the keys 19, 20, 25 and 26. The synth has 32. Before, it had 256, the first
   choice of our FluidSynth library. A test jam sounds the same to the last sample with both.
 - On a Mac, the equaliser and the voice are left out for now. Reverb and echo on Fifthwheel's music need nothing from Linux.
+
+### 4.6 The equaliser
+
+Built, on Linux. It changes what every app plays on the speakers or headset in use. It never touches the microphone, and others in a
+call hear shared sound as it was before the equaliser.
+
+| Control | Does |
+|---|---|
+| Dials 1-8 | One band each: deep bass 60 Hz, bass 130, warmth 280, body 600, middle 1300, clarity 2800, bite 6000, air 13000. From 12 dB softer to 12 dB louder. The middle catches, so 0 is easy to find |
+| Pad 1 | Equaliser on or off |
+| Pads 9-14 | Ready-made curves: Flat, More bass, Less bass, Clear voices, Softer highs, Brighter |
+| Pads 15 and 16 | Two curves of the player: hold to save, tap to use |
+
+**The way in.** `pw-cli` holds one of PipeWire's own filter chains (`chain.py`). It is a WirePlumber *smart filter*, which WirePlumber puts
+before the default device. Both ways were tried on a private PipeWire 1.6.8 with WirePlumber 0.5.12:
+
+| | Smart filter (chosen) | A virtual output as the default |
+|---|---|---|
+| Default device | Stays the real one, so dials 1 and 10 work as before | Becomes the virtual one, and is remembered as the player's choice |
+| Apps that play already, or were put on the device by hand | Go through it at once | Only those that follow the default |
+| Another device | Fifthwheel starts the filter again for the new one | Its output has to be moved by hand. In the test it reached no device by itself |
+| A crash | WirePlumber links the apps to the device again, after about 30 ms | Falls back, but the saved choice stays wrong |
+
+- **The filter names its device.** Without a name WirePlumber follows the default by itself, but then an app that shares the computer's
+  sound may get the equalised sound.
+- **Off means that nothing is there:** no filter and no process. The music then reaches the device bit by bit the same, which a test holds.
+  Turning on or off leaves a gap of 40 to 90 ms in what plays.
+- **No crash leaves it behind.** The kernel ends `pw-cli` with Fifthwheel (`setpriv --pdeathsig`), and PipeWire ends the filter with `pw-cli`.
+- **Never louder.** Everything goes down by the highest point of the whole curve, not of the highest dial, because neighbours add up. It counts
+  for the lowest and an endless sample rate, because the high bands are wider at a high one. No tone gets more than 0.07 dB louder. A sum of tones
+  can still have higher peaks, because each band shifts them in time. **So very loud sound can still clip.** Calculated with noise
+  that was already clipped at full level, the peaks went over it by this much: at -8 dB on average, "Less bass" 1.5 dB, "Softer highs" 0.3 and all bands up not at all; at -5 dB, 2.9, 0.7 and 0.7.
+  Full-level square waves went up to 5 dB over. Real music was not tried.
+- **No clicks.** PipeWire forgets the sound inside a filter when its settings change, which clicks. So there are two equal chains. The silent one gets
+  the new curve, and 50 ms later they fade over in 50 ms. The next change waits 120 ms, because PipeWire may start the fade a block late: with 30 ms there were loud clicks. While a dial turned, all that was added above 3 kHz stayed at least 80 dB below the tone.
+- **No delay is added:** 0 samples at 44.1, 48 and 96 kHz.
+- **It asks for no sample rate.** PipeWire picks the rate of the device for what plays, also with the equaliser on, and the running filter counts its bands anew. Samples stay 32-bit
+  floating point. Files of 44.1, 48, 96, 192, 384 and 768 kHz each ran at their own rate with each band within 0.05 dB. What a real device does with rates above its own is PipeWire's work.
+- **The limit is PipeWire's 32-bit sums.** Low bands at high rates get a little noise. It is all near the tone, where the tone hides it best. Each band is a band-pass
+  that is added or taken away, which is up to 30 dB quieter at 1 kHz than PipeWire's `bq_peaking` with the same curve. With a 60 Hz tone, the noise below the tone, plain and as the ear weighs it (dB):
+
+| Rate | Flat | More bass | All bands 12 dB up | Work for each block |
+|---|---|---|---|---|
+| 48 kHz | -154 | -90, ear -113 | -84, ear -102 | 1% of its time |
+| 96 kHz | -158 | -80, ear -101 | -73, ear -92 | 2% |
+| 192 kHz | -161 | -70, ear -93 | -66, ear -83 | 4% |
+| 384 kHz | -164 | -62, ear -86 | -56, ear -74 | 7% |
+| 768 kHz | -167 | -54, ear -76 | -47, ear -64 | 12% |
+
+With music-like sound (pink noise, a bass and chords that come twice a second), the noise below the music. "Rounding" is how much the curve itself moves, at most:
+
+| Rate | More bass | Clear voices | Rounding |
+|---|---|---|---|
+| 48 kHz | -90, ear -103 | -93, ear -114 | 0.01 dB |
+| 192 kHz | -72, ear -84 | -74, ear -96 | 0.07 dB |
+| 384 kHz | -62, ear -75 | -65, ear -87 | 0.33 dB, at "More bass" |
+
+Less noise at the high rates needs another kind of filter. That is [issue 134](https://github.com/grinco/fifthwheel/issues/134).
+
+- **It needs** PipeWire 1.4 and WirePlumber 0.5, both running. Otherwise the page says so, pad 1 says "Does not work", the sound stays normal, and Fifthwheel tries again after 5 s.
+- **Tests** run on a private PipeWire with made-up devices. The equaliser's own (`tests/test_chain.py`) need Fedora in CI, because Ubuntu 24.04 is too old.
+- **It cannot work on a device that is itself an effect,** such as virtual surround: WirePlumber leads the sound past it. The page says so, also when the player changes to one.
+- **"On" means that the sound goes through it.** When nothing does for 1.5 s, the filter is started again, or the page says what is wrong. That is so while WirePlumber is gone: `pw-cli` lives on, but
+  nothing is linked. A shorter moment, or no answer from the audio system, changes nothing.
+- **The places of the speakers are those of the device,** also `AUX0 AUX1` of a card in its Pro Audio profile: left stays left. A device with a place that Fifthwheel does not know is refused, because
+  stereo in its place would lose some speakers.
+- **While dial 1 changes the device, the filter stays as it is** and is started for the new one afterwards. Taken down earlier, an app that was put on the old device by hand could stay behind. That was seen once, in CI.
+- **An error in it never stops Fifthwheel.** It is logged once, shown, and tried again.
+- **Echo cancelling in calls** should go on working: an app compares the microphone with what it plays, and an equaliser changes that evenly, as a
+  room or a speaker does. This is reasoning and was not measured.
+- **Not tried:** a real sound card, a Bluetooth headset, a real call, PipeWire's real-time priority in the player's session, and how it sounds.
+
+### 4.7 The sound card while Fifthwheel is silent
+
+PipeWire can run a card at the rate of the music, if it is allowed more than one rate. It changes the rate
+only while nothing runs on the card. Fifthwheel's stream always ran, so every song was converted to the rate that was
+there first. Now, after 5 s of silence, Fifthwheel lets the card go. It never asks for a rate or changes one: PipeWire
+converts its 48 kHz to whatever the card has.
+
+- **How:** the stream is passive (`node.passive`), so alone it does not make the card run. A second node without any sound
+  (`waker.py`) is in the same link group and says when Fifthwheel needs the card. Every key, chord, beat, chime and alert
+  does that first. While it is needed, that node also keeps the rate as it is (`node.lock-rate`), or the first key after a
+  song would switch the card back.
+- **The first key after a rest** takes 0.6 ms longer until the synth makes its sound: a median of 2.9 ms against 2.3 ms, and 5.7
+  against 5.4 ms at worst (150 keys each). Measured with PipeWire 1.6.8 and a made-up ALSA card.
+- **The buffer stays 256 samples** at 44.1 and 48 kHz. PipeWire rounds it down to a power of two, so counted at 48 kHz it became
+  128 on a card at 44.1 kHz, and a held note broke up: some 280 gaps in 6 s on a busy computer, and none with 256. Fifthwheel had that
+  before too, when it started during a song at 44.1 kHz.
+
+| Other way to let go | First key after a song | Used? |
+|---|---|---|
+| Leave out the wish for 48 kHz (`node.rate`) only | As now | No. A card that runs is never switched, so nothing changes |
+| Pause the stream | Up to 83 ms | No. The card keeps the large buffer of the song |
+| Close the stream and open a new one | Up to 94 ms | No |
+
+- **No click from it:** silence stayed silent through 40 rests and wakes. Under a tone at 44.1, 48 and 96 kHz, 480 rests had 96 jumps and the
+  same time without rests 97. Those come from the busy computer, where the test runs without real-time priority.
+- **It does not rest** while a beat runs, a note sounds or Jam records, because the clock of the sequencer stands still in a rest.
+- **Only where every card stays open while idle** (`session.suspend-timeout-seconds` is 0). WirePlumber usually
+  closes a card after 5 s, and opening it again would delay the key: 10 to 24 ms with the made-up card, and a real one was not tried.
+  There the stream stays open as before.
+- **With the equaliser on** (section 4.6) it works the same, so Fifthwheel rests there too. The filter does not keep the card
+  running, and Fifthwheel wakes the whole way through it. With a made-up card, 100 of 100 first keys after a rest came out of it, and the card took the
+  rate of 18 of 18 songs. Keys also came out after the equaliser or the output had changed, in a rest and during a beat.
+  A rest adds as much to the first key as without the equaliser: a median of 3.7 ms against 2.9 ms (150 keys each, on a busier computer than above).
+- **The equaliser counts Fifthwheel's stream as an app,** although it is in a link group like a filter. So a rest never looks as if the sound went past the equaliser.
+- **If PipeWire itself restarts,** Fifthwheel is silent until it is started again, with or without this chapter: FluidSynth does not open its stream again.
+  That is [issue 142](https://github.com/grinco/fifthwheel/issues/142). After a restart of WirePlumber alone the keys sound again. In about 100 tries each, it went wrong once with this
+  chapter and once without.
+- **Not solved:** a song that starts less than 5 s after the last sound of Fifthwheel is still converted, until
+  the card is idle again.
+- **Not Fifthwheel's doing:** a USB card whose playback takes its time from its microphone side can only run at the
+  rate of that side while it is open. This is a rule of the Linux kernel (`hw_rule_rate` in `sound/usb/pcm.c`). The graph then follows the music, and the card does not.
+- **From PipeWire 1.6 on.** With 1.0.5 (Ubuntu 24.04) Fifthwheel sometimes started without any sound, in 1 of 6 tries. Versions in
+  between were not tried. With an older one, or if the second node cannot be made, the stream is always open, as before. Ubuntu in CI has
+  1.0.5, so the tests of the rest run there on Fedora, beside those of the equaliser.
 
 ## 5. Code
 
@@ -1407,11 +1582,20 @@ Each stage is usable on its own. The order can change after stage 1.
 | Pads 1-8 | Notes 36-43 on channel 10, with velocity and pressure |
 | Pads 9-16 | Controllers 22-29 on channel 1: 127 on press, 0 on release |
 | Bank button | SysEx `F0 00 20 6B 7F 42 02 00 00 2F vv F7`, `vv` = 7F on press, 00 on release. It does not say which bank is now active |
+| Shift | SysEx `F0 00 20 6B 7F 42 02 00 00 2E vv F7`, `vv` = 7F on press, 00 on release. Tried on 25 December 2026. A normal tap lasts about 0.7 s |
 | Dials 1-8 | Controllers 112, 74, 71, 76, 77, 93, 73, 75 |
 | Dials 9-16 | Controllers 114, 18, 19, 16, 17, 91, 79, 72 |
 | Clicks | Dial 1: controller 113. Dial 9: controller 115. 127 on press, 0 on release |
 | Strips | Pitch bend, and controller 1 for modulation |
 
+- **Shift has uses inside the MiniLab,** by [its manual](https://www.bax-shop.be/downloads/products/9000-0030-7769/minilab-mkii_manual_1_1_en.pdf) (version 1.1, sections 2.1, 3.2.1 and 4.2): while it is held, one pad lights up
+  to show the current memory, a pad recalls another of the 8 memories, and a key sets the MIDI channel of the keys. Fifthwheel cannot prevent
+  that. So it sends all lights again after each press and release of Shift.
+- **A key that is held when Shift goes down** goes on sounding, and Shift does not cut it off. If it is let go while Shift is down, the MiniLab may
+  not send that, because it then uses the keys to choose a channel. Not tried on the real MiniLab. Such a note ends when the same key is pressed and let go again, or with
+  Shift twice.
+- **Fifthwheel expects memory 1.** By the manual, the MiniLab loads it when it gets power, and it cannot be overwritten. In it pads 1-8 play
+  notes and pads 9-16 control, like in the table above. That the real device was in memory 1 for this table was not written down, and the way back, Shift with the first pad, was not tried.
 - **Dials 1 and 9 are relative**, centred on 64. The other 14 are absolute, 0-127, and stop
   sending at the ends. The first reading only shows where a dial is. After that, value and dial
   each cover the same share of what is left, so nothing jumps and both reach the ends together.
@@ -1705,6 +1889,9 @@ where it is code.
 | Studio design, second round: moving a take needs sound that is thrown away | True, but at the end and not at the start: the microphone stays open for up to 0.5 s more |
 | Studio design, second round: nobody builds the filter against rumble | Fixed: always on, with stage 6d |
 | Tracks and the loop: 7 findings | None is real. `Dial.value` is always 0 to 1, so the bass dial has one scale. A press while the loop is finishing is ignored on purpose, now written down. A stopped beat leaves no held notes, so place 0 does no harm. `_plan` skips notes whose end was sent. Pads 1-8 never reach `_press_beat_pad`. Dial 8 comes with the voice |
+| Views and the Effects view (#128): 5 findings, none real | Not so: only dials 1 and 9 send relative turns, never 2 to 8. `focus.leave()` only forgets where its dials were, and does not end the timer. No menu pad is used twice with the views of today. The page's header on a Mac is settled with the reverb. `Saved.get` gives None for a missing key |
+| Equaliser: the page says "On" while WirePlumber is gone | Fixed, with tests: it looks whether the sound still goes through the filter. Two smaller ones fixed too: a mark that was kept after a wrong answer, and "On" for a filter that was about to be replaced |
+| Equaliser: an error in `show`, a race of two reads, FL FR for speakers in unknown places | Declined: `_refresh` only sets an event. The fields are cleared and set without an `await` between them. The last was true for surround with speakers in the ceiling, so such a device is refused now, and the known places are complete |
 | Reverb and echo: 7 findings | One real bug, fixed with a test: the third and fourth repeat of a long key ended too early. Two texts fixed. The rest declined: volume and reverb messages do reach the tape, through `Player.cc`; numpy stays a normal dependency, because the app starts the tuning; leaving Jam, Lessons or Code does end the echo; a sentence as the marker for the voice hint is harmless |
 | Mac login: installing it again shows a command that launchd refuses | Fixed: it first says to unload the old one, with a test |
 | Mac login: the remove command says "stopped" when nothing ran | Fixed, with a test |
@@ -1751,3 +1938,7 @@ where it is code.
 | Documents: the README says Linux and the guide says that a Mac works too | Not so: the README says next that not everything works on a Mac, and the guide links there |
 | Documents: the new README table reads as if Spotify, games and the sound device were tried for real | Fixed: it says that nobody has used these features for real, and names dial 1 |
 | Documents: the guide's steps for the menu leave out Repeat | Not so: step 2 names pads 6 and 14, in Jam |
+| The card's rate: memory, order of arguments and the end of a loop in `waker.py`; settings that may do nothing; a start that waits up to 2 s for `pactl`; a restart of the sound system | Declined, except the last. The structure keeps its array, the order is right, and stopping a loop that never ran does nothing. Tests see the card change its rate. The 2 s come only when nobody answers. A restart was tried, and is the same with and without the change (section 4.7) |
+| Shift (#143): in Jam, pad 1 opens Tracks, but README and guide only said "pad 1 for Jam" | Fixed in both |
+| Shift: a key let go while Shift is down may never send its release | Open: not tried on the real MiniLab. The same key again or Shift twice ends the note, with a test (section 8) |
+| Shift: the menu opens while dial 9 is held; "Not during a call" is missing on pad 1; the echo goes on; dial 1 while Shift is down | Not so: nothing opens while dial 9 is held, and if it is let go before Shift, the menu opens as usual; the pad says it, with a test; `silence()` ends the echo, with a test; the menu only stays open longer |

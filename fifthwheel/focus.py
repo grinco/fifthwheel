@@ -95,7 +95,7 @@ class Focus:
             left = math.ceil(self._left(now))
             clock = f"{left // 60}:{left % 60:02}"
             short = f"{self.running} {clock}"
-        play = "Time to play: hold dial 1, then press pad 1 for Jam or pad 2 for Lessons"
+        play = "Time to play: tap Shift, then press pad 1 for Jam or pad 2 for Lessons"
         if self._will_start:
             say = f"{self.minutes} min of focus start when dial 2 rests for {REST_SECONDS:.0f} s"
         elif self.running == FOCUS:

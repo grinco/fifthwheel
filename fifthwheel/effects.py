@@ -16,6 +16,13 @@ from .pads import PadState
 PAD_ALL = 7  # not 8, which a second press on the menu's pad would hit
 
 
+def _word(effect: Equaliser | simple.Simple) -> str:
+    if isinstance(effect, Equaliser) and effect.failed:
+        return "does not work"
+    starts = isinstance(effect, Equaliser) and effect.state == "Starting"
+    return "starts" if starts else "on"
+
+
 class Music(Protocol):
     """What makes Fifthwheel's own sound."""
 
@@ -48,8 +55,8 @@ class Effects:
 
     def words(self) -> str:
         """For the top of the page, in every mode."""
-        names = [e.name for _, e in sorted(self._effects.items()) if self.active(e.name)]
-        return f"{', '.join(names)} on" if names else ""
+        effects = [effect for _, effect in sorted(self._effects.items())]
+        return ", ".join(f"{e.name} {_word(e)}" for e in effects if self.active(e.name))
 
     def fits(self, _mode: Mode) -> bool:
         return True
@@ -131,17 +138,14 @@ class Effects:
     def pads(self) -> dict[int, PadState]:
         dark = {number: PadState("off", "", "") for number in range(1, 9)}
         every = ("white", "All effects", "On") if self.all_on else ("cyan", "All effects", "Off")
-        others = {
-            number: PadState(
-                *(
-                    ("yellow", "Is on" if self.all_on else "All are off")
-                    if effect.on
-                    else ("blue", "Is off")
-                ),
-                effect.name,
-            )
-            for number, effect in self._effects.items()
-        }
+        others = {}
+        for number, effect in self._effects.items():
+            look = "blue", "Is off"
+            if effect.on:
+                works = _word(effect) != "does not work"
+                word = ("Is on" if works else "Does not work") if self.all_on else "All are off"
+                look = "yellow", word
+            others[number] = PadState(*look, effect.name)
         chosen = self._effects[self._chosen].pads(self.all_on)
         return dark | others | {PAD_ALL: PadState(*every)} | chosen
 

@@ -415,6 +415,8 @@ class Call:
         self.forget_dials()
         self.output.stop()
 
+    def stop_playing(self) -> None: ...  # Call plays nothing, and mute has its own controls
+
     def forget_dials(self) -> None:
         """They may be turned while Call does not see it."""
         self.timer.let_go()

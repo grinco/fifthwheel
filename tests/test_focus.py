@@ -168,7 +168,7 @@ def test_a_wrong_length_is_left_out(bad):
 def test_the_break_suggests_practice_where_it_helps():
     focus = counting(5)
     focus.tick(302)
-    play = "hold dial 1, then press pad 1 for Jam or pad 2 for Lessons"
+    play = "tap Shift, then press pad 1 for Jam or pad 2 for Lessons"
     assert play in see(focus, 302, "Code")["say"]
     assert play in see(focus, 302, "Call")["hint"]
     assert see(focus, 302, "Jam")["hint"] == ""  # the player is there already
