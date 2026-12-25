@@ -385,11 +385,12 @@ async def test_a_take_is_gone_after_a_stop(studio, unused_tcp_port, tmp_path):
 
 
 KILLED = """
-import asyncio, sys
+import asyncio, signal, sys
 from array import array
 from fifthwheel.inputs import Input
 from fifthwheel.microphone import Microphone
 from fifthwheel.tuner import Tuner
+signal.pthread_sigmask(signal.SIG_BLOCK, [signal.SIGPIPE])  # as FluidSynth 2.3 does
 async def main():
     microphone, tuner = Microphone(lambda: 0), Tuner()
     microphone.open(Input("Singer", "singer", 0, ("MONO",), False))

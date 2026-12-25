@@ -70,6 +70,7 @@ async def run(wishes: Wishes, heard: Sequence[bytes] = ()) -> Made | None:
     process = None
     try:
         process = await asyncio.create_subprocess_exec(
+            sys.executable, "-m", "fifthwheel.tied", str(os.getpid()),
             sys.executable, "-m", "fifthwheel.take",
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,

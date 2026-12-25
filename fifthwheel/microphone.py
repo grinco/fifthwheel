@@ -5,6 +5,7 @@ import contextlib
 import json
 import logging
 import os
+import sys
 from collections.abc import Callable
 
 from .inputs import OWN_NAME, Input, delay_ms
@@ -119,6 +120,7 @@ class Microphone:
         process = None
         try:
             process = await asyncio.create_subprocess_exec(
+                sys.executable, "-m", "fifthwheel.tied", str(os.getpid()),
                 "pw-record", *await self._raw(), "--format", "f32", "--rate", str(RATE),
                 "--channels", str(len(input.channels)), "--channel-map", ",".join(input.channels),
                 "--latency", str(QUANTUM), "--target", input.source, "-P", PROPERTIES, "-",

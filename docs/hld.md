@@ -811,7 +811,8 @@ to a hundredth of a millisecond. During a beat at 160 BPM, 12 takes of 60 s load
 
 - **The start:** what a singer hears comes out of the speakers late, and what they sing goes in late. Both delays are asked from PipeWire
   at each take, with one round of each device's clock, and the take is moved earlier by their sum. On a made-up desktop at 44.1, 48 and 96 kHz, drums that went back in as the voice were 3 to 11 ms late.
-  We put 5 to 10 of these down to the way back in that test. Within a take nothing moved. No real card or Bluetooth was tried. So the microphone stays open for that long after the last bar, and at most 0.5 s, or the end would be missing. The 0.1 s before the first bar is kept too, for
+  We put 5 to 10 of these down to the way back in that test. Within a take nothing moved. With the older
+  PipeWire 1.0 and FluidSynth 2.3 of Ubuntu 24.04 in a container, without priority for sound, the drums were between 7 ms early and 1 ms late, and up to 5 ms apart within a take. No real card or Bluetooth was tried. So the microphone stays open for that long after the last bar, and at most 0.5 s, or the end would be missing. The 0.1 s before the first bar is kept too, for
   the dial below. A delay that a device does not say counts as 0. The player can correct what is left with dial 4 of Tuning, 100 ms earlier to 100 ms later. That correction is remembered.
 - **The two clocks** of microphone and speakers may differ when they are two devices. In 60 s that is a few milliseconds. Not corrected. When more than 15 ms go missing, because the computer is too busy, the take is not kept.
 - **Another tempo:** the take cannot stretch. It falls silent, and the card says "Sung at 92 BPM". Back at that tempo, it plays again.
@@ -1363,7 +1364,8 @@ rules, timer and code as for Meet apply (`call.js`); only `slack.js` knows Slack
 - **Never another source.** When an input goes away, PipeWire goes on with another one by itself, or with what the speakers play, and that may be a call. In
   a test it did. So the recording has `node.dont-reconnect`, `node.dont-fallback` and `node.dont-move`, and ends instead. Before anything is kept,
   Fifthwheel also checks that it is linked to the chosen input, and again after each change of the sound system.
-- **It ends with the app,** also when the app is killed.
+- **It ends with the app,** also when the app is killed. `tied.py` asks the kernel for that. `pw-record` alone would end when nobody reads from it any more,
+  but FluidSynth 2.3 blocks that signal for every program the app starts, and in a test the microphone stayed open.
 - Dial 9 stays with the microphone of the desktop. An input that only the take uses is not muted or opened by it.
 - **It is open only for a take.** It opens while the take waits for its bar, at most one bar earlier, and for at most 0.5 s after it (section 4.4). What came earlier than 0.1 s before the first bar stays in memory
   and is dropped before anything else is done with it. While it is open, every mode's page and `/guitar` say

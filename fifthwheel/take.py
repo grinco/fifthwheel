@@ -4,13 +4,11 @@
 
 It reads one line with the wishes, `Wishes` of tuner.py as JSON, and then what the microphone heard,
 and answers with one line, `Made`. Not in a thread of the app: this takes about a second, and a thread
-would hold up the keys, because Python runs one at a time. The process ends with the app.
+would hold up the keys, because Python runs one at a time. The process ends with the app, see tied.py.
 """
 
-import ctypes
 import json
 import os
-import signal
 import struct
 import sys
 import wave
@@ -31,10 +29,6 @@ SPARE = SPARE_MS * RATE // 1000
 
 
 def main() -> None:
-    if sys.platform == "linux":
-        ctypes.CDLL(None).prctl(1, signal.SIGKILL)  # PR_SET_PDEATHSIG: also when the app is killed
-        if os.getppid() == 1:
-            return
     os.nice(5)
     wishes: Wishes = json.loads(sys.stdin.buffer.readline())
     print(json.dumps(make(wishes, sys.stdin.buffer.read())))
