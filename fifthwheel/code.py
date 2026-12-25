@@ -10,6 +10,7 @@ from pathlib import Path
 from . import own_prompts, system, terminal
 from .device import DialAt, DialTurn, Event, Pad
 from .dial import Dial
+from .focus import Focus
 from .pads import PadState
 from .sessions import (
     DONE,
@@ -96,6 +97,7 @@ class Code:
         self.set = Dial("Action set", 0, 0, len(self.sets) - 1)
         self.ticks = 0
         self.now = 0.0
+        self.focus = Focus()
 
     # Events
 
@@ -126,6 +128,8 @@ class Code:
                 self._press_action(number, now)
             case DialTurn(1, ticks):
                 self._turn(ticks)
+            case DialAt(2 | 3 as number, position):
+                self.focus.turn(number, position, now)
             case DialAt(5, position):
                 old = self.set.number
                 self.set.value = self.set.follow(position)
@@ -150,6 +154,7 @@ class Code:
         self.armed = self.request = None
         self.message, self.ticks = "", 0
         self.set.position = None  # dial 5 may be turned while Code does not see it
+        self.focus.leave()
         for session in self.sessions.pads.values():
             session.unseen = False  # the player leaves Code, and saw it there
 
@@ -362,6 +367,7 @@ class Code:
                 here / max(1, len(shown) - 1),
                 self._name(shown[here]) if shown else "None",
             ),
+            **self.focus.dial_view(),
             5: (self.set.label, self.set.value, f"{self.set.number + 1} of {len(self.sets)}"),
         }
         view: list[dict[str, object]] = []

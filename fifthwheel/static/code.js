@@ -1,8 +1,8 @@
 // Code: which Claude Code session needs you, and the quick actions for the selected one.
 "use strict";
 
-// Fills `root` from what Code.view() returns.
-function drawCode(root, state) {
+// Fills `root` from what Code.view() and Focus.view() return.
+function drawCode(root, state, focus) {
   const make = (tag, className, ...children) => {
     const e = document.createElement(tag);
     e.className = className;
@@ -24,6 +24,7 @@ function drawCode(root, state) {
   root.replaceChildren(
     ...warning,
     make("div", "code-title", title, make("span", "", state.extra)),
+    make("div", "code-focus", make("strong", "", focus.left), make("span", "", focus.say)),
     make("div", "code-selected",
       make("div", "code-name", make("h2", "", selected ? selected.name : "No session selected"), make("span", "", selected ? selected.detail : "")),
       make("h3", "", `Quick actions: ${state.set}${state.own ? ", your own" : ""}. ${state.ready}`),

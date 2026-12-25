@@ -349,6 +349,38 @@ def test_triplets_and_sixteenths_come_at_the_right_time(synth):
     assert np.allclose(np.diff(snare), 125, atol=1)
 
 
+@pytest.mark.parametrize("rising", [True, False])
+def test_the_chime_is_soft_ends_by_itself_and_touches_nothing_else(synth, rising):
+    Jam(synth)  # its first volumes
+    synth.chord_on([43, 55, 59, 62], 0, 85)
+    chord = heard_loudness(synth.render(600))
+    synth.silence()
+    synth.render(6000)
+    synth.chime(rising)
+    chime = heard_loudness(synth.render(1500))
+    assert chord - 9 < chime < chord - 2
+    synth.render(6000)
+    assert synth._synth.get_active_voice_count() == 0
+
+    synth.instrument(2)
+    channels = (sound.KEYS, sound.CHORDS, sound.CHORD_PAD, sound.DRUMS)
+    before = [synth._synth.channel_info(c) for c in channels]
+    synth.key_on(67, 80)  # the same note as in the chime, on the organ, which does not fade
+    synth.chord_on([43, 55], 0, 85)
+    synth.beat_start(1, 120)
+    synth.render(100)
+    synth.chime(rising)
+    synth.beat_stop()  # does not end the chime, nor the chime the rest
+    synth.render(6000)
+    assert [synth._synth.channel_info(c) for c in channels] == before
+    synth.chord_off()
+    synth.render(6000)
+    assert loudness(synth.render(300)) > 5  # the key is still held
+    synth.key_off(67)
+    synth.render(6000)
+    assert synth._synth.get_active_voice_count() == 0
+
+
 def heard_loudness(samples):
     """In decibels, weighted for the ear (A-weighting), over the loudest 200 ms."""
     size = RATE // 5

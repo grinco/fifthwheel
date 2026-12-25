@@ -42,8 +42,8 @@ _lib.fluid_synth_set_gen.argtypes = [
     ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_float,
 ]  # fmt: skip
 
-KEYS, CHORDS, CHORD_PAD, DRUMS = 0, 1, 2, 9
-ELECTRIC_PIANO, WARM_PAD = 4, 89
+KEYS, CHORDS, CHORD_PAD, DRUMS, CHIME = 0, 1, 2, 9, 15
+ELECTRIC_PIANO, WARM_PAD, VIBRAPHONE = 4, 89, 11
 WARMTH = 0.65  # how loud the warm pad is below the electric piano
 FILTER = 8  # SoundFont generator number for the filter cutoff
 TONE_DOWN, TONE_UP = 3000, 2400  # cents at either end of the tone dial
@@ -52,6 +52,7 @@ TONE_DOWN, TONE_UP = 3000, 2400  # cents at either end of the tone dial
 DRUM_CHANNELS = {kit: DRUMS + i for i, kit in enumerate(KITS)}
 CLICK = 37  # the side of a drum stick, for counting in
 TOP_GAIN = 0.58  # with every volume at full, the loudest beat, chord and keys still do not clip
+CHIME_NOTES, CHIME_MS, CHIME_HIT = (67, 72), 350, 40  # each note, and how hard it is hit
 AHEAD_MS = 150
 TOO_LATE_MS = 5  # before it sounds, a chord can no longer be taken back safely
 ANY = -1
@@ -78,7 +79,9 @@ class Synth:
             self._synth.setting("audio.periods", count)
             self._synth.start(driver=driver)
         self._font = self._synth.sfload(str(soundfont))
-        for channel, program in ((CHORDS, ELECTRIC_PIANO), (CHORD_PAD, WARM_PAD)):
+        for channel, program in (
+            (CHORDS, ELECTRIC_PIANO), (CHORD_PAD, WARM_PAD), (CHIME, VIBRAPHONE),
+        ):  # fmt: skip
             self._synth.program_select(channel, self._font, 0, program)
         for kit, channel in DRUM_CHANNELS.items():
             self._synth.program_select(channel, self._font, 128, kit)
@@ -267,6 +270,16 @@ class Synth:
     def _hit(self, at: int, drum: int, velocity: int) -> None:
         channel = DRUM_CHANNELS[BEATS[self._pattern].kit]
         self._sequencer.note_on(at, channel, drum, velocity, source=self._beat, dest=self._to_synth)
+
+    # Focus timer
+
+    def chime(self, rising: bool) -> None:
+        """Two soft notes on a channel of their own, so they touch nothing that sounds."""
+        start = self._sequencer.get_tick()
+        for i, note in enumerate(sorted(CHIME_NOTES, reverse=not rising)):
+            self._sequencer.note(
+                start + i * CHIME_MS, CHIME, note, CHIME_HIT, 3 * CHIME_MS, dest=self._to_synth
+            )
 
     # Ending
 

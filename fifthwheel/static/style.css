@@ -13,6 +13,11 @@ header strong { font-size: 22px; }
 #mode, #call-time, #mic, #camera, #status { flex: none; }
 #call-time { margin-left: auto; font-weight: 700; }
 #call-time:empty { display: none; }
+/* When there is little room, the hint gives way first, and Claude's news stays. */
+#focus { flex: 0 100 auto; display: flex; gap: 10px; min-width: 6.5em; white-space: nowrap; }
+#focus:has(strong:empty) { display: none; }
+#focus strong { flex: none; font-size: 17px; font-variant-numeric: tabular-nums; }
+#focus-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--soft); }
 #mic { margin-left: auto; }
 #call-time:not(:empty) ~ #mic { margin-left: 0; }
 #mic:empty, #camera:empty { display: none; }
@@ -196,6 +201,9 @@ footer { padding: 14px 40px 20px; background: var(--deep); display: grid; gap: 1
 .code-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 28px; padding: 8px 40px 20px; }
 .code-title h1 { font-size: 48px; line-height: 1.1; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
 .code-title span, .code-name span { color: var(--soft); }
+.code-focus { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; padding: 0 40px 14px; font-size: 19px; }
+.code-focus strong { font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
+.code-focus strong:empty { display: none; }
 .code-selected { flex: 1; padding: 20px 40px; background: var(--panel); }
 .code-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; }
 .code-name h2 { font-size: 32px; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
@@ -214,4 +222,15 @@ footer { padding: 14px 40px 20px; background: var(--deep); display: grid; gap: 1
   .code-actions li { padding-block: 6px; }
   .code-selected h3 { margin-top: 8px; }
   .code-selected p { margin-bottom: 6px; }
+}
+/* Room for the focus timer above the actions. */
+@media (min-width: 1100px) and (max-height: 860px) {
+  .code-title { padding-block: 0 6px; }
+  .code-focus { padding-bottom: 8px; }
+  .code-focus strong { font-size: 32px; }
+  .code-selected { padding-block: 8px; }
+  .code-name h2 { font-size: 24px; }
+  .code-selected h3 { margin: 4px 0 6px; }
+  .code-actions { gap: 8px 12px; }
+  .code-actions li { padding-block: 6px; gap: 2px; }
 }
