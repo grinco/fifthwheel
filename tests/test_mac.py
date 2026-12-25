@@ -12,9 +12,11 @@ from pathlib import Path
 
 import aiohttp
 import pytest
+from AppKit import NSApplicationActivationPolicyAccessory, NSRunningApplication
 from test_app import DIAL_9_DOWN, DIAL_9_UP, FakeMiniLab, cards, open_page, until
+from test_icon_mac import started
 
-from fifthwheel import sound
+from fifthwheel import icon_mac, sound, window
 from fifthwheel.audio import MIC, SPEAKERS
 from fifthwheel.audio_mac import INPUT, OUTPUT, MacAudio
 from fifthwheel.coreaudio import CoreAudio
@@ -37,7 +39,7 @@ async def test_the_real_program(unused_tcp_port, tmp_path):
     fake = FakeMiniLab("Arturia MiniLab mkII")
     with log.open("w") as output:
         program = await asyncio.create_subprocess_exec(
-            PROGRAM, "--port", port, env=env, stderr=output
+            PROGRAM, "--port", port, env=env, stderr=output, start_new_session=True
         )
     try:
         await until(lambda: len(fake.lights) == 16 or program.returncode is not None, 20)
@@ -46,6 +48,8 @@ async def test_the_real_program(unused_tcp_port, tmp_path):
             page = await open_page(session, unused_tcp_port)
             state = await page.settle()
             assert state["connected"] and "On a Mac" in state["lacks"]
+            helper = icon_of(program.pid)
+            await until(lambda: policy(helper) == NSApplicationActivationPolicyAccessory)
             microphones = (await MacAudio(CoreAudio()).read())[MIC]
             now = {True: "muted", False: "live"}[all(m.muted for m in microphones)]
             assert state["call"]["mic"] == (now if microphones else "unknown")
@@ -74,8 +78,9 @@ async def test_the_real_program(unused_tcp_port, tmp_path):
             fake.keys.send_message([0xB0, 113, 0])
             assert (await page.settle())["mode"] == "Lessons"
 
-        program.send_signal(signal.SIGINT)
+        os.killpg(program.pid, signal.SIGINT)  # as Ctrl+C in the terminal does
         assert await asyncio.wait_for(program.wait(), 10) == 0
+        assert not alive(helper)
         await until(lambda: set(fake.lights.values()) == {"off"})
     finally:
         if program.returncode is None:
@@ -111,6 +116,82 @@ def run(*command):
     return subprocess.run(command, capture_output=True, text=True, check=False)
 
 
+def icon_of(program):
+    """The process that shows the icon of this one."""
+    return int(run("pgrep", "-P", str(program), "-f", "icon_mac_helper").stdout)
+
+
+def policy(pid):
+    """An "accessory" is not in the Dock. None is a program without anything to show."""
+    app = NSRunningApplication.runningApplicationWithProcessIdentifier_(pid)
+    return app and app.activationPolicy()
+
+
+def alive(pid):
+    return run("ps", "-p", str(pid)).returncode == 0
+
+
+# The real helper, which also presses its own icon and the lines of its menu.
+PRESSES = """
+import sys
+from AppKit import NSTimer
+from fifthwheel import icon_mac_helper as helper
+
+def press(timer):
+    icon.menu.update()
+    lines = [icon.menu.itemAtIndex_(n) for n in range(3)]
+    if lines[0].title() == "MiniLab connected":
+        timer.invalidate()
+        button = icon.item.button()
+        print([line.title() for line in lines], [line.isEnabled() for line in lines],
+              button.toolTip(), icon.item.isVisible(), button.window().frame(), file=sys.stderr)
+        button.performClick_(None)
+        icon.menu.performActionForItemAtIndex_(1)
+        icon.menu.performActionForItemAtIndex_(2)
+
+def show(real=helper.show):
+    global icon
+    icon = real()
+    NSTimer.scheduledTimerWithTimeInterval_repeats_block_(0.2, True, press)
+    return icon
+
+helper.show = show
+helper.main()
+"""
+
+
+async def test_the_icon_opens_the_page_and_quits(monkeypatch, tmp_path, unused_tcp_port, capfd):
+    monkeypatch.setattr(icon_mac, "HELPER", (sys.executable, "-c", PRESSES))
+    opened = []
+    monkeypatch.setattr(icon_mac, "open_window", opened.append)
+    fake = FakeMiniLab("FakeLab of the icon")
+    program = started(monkeypatch, tmp_path, unused_tcp_port, fake.name)
+    await asyncio.wait_for(program, 15)
+    fake.unplug()
+    assert opened == [f"http://127.0.0.1:{unused_tcp_port}/"] * 2
+    said = capfd.readouterr().err
+    print(said)
+    assert "['MiniLab connected', 'Open Fifthwheel', 'Quit Fifthwheel'] [False, True, True]" in said
+    assert "Fifthwheel: MiniLab connected True" in said
+
+
+@changes_this_mac
+async def test_chrome_opens_a_window_each_time(unused_tcp_port):
+    asked = []
+
+    async def answer(reader, writer):
+        asked.append((await reader.readline()).split()[1])
+        writer.write(b"HTTP/1.0 200 OK\r\n\r\n<title>Made up</title>")
+        writer.close()
+
+    async with await asyncio.start_server(answer, "127.0.0.1", unused_tcp_port):
+        for path in ("/first", "/second"):  # Chrome already runs the second time
+            address = f"http://127.0.0.1:{unused_tcp_port}{path}"
+            assert "Google Chrome.app" in " ".join(window.browser(address))
+            window.open_window(address)
+            await until(lambda path=path: path.encode() in asked, 30)
+
+
 @changes_this_mac
 async def test_launchd_starts_it_again_after_a_crash_but_not_after_quit():
     def number():
@@ -130,7 +211,9 @@ async def test_launchd_starts_it_again_after_a_crash_but_not_after_quit():
         await until(answers, 20)
         first = number()
         assert first
+        icon = icon_of(first)
         os.kill(first, signal.SIGKILL)
+        await until(lambda: not alive(icon))
         await until(lambda: number() not in (None, first) and answers(), 25)
         again = run(PROGRAM, "--install-service")
         assert "bootout" in again.stdout

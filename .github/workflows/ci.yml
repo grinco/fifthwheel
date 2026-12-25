@@ -109,7 +109,7 @@ jobs:
       # /proc or Chrome, or hold some tests that do.
       - name: Test
         run: >
-          uv run pytest -rs --durations 5 tests/test_mac.py tests/test_audio_mac.py tests/test_code.py tests/test_device.py
+          uv run pytest -rs --durations 5 tests/test_mac.py tests/test_audio_mac.py tests/test_code.py tests/test_device.py tests/test_icon_mac.py
           tests/test_jam.py tests/test_lessons.py tests/test_lessons_count.py tests/test_meet.py
           tests/test_mixer.py tests/test_modes.py tests/test_music.py
           tests/test_sessions.py tests/test_setup.py tests/test_sound.py
