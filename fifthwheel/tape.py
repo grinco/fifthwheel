@@ -3,8 +3,11 @@
 from collections.abc import Callable, Collection
 from queue import SimpleQueue
 
-Call = tuple[str, tuple[int | float, ...]]  # a method of the synth, and its arguments
+Call = tuple[str, tuple[int | float | str, ...]]  # a method of the synth, and its arguments
 Item = tuple[int, Call | None] | None  # when, in ms, and what. No call is a sign of life
+
+
+VOICE_KEY = 60  # which plays a sung take as it is, see take.py
 
 
 class Tape:
@@ -13,10 +16,11 @@ class Tape:
         self.clock: Callable[[], int] = lambda: 0  # in ms, moved on by the sound card
         self._settings: dict[tuple[str | int | float, ...], Call] = {}  # the last of each kind
         self._sounding: dict[tuple[int, int], Call] = {}  # notes that are held
+        self._voice: tuple[int, Call] | None = None  # when the sung take began, and which one
         self._planned: list[tuple[int, int, Call]] = []  # when, by whom, and what
         self._reader: SimpleQueue[Item] | None = None
 
-    def done(self, name: str, *args: float) -> None:
+    def done(self, name: str, *args: float | str) -> None:
         """This was just played or set."""
         now = self.settle()
         self._pass(now, (name, args))
@@ -43,7 +47,15 @@ class Tape:
         """When it starts, what brings another synth to where this one is, and all that follows."""
         now = self.settle()
         self._reader = SimpleQueue()
-        return now, [*self._settings.values(), *self._sounding.values()], self._reader
+        held = dict(self._sounding)
+        if self._voice:
+            # It is long, so another synth has to begin in the middle of it, and only now.
+            began, (name, (channel, file, skip)) = self._voice
+            note = held.pop((int(channel), VOICE_KEY))
+            self._reader.put((now, (name, (channel, file, float(skip) + now - began))))
+            self._reader.put((now, note))
+            self._reader.put((now, self._settings[name, channel]))  # for the next one
+        return now, [*self._settings.values(), *held.values()], self._reader
 
     def beat(self) -> None:
         """Lets the reader go on up to now, also when nothing is played."""
@@ -57,17 +69,25 @@ class Tape:
             self._reader.put(None)
             self._reader = None
 
+    def _end_voice(self) -> None:
+        if self._voice and (int(self._voice[1][1][0]), VOICE_KEY) not in self._sounding:
+            self._voice = None
+
     def _pass(self, at: int, call: Call) -> None:
         name, args = call
         channel = int(args[0])
         if name == "noteon":
+            if int(args[1]) == VOICE_KEY and ("voice", channel) in self._settings:
+                self._voice = at, self._settings["voice", channel]
             if channel not in self._drums:
                 self._sounding[channel, int(args[1])] = call
         elif name == "noteoff":
             self._sounding.pop((channel, int(args[1])), None)
+            self._end_voice()
         elif name == "all_notes_off":
             for held in [held for held in self._sounding if held[0] == channel]:
                 del self._sounding[held]
+            self._end_voice()
         else:
             self._settings[name, *args[: 2 if name == "cc" else 1]] = call
         if self._reader:

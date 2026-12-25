@@ -1,0 +1,89 @@
+"""Asks take.py, which runs as a process of its own, to make the sounds of a take."""
+
+import asyncio
+import json
+import logging
+import sys
+from collections.abc import Sequence
+from typing import NotRequired, TypedDict
+
+log = logging.getLogger(__name__)
+SPARE_MS = 100  # kept before the first bar and after the last one, for the dial that moves a take
+MOST_SECONDS = 60.0  # it usually takes one
+
+
+class Cut(TypedDict):
+    """Where the take is in what the microphone gave: 32-bit numbers, one for each channel."""
+
+    channels: int
+    first: int  # frame. Below 0, silence is added
+    frames: int
+
+
+class Wishes(TypedDict):
+    original: str  # the file with the untouched take, made now if there is something to cut
+    cut: NotRequired[Cut]
+    sung: NotRequired[str]  # the sound font to make from the take as it was sung
+    tuned: NotRequired[str]  # and the one in tune, to these notes (see tune.py)
+    spans: NotRequired[Sequence[tuple[float, Sequence[int]]]]
+    robot: NotRequired[float]
+    by: NotRequired[int]
+
+
+class Made(TypedDict):
+    heard: bool  # False when there was only silence, and then nothing was made
+
+
+class Tuner:
+    """One job at a time. A new one takes the place of the one before."""
+
+    def __init__(self) -> None:
+        self._job: asyncio.Task[Made | None] | None = None
+
+    def start(self, wishes: Wishes, heard: Sequence[bytes] = ()) -> None:
+        self.stop()
+        self._job = asyncio.create_task(run(wishes, heard))
+
+    @property
+    def busy(self) -> bool:
+        return self._job is not None
+
+    def result(self) -> tuple[bool, Made | None]:
+        """Whether a job has ended since the last time, and what it made. None if it failed."""
+        if not self._job or not self._job.done():
+            return False, None
+        job, self._job = self._job, None
+        return True, job.result()
+
+    def stop(self) -> None:
+        if self._job:
+            self._job.cancel()
+            self._job = None
+
+
+async def run(wishes: Wishes, heard: Sequence[bytes] = ()) -> Made | None:
+    process = None
+    try:
+        process = await asyncio.create_subprocess_exec(
+            sys.executable, "-m", "fifthwheel.take",
+            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )  # fmt: skip
+        assert process.stdin
+        async with asyncio.timeout(MOST_SECONDS):
+            process.stdin.write(json.dumps(wishes).encode() + b"\n")
+            for piece in heard:  # one by one, or a long take would hold up the keys
+                process.stdin.write(piece)
+                await process.stdin.drain()
+            output, error = await process.communicate()
+        if not process.returncode:
+            made: Made = json.loads(output)
+            return made
+        log.warning("The take could not be tuned: %s", error.decode(errors="replace")[-500:])
+    except (OSError, ValueError, TimeoutError) as problem:
+        log.warning("The take could not be tuned: %r", problem)
+    finally:
+        if process and process.returncode is None:
+            process.kill()
+            await asyncio.shield(process.wait())
+    return None

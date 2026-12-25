@@ -14,6 +14,7 @@ from .beats import BEATS, KITS, LEAD_SECONDS
 from .instruments import INSTRUMENTS
 from .setup import SOUNDFONT
 from .tape import Call, Tape
+from .voice_sound import VOICE, Ask, VoicePlayer
 
 USUAL_BREW = "/home/linuxbrew/.linuxbrew"
 if system.MAC:  # Apple's own chips, or Intel
@@ -53,6 +54,8 @@ KEYS, CHORDS, CHORD_PAD, DRUMS, ALERT, CHIME = 0, 1, 2, 9, 14, 15
 ELECTRIC_PIANO, WARM_PAD, VIBRAPHONE, MARIMBA = 4, 89, 11, 12
 WARMTH = 0.65  # how loud the warm pad is below the electric piano
 FILTER = 8  # SoundFont generator number for the filter cutoff
+START, FAR_START, FAR = 0, 4, 32768  # generators: where a sound begins, in samples and in FARs
+VOICES_KEPT = 3  # sounds of sung takes, because the one before may still be heard
 TONE_DOWN, TONE_UP = 3000, 2400  # cents at either end of the tone dial
 
 # Each drum kit has its own channel, so that a change of kit cuts no drum off.
@@ -63,6 +66,7 @@ CHORD_CHANNELS = CHORDS, CHORD_PAD, CHORD_ROOT, CHORD_PAD_ROOT
 BASS_CHANNELS = {program: 3 + i for i, program in enumerate(BASSES)}
 BASS_HIT = 90  # how hard every bass note is played
 BASS_SHARE = 0.9  # of the volume of the drums, or it would clip
+CHANNELS = 32  # the first 16 are for Jam, Lessons and Code
 CLICK = 37  # the side of a drum stick, for counting in
 TOP_GAIN = 0.51  # with every volume at full, the loudest beat, chord and keys still do not clip
 CHIME_NOTES, CHIME_MS, CHIME_HIT = (67, 72), 350, 40  # each note, and how hard it is hit
@@ -82,8 +86,9 @@ class Player(fluidsynth.Synth):  # type: ignore[misc]
     """Also writes down on the tape what it plays. The sound is made as without a tape."""
 
     def __init__(self, gain: float) -> None:
-        super().__init__(gain=gain, samplerate=float(RATE))
+        super().__init__(gain=gain, samplerate=float(RATE), channels=CHANNELS)
         self.tape = Tape(DRUM_CHANNELS.values())
+        self._voices: dict[str, int] = {}  # the fonts of sung takes, by file
 
     def noteon(self, channel: int, note: int, velocity: int) -> None:
         super().noteon(channel, note, velocity)
@@ -108,6 +113,20 @@ class Player(fluidsynth.Synth):  # type: ignore[misc]
     def filter(self, channel: int, cents: float) -> None:
         _lib.fluid_synth_set_gen(self.synth, channel, FILTER, cents)
         self.tape.done("filter", channel, cents)
+
+    def voice(self, channel: int, file: str, skip_ms: float) -> None:
+        """The next note there is this sung take, from this far into it. One that sounds goes on."""
+        font = self._voices.pop(file, None)
+        if font is None:
+            font = self.sfload(file)
+        self._voices[file] = font
+        super().program_select(channel, font, 0, 0)
+        far, near = divmod(round(skip_ms * RATE / 1000), FAR)
+        _lib.fluid_synth_set_gen(self.synth, channel, FAR_START, far)
+        _lib.fluid_synth_set_gen(self.synth, channel, START, near)
+        while len(self._voices) > VOICES_KEPT:
+            self.sfunload(self._voices.pop(next(iter(self._voices))))
+        self.tape.done("voice", channel, file, skip_ms)
 
 
 class Sequencer(fluidsynth.Sequencer):  # type: ignore[misc]
@@ -143,7 +162,7 @@ class Copy:
     def play(self, call: Call) -> None:
         name, args = call
         if name == "program_select":  # the sounds may have another number here
-            args = (args[0], self._font, *args[2:])
+            args = args[0], self._font, *args[2:]
         getattr(self._synth, name)(*args)
 
     def let_go(self) -> None:
@@ -209,6 +228,7 @@ class Synth:
         self._strum = self._sequencer.register_client("strum", lambda *_: None)
         self._beat = self._sequencer.register_client("beat", lambda *_: None)
         self._bass = self._sequencer.register_client("bass", lambda *_: None)
+        self._voice = VoicePlayer(self._synth, self._sequencer, self._to_synth)
         self._bass_is_on = False
         self._volumes = {"drums": 0.7, "chords": 0.6}
         self._tones: dict[str, int] | None = None  # of the chord, for the bass
@@ -325,7 +345,12 @@ class Synth:
             self._synth.setting("synth.gain", TOP_GAIN * value * value)
             return
         drums = tuple(DRUM_CHANNELS.values())
-        channels = {"keys": (KEYS,), "chords": (CHORDS, CHORD_PAD), "drums": drums}
+        channels = {
+            "keys": (KEYS,),
+            "chords": (CHORDS, CHORD_PAD),
+            "drums": drums,
+            "voice": (VOICE,),
+        }
         for channel in channels[part]:
             self._synth.cc(channel, 7, round(127 * value))
         self._volumes[part] = value
@@ -355,6 +380,7 @@ class Synth:
         self._next_step = self._sequencer.get_tick() + LEAD_SECONDS * 1000
         self._last_beat = None
         self._bass_stop()
+        self._voice.stop()
         self._mix()
         self.pump()
 
@@ -377,7 +403,20 @@ class Synth:
         self._next_step = None
         self._cancel(self._beat)
         self._bass_stop()
+        self._voice.stop()
         self._mix()
+
+    # The sung take
+
+    def voice(self, ask: Ask | None) -> None:
+        """Plays the take that this names for each bar. None ends it now."""
+        self._voice.follow(ask)
+
+    def bar_at(self, bar: int) -> float | None:
+        """When this bar of the drums begins, or began, in ms of the tape's clock."""
+        if self._next_step is None:
+            return None
+        return self._next_step + (8 * bar - self._step) * 30000 / self._bpm
 
     def fill(self) -> None:
         """Plays a fill from the next beat to the end of the bar, or a whole bar from beat 1."""
@@ -410,6 +449,8 @@ class Synth:
             if self._step % 2 == 0:
                 self._hit(at, CLICK, 120)
             return
+        if self._step % 8 == 0:
+            self._voice.bar(self._step // 8, at)
         landing = self._filling and self._step % 8 == 0
         if landing:
             self._filling = False
