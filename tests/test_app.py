@@ -609,7 +609,7 @@ async def two_modes(unused_tcp_port, monkeypatch):
 
 
 def menu_lights(current):
-    lights = dict.fromkeys(range(1, 17), "off")
+    lights = dict.fromkeys(range(1, 17), "off") | dict.fromkeys((8, 16), "cyan")  # Effects
     for pad in (1, 2, 3, 4, 5, 9, 10, 11, 12, 13):
         lights[pad] = "white" if (pad - 1) % 8 + 1 == current else "blue"
     if current == 1:  # Jam adds Repeat and Record
@@ -627,10 +627,10 @@ async def test_menu_opens_while_dial_1_is_held_and_changes_the_mode(two_modes):
         fake.keys.send_message(DIAL_1_DOWN)
         await until(lambda: fake.lights == menu_lights(current=1))  # nothing else was sent
         state = await page.settle()
-        labels = ["Jam", "Lessons", "Call", "Code", "Other", "Repeat", "Record"]
+        labels = ["Jam", "Lessons", "Call", "Code", "Other", "Repeat", "Record", "Effects"]
         assert (state["mode"], [p["label"] for p in state["menu"]]) == ("Jam", labels)
         assert fake.lights == cards(state)
-        assert [p["label"] for p in state["pads"]][:8] == [*labels, ""]
+        assert [p["label"] for p in state["pads"]][:8] == labels
         fake.keys.send_message(DIAL_1_UP)
         fake.pad(13)
         fake.pad(13, down=False)

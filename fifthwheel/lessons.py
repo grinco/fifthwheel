@@ -112,7 +112,12 @@ class Lessons:
         self._go(self.step)
         self.sound.silence()
         self.held.clear()
-        self.dials[2].position = None  # it may be turned while Lessons does not see it
+        self.forget_dials()
+
+    def forget_dials(self) -> None:
+        """They may be turned while Lessons does not see it."""
+        for number in (2, *VOLUMES):
+            self.dials[number].position = None
 
     def _change_song(self, step: int) -> None:
         self.song = self._neighbour(step)

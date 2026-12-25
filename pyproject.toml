@@ -19,6 +19,7 @@ dependencies = [
     "aiohttp>=3.10",
     "dbus-fast>=5.2 ; sys_platform == 'linux'",
     "icalendar>=7.3",
+    "numpy>=2.0",
     "pyfluidsynth>=1.4",
     "python-rtmidi>=1.5.8",
     "recurring-ical-events>=3.10",
@@ -33,7 +34,7 @@ fifthwheel = "fifthwheel.app:main"
 fifthwheel-hooks = "fifthwheel.setup_hooks:main"
 
 [dependency-groups]
-dev = ["mypy", "numpy", "pytest", "pytest-aiohttp", "ruff"]
+dev = ["mypy", "pytest", "pytest-aiohttp", "ruff"]
 
 [build-system]
 requires = ["hatchling"]

@@ -32,6 +32,7 @@ class Sound(Protocol):
     def fill(self) -> None: ...
     def bass(self, on: bool) -> None: ...
     def follow(self, chords: Callable[[int], tuple[list[int], int, int] | None] | None) -> bool: ...
+    def end_echo(self) -> None: ...
     def silence(self) -> None: ...
 
 
@@ -155,8 +156,12 @@ class Jam:
         self.chord_pad = None
         self._press.release()
         self.taps.clear()
+        self.forget_dials()
+
+    def forget_dials(self) -> None:
+        """They may be turned while Jam does not see it."""
         for dial in self.dials.values():
-            dial.position = None  # it may be turned while Jam does not see it
+            dial.position = None
 
     def toggle_mute(self) -> None:
         self.muted = not self.muted

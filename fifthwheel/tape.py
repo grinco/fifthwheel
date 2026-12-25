@@ -4,6 +4,8 @@ from collections.abc import Callable, Collection
 from queue import SimpleQueue
 
 Call = tuple[str, tuple[int | float, ...]]  # a method of the synth, and its arguments
+# How many arguments say what is set, before those that say to what. One is the channel.
+NAMED_BY = {"cc": 2, "reverb": 0}
 Item = tuple[int, Call | None] | None  # when, in ms, and what. No call is a sign of life
 
 
@@ -73,6 +75,6 @@ class Tape:
             for held in [held for held in self._sounding if held[0] == channel]:
                 del self._sounding[held]
         else:
-            self._settings[name, *args[: 2 if name == "cc" else 1]] = call
+            self._settings[name, *args[: NAMED_BY.get(name, 1)]] = call
         if self._reader:
             self._reader.put((at, call))
