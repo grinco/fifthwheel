@@ -754,8 +754,10 @@ The cards say "Loop: empty", "Loop: waiting", "Loop: recording", "Loop: finishin
 - **Timing,** measured without a sound card over 10 minutes of two layers: every note on a beat has the same millisecond as the kick, also
   while the tempo jumps between 60 and 160 BPM and the wheel turns. At 90 BPM, 900 beats later, the kick and the loop are heard
   within 6 ms of each other, as at the start, and the beat is where it should be to 1 ms.
-- **Loudness:** at full, the loop is 4 dB softer than the keys at full. With every volume at full, eight layers of one held note each, every instrument among them,
+- **Loudness of the loop:** at full, it is 4 dB softer than the keys at full. With every volume at full, eight layers of one held note each, every instrument among them,
   added up to 0.9 dB to the highest peaks of 1152 renders (every beat, six keys). So the top volume of everything went down 1.3 dB, to 0.44.
+  With it, none of 1920 renders in one key clips, with and without eight layers, reverb and echo. The loudest is at 0.97 of full scale.
+- **Effects:** the loop gets the reverb of the keys (section 4.5). It gets no echo, also when its keys were played with one.
 - **It ends** with the beat, and starts from its first bar with the next one. Another mode stops the sound and keeps the loop. A stop of the app
   forgets it: a start is silent, and what the player wants to keep is a recording.
 
@@ -876,7 +878,7 @@ have no effect until section 4.4 is built. A view over any mode (section 3.1).
 | Measured, without a sound card | Result |
 |---|---|
 | Loudness with reverb, echo or both at full, six instruments with chords, in stereo and in mono | Within 1 dB of the same music without |
-| Loudest peak with every volume at full: all beats, four tempos with or without bass, the organ | 0.93 of full scale with a full reverb, 0.88 with a full echo, 0.90 with both, 0.91 without |
+| Loudest peak with every volume at full: all beats, four tempos with or without bass, the organ | 0.83 of full scale with a full reverb, 0.76 with a full echo, 0.78 with both, 0.78 without. With a full loop: section 4.3 |
 | Repeats against the tempo, at 60, 92 and 160 BPM | Within 1 ms |
 | Work of one processor core while playing 20 keys a second on the piano | 2% without effects, 3 to 6% with both |
 | The same on Strings, the heaviest | 3 to 4% without effects, 6 to 14% with both |

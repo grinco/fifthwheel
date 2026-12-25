@@ -11,7 +11,7 @@ from test_repeat import Rendered, press, wait
 from test_sound import Rendered as Loud
 from test_sound import clips_from, loudest_peak
 
-from fifthwheel import sound
+from fifthwheel import reverb, sound
 from fifthwheel.beats import DRUMS, LESSONS_BEAT
 from fifthwheel.device import DialTurn, Key, Pad
 from fifthwheel.jam import Jam
@@ -381,10 +381,15 @@ def test_the_loop_is_in_a_recording(tmp_path):
     player.synth.close()
 
 
-@pytest.mark.parametrize(("version", "bpm"), [(9, 92), (11, 120), (14, 92), (29, 160), (34, 160)])
-def test_eight_layers_at_full_volume_do_not_clip(version, bpm):
+@pytest.mark.parametrize(
+    ("version", "bpm", "size"),
+    [(9, 92, None), (11, 120, None), (34, 160, None), (9, 160, 0), (13, 160, 1), (29, 160, 1)],
+)
+def test_eight_layers_at_full_volume_do_not_clip(version, bpm, size):
     """Above the beat, the bass, a chord and three organ keys: a note of every instrument, at once."""
     synth = Loud(driver=None)
+    if size is not None:
+        synth.reverb(1, 1, size, 1)
     notes = [
         Heard(0, i % 6, key, 127, 3.9) for i, key in enumerate((62, 64, 67, 69, 71, 74, 76, 79))
     ]
@@ -392,6 +397,20 @@ def test_eight_layers_at_full_volume_do_not_clip(version, bpm):
     synth.loop(lambda half: [] if half % 8 else notes)
     assert loudest_peak(synth, version, 2, bpm, bass=True) < clips_from()
     synth.close()
+
+
+def test_the_loop_gets_the_reverb_of_the_keys_and_no_echo(jam, tracks):
+    two_layers(tracks)
+    volume = lambda: jam.sound.tape._settings["cc", LOOP_CHANNELS[0], 7][1][2]
+    before = volume()
+    jam.sound.reverb(1, 0, 1, 1)
+    sent = {jam.sound.tape._settings["cc", c, reverb.SEND][1][2] for c in LOOP_CHANNELS}
+    assert sent == {127} and 0.9 < volume() / before < 0.95
+    jam.sound.echo(1)
+    loop, _ = keep(jam.sound)
+    wait(jam, 20)
+    assert loop and not {c for c, _ in jam.sound.tape._sounding} & {*sound.ECHO_CHANNELS}
+    assert volume() / before > 0.9  # the echo adds nothing to it
 
 
 def test_every_instrument_has_its_own_channel_and_the_drums_keep_theirs():
