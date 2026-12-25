@@ -11,6 +11,7 @@ from typing import Any, Protocol
 
 from .apps import APPS, Apps
 from .inputs import is_own
+from .waker import GROUP
 
 log = logging.getLogger(__name__)
 
@@ -66,6 +67,7 @@ class Audio:
         self.apps = apps
         self.outputs: Outputs | None = None  # as last read
         self.everything: dict[str, Any] | None = None  # the same, for the sung take
+        self.stay_open = False  # the sound cards, also while nothing plays
         # The default output and the places of its speakers. None also while nobody answers.
         self.speakers: tuple[str, list[str]] | None = None
         self.equalised: str | None = None  # the output that the equaliser plays on
@@ -90,13 +92,14 @@ class Audio:
             self._pactl("-f", "json", "info"), self._pactl("-f", "json", "list")
         )
         self.outputs = self.everything = self.speakers = self.equalised = None
-        self.is_effect = False
+        self.stay_open = self.is_effect = False
         if texts[0] is None or texts[1] is None:
             return None
         try:
             info, everything = json.loads(texts[0]), json.loads(texts[1])
             self.outputs = outputs(info, everything)
             self.everything = everything
+            self.stay_open = stay_open(everything["sinks"])
             self.speakers = speakers(info, everything)
             self.equalised = equalised(everything)
             self.is_effect = any(
@@ -321,7 +324,7 @@ def equalised(everything: dict[str, Any]) -> str | None:
     apps = {
         sinks.get(stream["sink"])
         for stream, properties in streams(everything)
-        if "node.link-group" not in properties and not _must_stay(properties)
+        if properties.get("node.link-group") in (None, GROUP) and not _must_stay(properties)
     }
     return None if device in apps and EQUALISER not in apps else device
 
@@ -340,6 +343,14 @@ def _is_there(sink: dict[str, Any]) -> bool:
     ports = {port["name"]: port.get("availability") for port in sink.get("ports", [])}
     available = ports.get(sink.get("active_port")) != "not available"
     return "device.id" in sink.get("properties", {}) and available
+
+
+def stay_open(sinks: list[dict[str, Any]]) -> bool:
+    """Whether every sound card stays open while nothing plays. WirePlumber closes them after 5 s,
+    unless told otherwise, and to open one again takes time.
+    """
+    cards = [sink["properties"] for sink in sinks if "device.id" in sink.get("properties", {})]
+    return bool(cards) and all(c.get("session.suspend-timeout-seconds") == "0" for c in cards)
 
 
 def movable(everything: dict[str, Any], device: str) -> list[str]:

@@ -390,6 +390,7 @@ class Fifthwheel:
                     else:
                         await audio.set_level(target, value)
             snapshot = await audio.read()
+            self.synth.may_rest = isinstance(audio, Audio) and audio.stay_open
             mixer.update(snapshot)
             self._hear_inputs()
             if await self.quiet.apply(audio, snapshot, time.monotonic(), self._save_owed):

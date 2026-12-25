@@ -63,6 +63,10 @@ class Tape:
             self._reader.put((now + 1, self._settings[name, channel]))
         return now, [*self._settings.values(), *held.values()], self._reader
 
+    @property
+    def running(self) -> bool:
+        return self._reader is not None
+
     def beat(self) -> None:
         """Lets the reader go on up to now, also when nothing is played."""
         now = self.settle()
