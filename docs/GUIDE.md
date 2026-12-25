@@ -279,9 +279,9 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
   how long the call has lasted, in every mode.
   - Set a length with dial 2, and the page says "5 minutes left." near the end, then "Time is up." and
     how far over you are. It never makes a sound, because the others could hear it.
-  - The length is for one call only. The minutes of dial 3 are remembered.
-  - Reload Meet and join again within a minute, and the timer goes on. If you join another
-    call that quickly, the time of the first one counts too. To start from 0, wait a minute before you join.
+  - The length goes back to off a minute after the call. The minutes of dial 3 are remembered.
+  - Reload Meet and join again within a minute, and the timer goes on. If you join another call that
+    quickly, both the time and the length of the first one go on. To start from 0, wait a minute before you join.
   - If you start Fifthwheel again during a call, it counts from 0.
 
 - **Your marks** are in `~/.local/share/fifthwheel/marks/`. They hold the time and the type, nothing
