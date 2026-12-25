@@ -510,9 +510,9 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
 
 - **In a call, pads 3 and 5 work only in Google Meet and in Slack huddles, and pad 4 only in Meet.** Both must be
   open in Chrome, not in Slack's own app, and need the
-  Chrome extension: [install it](../fifthwheel/extension/README.md#install) in five steps. With it, pads 1 and 2 also press the mute
+  Chrome extension: [install it](../fifthwheel/extension/README.md#install) once, in four steps. After that it updates itself. With it, pads 1 and 2 also press the mute
   button in Meet or Slack, so you see in the call that you are muted.
-- **The camera and Leave have worked in a real Meet call. A real huddle has never been tried.** Keep the mouse ready the
+- **The camera, raise hand and Leave have worked in a real Meet call. A real huddle has never been tried.** Keep the mouse ready the
   first time, and look at the call itself to see whether you are muted.
 - **Does it work?** Click the extension's icon in Chrome. It says whether Fifthwheel is connected, whether a call is
   open, and which buttons it found.

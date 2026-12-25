@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-from . import memory, service, service_mac, system
+from . import extension_folder, memory, service, service_mac, system
 from .apps import APPS, Apps, auto_call_mode, config_file, describe, load, quiet_in_calls
 from .audio import DEFAULT_MIC, MIC, Audio, Desktop, Target
 from .audio_mac import MacAudio
@@ -46,7 +46,6 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 PORT = 8765
-EXTENSION = Path(__file__).parent / "extension"
 PUMP_SECONDS = 0.025
 SCAN_SECONDS = 2.0
 READ_SECONDS = 0.001  # between two looks for messages from the MiniLab
@@ -541,6 +540,8 @@ async def serve(port: int) -> None:
         calendar=address(file),
         recordings=music_folder(),
     )
+    if not system.MAC:  # there, a look into Documents may ask the player for permission
+        app.link.newest = extension_folder.refresh()
     running = asyncio.create_task(app.run())
     icon = None
     if sys.platform == "linux":
@@ -569,7 +570,9 @@ def main() -> None:
     parser.add_argument(
         "--setup", action="store_true", help="fetch the sounds, say what is missing"
     )
-    parser.add_argument("--extension", action="store_true", help="show the Chrome extension folder")
+    parser.add_argument(
+        "--extension", action="store_true", help="copy the Chrome extension to Documents"
+    )
     parser.add_argument("--install-service", action="store_true", help="start after every login")
     parser.add_argument("--remove-service", action="store_true", help="undo --install-service")
     options = parser.parse_args()
@@ -587,7 +590,7 @@ def main() -> None:
     if options.setup:
         sys.exit(0 if setup() else 1)
     if options.extension:
-        print(EXTENSION)
+        print(extension_folder.install())
         return
     if problem := cannot_start():
         sys.exit(problem)

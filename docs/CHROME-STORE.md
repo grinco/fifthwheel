@@ -94,7 +94,13 @@ call that is open in Chrome.
 
 **Reason for each permission**
 
-The manifest asks for no API permissions. It runs scripts on these sites only:
+`scripting`: to give the script to Meet and Slack tabs that were open before the extension was installed or updated, so that
+nobody has to reload them.
+
+The update from a folder is only for the unpacked extension. Before the store version is used, take out `Link.newest`
+in `app.py`: the store updates by itself, and its version may differ.
+
+It runs scripts on these sites only:
 
 | Site | Reason |
 |---|---|
