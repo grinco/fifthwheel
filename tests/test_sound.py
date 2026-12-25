@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from fifthwheel import sound
-from fifthwheel.beats import BEATS
+from fifthwheel.beats import BEATS, DRUMS, LESSONS_BEAT, pattern_number
 from fifthwheel.device import DialAt, Pad
 from fifthwheel.instruments import INSTRUMENTS
 from fifthwheel.jam import Jam
@@ -31,6 +31,16 @@ def synth():
     synth = Rendered(driver=None)
     yield synth
     synth.close()
+
+
+DRIVING, SWING, BRUSHES = pattern_number("Rock", 1, True), pattern_number("Jazz", 0, False), 1
+
+
+def record_hits(synth):
+    """Every drum hit asked for from now on: when, and which. They still sound."""
+    hits, original = [], synth._hit
+    synth._hit = lambda at, drum, velocity: (hits.append((at, drum)), original(at, drum, velocity))
+    return hits
 
 
 def loudness(samples):
@@ -82,12 +92,10 @@ def test_changing_chords_mid_strum_leaves_only_the_new_one(synth):
 def test_beat_keeps_time(synth, bpm):
     synth.level("drums", 1)
     synth._synth.set_reverb_level(0)
-    hits = []
-    original = synth._hit
-    synth._hit = lambda at, drum, velocity: (hits.append((at, drum)), original(at, drum, velocity))
-    synth.beat_start(1, bpm)
+    hits = record_hits(synth)
+    synth.beat_start(LESSONS_BEAT, bpm)
     assert onsets(synth.render(2000))
-    kicks = [at for at, drum in hits if drum == sound.KICK]
+    kicks = [at for at, drum in hits if drum == DRUMS["kick"]]
     gaps = np.diff(kicks)
     assert np.allclose(gaps, 120000 / bpm, atol=1)
 
@@ -95,15 +103,13 @@ def test_beat_keeps_time(synth, bpm):
 def test_four_clicks_are_heard_before_the_drums(synth):
     synth.level("drums", 1)
     synth._synth.set_reverb_level(0)
-    hits = []
-    original = synth._hit
-    synth._hit = lambda at, drum, velocity: (hits.append((at, drum)), original(at, drum, velocity))
-    synth.beat_start(1, 120, 4)
+    hits = record_hits(synth)
+    synth.beat_start(LESSONS_BEAT, 120, 4)
     heard = onsets(synth.render(1900))
     assert [drum for _, drum in hits][:4] == [sound.CLICK] * 4
     assert np.allclose(heard, [20, 520, 1020, 1520], atol=15)
     synth.render(200)
-    assert [at for at, drum in hits if drum == sound.KICK][:1] == [2020]
+    assert [at for at, drum in hits if drum == DRUMS["kick"]][:1] == [2020]
 
 
 @pytest.mark.parametrize("starter", ["count", "listen"])
@@ -134,10 +140,10 @@ def test_the_count_of_lessons_stays_with_the_drums_while_the_tempo_turns(synth, 
 
 def test_the_place_of_the_drums_is_known(synth):
     synth._heard = True
-    synth.beat_start(1, 120, 4)
+    synth.beat_start(LESSONS_BEAT, 120, 4)
     synth.render(1000)
     assert synth.beat_place() == pytest.approx(-4 + 0.98 * 2, abs=0.02)
-    synth.beat_change(1, 60)
+    synth.beat_change(LESSONS_BEAT, 60)
     synth.render(1000)
     assert synth.beat_place() == pytest.approx(-4 + 0.98 * 2 + 1, abs=0.02)
     synth.beat_stop()
@@ -151,25 +157,83 @@ def test_sequencer_time_follows_the_sound(synth):
 
 
 def test_beat_stops_at_once(synth):
-    synth.beat_start(3, 160)
+    synth.beat_start(pattern_number("Rock", 0, False), 160)
     synth.render(1000)
     synth.beat_stop()
     synth.render(2500)
     assert loudness(synth.render(1000)) < 5
 
 
-def test_fill_then_back_to_the_beat(synth):
-    hits = []
-    synth._hit = lambda at, drum, velocity: hits.append(drum)
-    synth.beat_start(1, 120)
+@pytest.mark.parametrize("version", range(1, len(BEATS)))
+def test_a_fill_ends_on_the_next_first_beat(synth, version):
+    hits = record_hits(synth)
+    synth.beat_start(version, 120)
     synth.render(500)
     synth.fill()
-    synth.render(3000)
-    start = hits.index(sound.TOMS[0])
-    assert tuple(hits[start : start + 4]) == sound.TOMS
-    assert hits[start + 4] == sound.CRASH
-    assert hits.count(sound.CRASH) == 1
-    assert sound.KICK in hits[start + 5 :]
+    synth.render(3600)
+    first, bar = hits[0][0], 2000
+    crash = [at - first for at, drum in hits if drum == DRUMS["crash"]]
+    assert crash == [bar]
+    assert (first + bar, DRUMS["kick"]) in hits  # and the beat goes on from there
+    fill = BEATS[version].fill
+    toms = [at - first for at, drum in hits if drum == DRUMS["floor"] and at - first < bar]
+    row = fill.rows[DRUMS["floor"]]
+    assert {round(i * 500 / fill.steps) for i, c in enumerate(row) if c != "."} <= set(toms)
+
+
+def test_a_fill_asked_for_in_the_last_beat_lasts_a_bar(synth):
+    hits = record_hits(synth)
+    synth.beat_start(BRUSHES, 120)
+    synth.render(1700)
+    synth.fill()
+    synth.render(4000)
+    assert [at - 20 for at, drum in hits if drum == DRUMS["crash"]] == [4000]
+
+
+def test_a_new_style_goes_on_in_time_and_cuts_nothing_off(synth):
+    synth._synth.set_reverb_level(0)
+    synth.level("drums", 1)
+    channels = []
+    original = synth._sequencer.note_on
+    synth._sequencer.note_on = lambda at, channel, drum, velocity, **rest: (
+        channels.append((at, channel, drum)), original(at, channel, drum, velocity, **rest),
+    )  # fmt: skip
+    synth.beat_start(DRIVING, 120)
+    synth.render(2100)  # an open hi-hat still rings
+    synth.beat_change(SWING, 120)
+    asked = synth._sequencer.get_tick()
+    before = loudness(synth.render(50))
+    assert loudness(synth.render(50)) > before / 10
+    synth.render(2000)
+    old = [hit for hit in channels if hit[1] == sound.DRUM_CHANNELS[16]]
+    new = [hit for hit in channels if hit[1] == sound.DRUM_CHANNELS[32]]
+    assert len(old) + len(new) == len(channels)
+    assert max(old)[0] < asked + sound.AHEAD_MS + 250
+    pedal = [at - 20 for at, _, drum in new if drum == DRUMS["pedal"]]
+    assert pedal[:2] == [2500, 3500]  # still on 2 and 4 of the bars that began before
+
+
+def test_lessons_has_the_standard_kit_after_jam_used_another(synth):
+    """The same samples as without Jam before it."""
+
+    def lesson():
+        synth.beat_start(LESSONS_BEAT, 120, 4)
+        return [synth._synth.channel_info(sound.DRUMS)[1:3]], synth.render(4000)
+
+    hits = []
+    note_on = synth._sequencer.note_on
+    synth._sequencer.note_on = lambda at, channel, *drum, **rest: (
+        hits.append((channel, drum)), note_on(at, channel, *drum, **rest),
+    )  # fmt: skip
+    kit, _ = lesson()
+    first = list(hits)
+    synth.silence()
+    synth.beat_start(BRUSHES, 120)
+    synth.render(1000)
+    synth.silence()
+    hits.clear()
+    assert lesson()[0] == kit == [(128, 0)]
+    assert hits == first and {channel for channel, _ in hits} == {sound.DRUMS}
 
 
 def test_volumes(synth):
@@ -188,16 +252,33 @@ def test_volumes(synth):
     assert chord(0.9) < 5
 
 
-@pytest.mark.parametrize("number", range(len(INSTRUMENTS)))
-def test_nothing_clips_at_full_volume(synth, number):
-    synth.instrument(number)
-    for part in ("master", "keys", "chords", "drums"):
+def loudest_peak(synth, version, instrument):
+    """Of the left and the right, with every volume at full, but too low to clip here."""
+    synth.instrument(instrument)
+    for part in ("keys", "chords", "drums"):
         synth.level(part, 1)
-    synth.beat_start(3, 100)
+    synth.level("master", 0.5**0.5)  # half of the loudest
+    synth.beat_start(version, 100)
     synth.chord_on([43, 55, 59, 62, 65], 0, 85)
     for note in (67, 71, 74):
         synth.key_on(note, 127)
-    assert np.abs(synth.render(3000)).max() < 32000
+    synth.fill()
+    peak = 0
+    for _ in range(100):
+        synth.pump()
+        peak = max(peak, np.abs(synth._synth.get_samples(RATE // 40).astype(float)).max())
+    return 2 * peak
+
+
+@pytest.mark.parametrize("number", range(len(INSTRUMENTS)))
+def test_no_instrument_clips_at_full_volume(synth, number):
+    assert loudest_peak(synth, DRIVING, number) < 32767
+
+
+@pytest.mark.parametrize("version", range(len(BEATS)))
+def test_no_beat_clips_at_full_volume(synth, version):
+    organ = [i.name for i in INSTRUMENTS].index("Organ")  # the one with the highest peaks
+    assert loudest_peak(synth, version, organ) < 32767
 
 
 def test_tone_changes_brightness_while_ringing(synth):
@@ -240,17 +321,18 @@ def test_chord_is_soon_quiet_after_letting_go(synth):
     assert after < before / 4
 
 
-def test_every_beat_can_be_played_and_swing_comes_late(synth):
-    for number, beat in enumerate(BEATS):
-        hits = []
-        synth._hit = lambda at, drum, velocity, hits=hits: hits.append((at, drum))
-        synth.beat_start(number, 120)
-        synth.render(2100)
-        synth.beat_stop()
-        assert len(beat.drums) in (8, 16) and len(beat.ride) in (0, 8)
-        assert {sound.KICK, sound.RIDE if beat.ride else sound.HAT} <= {d for _, d in hits}
-        times = sorted({at - hits[0][0] for at, d in hits if d in (sound.HAT, sound.RIDE)})
-        assert (333 if beat.swing else 250) - 2 <= times[1 if not beat.ride else 2] % 500 <= 335
+def test_triplets_and_sixteenths_come_at_the_right_time(synth):
+    hits = record_hits(synth)
+    synth.beat_start(SWING, 120)
+    synth.render(1900)
+    ride = [at - 20 for at, drum in hits if drum == DRUMS["ride"]][:6]
+    assert np.allclose(ride, [0, 500, 833, 1000, 1500, 1833], atol=1)
+    synth.beat_stop()
+    hits.clear()
+    synth.beat_start(pattern_number("Country", 0, False), 120)
+    synth.render(1000)
+    snare = [at for at, drum in hits if drum == DRUMS["snare"]][:8]
+    assert np.allclose(np.diff(snare), 125, atol=1)
 
 
 def heard_loudness(samples):
@@ -261,6 +343,21 @@ def heard_loudness(samples):
     ear /= np.sqrt((f + 107.7**2) * (f + 737.9**2))
     parts = [samples[i : i + size] for i in range(0, len(samples) - size + 1, size // 4)]
     return max(20 * np.log10(np.linalg.norm(np.fft.rfft(part) * ear)) for part in parts)
+
+
+def test_beats_are_about_equally_loud(synth):
+    levels = {}
+    size = 4 * 4 * 60 * RATE // 120  # four bars, with the variation at the end
+    f = np.fft.rfftfreq(size, 1 / RATE) ** 2
+    ear = 12194**2 * f**2 / ((f + 20.6**2) * (f + 12194**2))
+    ear /= np.sqrt((f + 107.7**2) * (f + 737.9**2))
+    for version in range(len(BEATS)):
+        synth.beat_start(version, 120)
+        samples = synth.render(8000)[:size]
+        synth.beat_stop()
+        synth.render(3000)
+        levels[version] = float(20 * np.log10(np.linalg.norm(np.fft.rfft(samples) * ear)))
+    assert max(levels.values()) - min(levels.values()) < 3, levels
 
 
 def test_instruments_are_about_equally_loud(synth):
@@ -292,7 +389,7 @@ def test_key_held_through_an_instrument_change(synth, number):
 
 def test_instruments_leave_the_chords_and_the_keys_volume_alone(synth):
     def programs():
-        channels = (sound.CHORDS, sound.CHORD_PAD, sound.DRUMS)
+        channels = (sound.CHORDS, sound.CHORD_PAD, *sound.DRUM_CHANNELS.values())
         return [synth._synth.channel_info(c)[1:] for c in channels]
 
     before = programs()

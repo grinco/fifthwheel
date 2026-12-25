@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 
 from . import music, own_songs
-from .beats import BAR, BEATS, LEAD_SECONDS
+from .beats import BAR, LEAD_SECONDS, LESSONS_BEAT
 from .device import DialAt, Event, Key, Pad
 from .dial import Dial
 from .jam import KEY_COUNT, Sound, loudness
@@ -21,7 +21,6 @@ PADS, BEAT, ROOT, CHORDS = range(4)
 PAD_LISTEN = 13
 PAD_STOP = 14  # where Jam stops its beat
 VOLUMES = (3, 4, 5)
-PATTERN = [b.name for b in BEATS].index("Pop")
 STRUM_MS = 20
 ON_BEAT = 0.35  # of a beat, early or late: 0.3 s at 70 BPM
 DRIFT_SECONDS = 0.03  # the count may be this far from the drums; the sound comes in blocks
@@ -143,7 +142,7 @@ class Lessons:
     # Counting
 
     def _count_in(self, now: float) -> None:
-        self.sound.beat_start(PATTERN, self.bpm, BAR)
+        self.sound.beat_start(LESSONS_BEAT, self.bpm, BAR)
         self.beat_from = now + LEAD_SECONDS + BAR * 60 / self.bpm
         self.half, self.last_change = -2 * BAR, -1
 
@@ -320,7 +319,7 @@ class Lessons:
         if self.beat_from is not None:
             # As many beats have passed as before, however fast the next ones are.
             self.beat_from = now - (now - self.beat_from) * old / self.bpm
-            self.sound.beat_change(PATTERN, self.bpm)
+            self.sound.beat_change(LESSONS_BEAT, self.bpm)
 
     # Between two starts
 

@@ -7,7 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from . import system
-from .beats import BEATS, LEAD_SECONDS
+from .beats import BEATS, KITS, LEAD_SECONDS
 from .instruments import INSTRUMENTS
 from .setup import SOUNDFONT
 
@@ -48,14 +48,10 @@ WARMTH = 0.65  # how loud the warm pad is below the electric piano
 FILTER = 8  # SoundFont generator number for the filter cutoff
 TONE_DOWN, TONE_UP = 3000, 2400  # cents at either end of the tone dial
 
-KICK, SNARE, HAT, CRASH, RIDE = 36, 38, 42, 49, 51
+# Each drum kit has its own channel, so that a change of kit cuts no drum off.
+DRUM_CHANNELS = {kit: DRUMS + i for i, kit in enumerate(KITS)}
 CLICK = 37  # the side of a drum stick, for counting in
-# Drum and loudness for each letter of a beat.
-HITS = {
-    "k": ((KICK, 105),), "s": ((SNARE, 105),), "g": ((SNARE, 45),),
-    "b": ((KICK, 105), (SNARE, 105)), "-": (),
-}  # fmt: skip
-TOMS = (50, 47, 45, 43)
+TOP_GAIN = 0.6  # with every volume at full, the loudest beat, chord and keys still do not clip
 AHEAD_MS = 150
 TOO_LATE_MS = 5  # before it sounds, a chord can no longer be taken back safely
 ANY = -1
@@ -84,7 +80,8 @@ class Synth:
         self._font = self._synth.sfload(str(soundfont))
         for channel, program in ((CHORDS, ELECTRIC_PIANO), (CHORD_PAD, WARM_PAD)):
             self._synth.program_select(channel, self._font, 0, program)
-        self._synth.program_select(DRUMS, self._font, 128, 0)
+        for kit, channel in DRUM_CHANNELS.items():
+            self._synth.program_select(channel, self._font, 128, kit)
         self.instrument(0)
 
         self._sequencer = fluidsynth.Sequencer(use_system_timer=False)
@@ -100,7 +97,7 @@ class Synth:
         self._next_step: float | None = None  # sequencer time, None when stopped
         self._step = 0  # half beats since the first bar; below 0 is the count-in
         self._fill_asked = False
-        self._fill_from: int | None = None
+        self._filling = False
 
     # Keys
 
@@ -189,9 +186,10 @@ class Synth:
 
     def level(self, part: str, value: float) -> None:
         if part == "master":
-            self._synth.setting("synth.gain", 0.7 * value * value)
+            self._synth.setting("synth.gain", TOP_GAIN * value * value)
             return
-        channels = {"keys": (KEYS,), "chords": (CHORDS, CHORD_PAD), "drums": (DRUMS,)}
+        drums = tuple(DRUM_CHANNELS.values())
+        channels = {"keys": (KEYS,), "chords": (CHORDS, CHORD_PAD), "drums": drums}
         for channel in channels[part]:
             self._synth.cc(channel, 7, round(127 * value))
 
@@ -206,7 +204,7 @@ class Synth:
     def beat_start(self, pattern: int, bpm: int, count_in: int = 0) -> None:
         """Starts the drums, after this many beats of clicks."""
         self._pattern, self._bpm = pattern, bpm
-        self._step, self._fill_asked, self._fill_from = -2 * count_in, False, None
+        self._step, self._fill_asked, self._filling = -2 * count_in, False, False
         self._next_step = self._sequencer.get_tick() + LEAD_SECONDS * 1000
         self._last_beat = None
         self.pump()
@@ -230,6 +228,7 @@ class Synth:
         self._cancel(self._beat)
 
     def fill(self) -> None:
+        """Plays a fill from the next beat to the end of the bar, or a whole bar from beat 1."""
         self._fill_asked = True
 
     def pump(self) -> None:
@@ -256,38 +255,25 @@ class Synth:
             if self._step % 2 == 0:
                 self._hit(at, CLICK, 120)
             return
-        if self._fill_from is not None and self._step >= self._fill_from + 2:
-            self._hit(at, CRASH, 100)
-            self._fill_from = None
+        landing = self._filling and self._step % 8 == 0
+        if landing:
+            self._filling = False
         if self._fill_asked and self._step % 2 == 0:
-            self._fill_asked, self._fill_from = False, self._step
-        if self._fill_from is not None:
-            first = (self._step - self._fill_from) * 2
-            self._hit(at, TOMS[first], 110)
-            self._hit(at + round(half_beat / 2), TOMS[first + 1], 110)
-            return
+            self._fill_asked, self._filling = False, True
         beat = BEATS[self._pattern]
-        step = self._step % 8
-        if beat.swing and step % 2:
-            at += round(half_beat / 3)
-        if not beat.ride:
-            self._hit(at, HAT, 70 if step % 2 == 0 else 50)
-        elif beat.ride[step] == "x":
-            self._hit(at, RIDE, 80 if step % 2 == 0 else 60)
-        parts = len(beat.drums) // 8
-        for part in range(parts):
-            for drum, velocity in HITS[beat.drums[step * parts + part]]:
-                self._hit(at + round(part * half_beat / parts), drum, velocity)
+        for when, drum, velocity in beat.hits(self._step, self._filling, landing):
+            self._hit(at + round(when * half_beat), drum, velocity)
 
     def _hit(self, at: int, drum: int, velocity: int) -> None:
-        self._sequencer.note_on(at, DRUMS, drum, velocity, source=self._beat, dest=self._to_synth)
+        channel = DRUM_CHANNELS[BEATS[self._pattern].kit]
+        self._sequencer.note_on(at, channel, drum, velocity, source=self._beat, dest=self._to_synth)
 
     # Ending
 
     def silence(self) -> None:
         self.beat_stop()
         self.chord_off()
-        for channel in (KEYS, CHORDS, CHORD_PAD, DRUMS):
+        for channel in (KEYS, CHORDS, CHORD_PAD, *DRUM_CHANNELS.values()):
             self._synth.all_notes_off(channel)
 
     def close(self) -> None:
