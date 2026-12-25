@@ -88,6 +88,7 @@ class Audio:
             self._pactl("-f", "json", "info"), self._pactl("-f", "json", "list")
         )
         self.outputs = self.speakers = self.equalised = None
+        self.is_effect = False
         if texts[0] is None or texts[1] is None:
             return None
         try:
@@ -96,7 +97,8 @@ class Audio:
             self.speakers = speakers(info, everything)
             self.equalised = equalised(everything)
             self.is_effect = any(
-                s["name"] == info["default_sink_name"] and "node.link-group" in s["properties"]
+                s["name"] == info["default_sink_name"] != EQUALISER
+                and "node.link-group" in s["properties"]
                 for s in everything["sinks"]
             )
             return info, everything
@@ -305,9 +307,20 @@ def speakers(info: dict[str, Any], everything: dict[str, Any]) -> tuple[str, lis
 
 
 def equalised(everything: dict[str, Any]) -> str | None:
-    """The output that the equaliser plays on now."""
+    """The output that the equaliser plays on now. None also when all the apps there go past it."""
+    sinks = {s["index"]: s["name"] for s in everything["sinks"]}
     places = [s["sink"] for s in everything["sink_inputs"] if _is_equaliser(s["properties"])]
-    return next((s["name"] for s in everything["sinks"] if s["index"] in places), None)
+    device = next((sinks[place] for place in places if place in sinks), None)
+    apps = {
+        sinks.get(stream["sink"])
+        for stream, properties in streams(everything)
+        if "node.link-group" not in properties and not _must_stay(properties)
+    }
+    return None if device in apps and EQUALISER not in apps else device
+
+
+def _must_stay(properties: dict[str, str]) -> bool:
+    return "true" in (properties.get(k) for k in ("node.dont-move", "node.dont-reconnect"))
 
 
 def _is_equaliser(properties: dict[str, str]) -> bool:
@@ -330,8 +343,7 @@ def movable(everything: dict[str, Any], device: str) -> list[str]:
     return [
         str(stream["index"])
         for stream, properties in streams(everything)
-        if stream["sink"] in indexes
-        and "true" not in (properties.get(k) for k in ("node.dont-move", "node.dont-reconnect"))
+        if stream["sink"] in indexes and not _must_stay(properties)
     ]
 
 

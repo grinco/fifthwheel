@@ -932,9 +932,13 @@ With music-like sound (pink noise, a bass and chords that come twice a second), 
 
 Less noise at the high rates needs another kind of filter. That is [issue 134](https://github.com/grinco/fifthwheel/issues/134).
 
-- **It needs** PipeWire 1.4 and WirePlumber 0.5. Otherwise the page says so, pad 1 says "Does not work", the sound stays normal, and Fifthwheel tries again after 5 s.
+- **It needs** PipeWire 1.4 and WirePlumber 0.5, both running. Otherwise the page says so, pad 1 says "Does not work", the sound stays normal, and Fifthwheel tries again after 5 s.
 - **Tests** run on a private PipeWire with made-up devices. The equaliser's own (`tests/test_chain.py`) need Fedora in CI, because Ubuntu 24.04 is too old.
 - **It cannot work on a device that is itself an effect,** such as virtual surround: WirePlumber leads the sound past it. The page says so, also when the player changes to one.
+- **"On" means that the sound goes through it.** When nothing does for 1.5 s, the filter is started again, or the page says what is wrong. That is so while WirePlumber is gone: `pw-cli` lives on, but
+  nothing is linked. A shorter moment, or no answer from the audio system, changes nothing.
+- **The places of the speakers are those of the device,** also `AUX0 AUX1` of a card in its Pro Audio profile: left stays left. A device with a place that Fifthwheel does not know is refused, because
+  stereo in its place would lose some speakers.
 - **While dial 1 changes the device, the filter stays as it is** and is started for the new one afterwards. Taken down earlier, an app that was put on the old device by hand could stay behind. That was seen once, in CI.
 - **An error in it never stops Fifthwheel.** It is logged once, shown, and tried again.
 - **Echo cancelling in calls** should go on working: an app compares the microphone with what it plays, and an equaliser changes that evenly, as a
@@ -1734,6 +1738,8 @@ where it is code.
 | Studio design, second round: moving a take needs sound that is thrown away | True, but at the end and not at the start: the microphone stays open for up to 0.5 s more |
 | Studio design, second round: nobody builds the filter against rumble | Fixed: always on, with stage 6d |
 | Views and the Effects view (#128): 5 findings, none real | Not so: only dials 1 and 9 send relative turns, never 2 to 8. `focus.leave()` only forgets where its dials were, and does not end the timer. No menu pad is used twice with the views of today. The page's header on a Mac is settled with the reverb. `Saved.get` gives None for a missing key |
+| Equaliser: the page says "On" while WirePlumber is gone | Fixed, with tests: it looks whether the sound still goes through the filter. Two smaller ones fixed too: a mark that was kept after a wrong answer, and "On" for a filter that was about to be replaced |
+| Equaliser: an error in `show`, a race of two reads, FL FR for speakers in unknown places | Declined: `_refresh` only sets an event. The fields are cleared and set without an `await` between them. The last was true for surround with speakers in the ceiling, so such a device is refused now, and the known places are complete |
 | Reverb and echo: 7 findings | One real bug, fixed with a test: the third and fourth repeat of a long key ended too early. Two texts fixed. The rest declined: volume and reverb messages do reach the tape, through `Player.cc`; numpy stays a normal dependency, because the app starts the tuning; leaving Jam, Lessons or Code does end the echo; a sentence as the marker for the voice hint is harmless |
 | Mac login: installing it again shows a command that launchd refuses | Fixed: it first says to unload the old one, with a test |
 | Mac login: the remove command says "stopped" when nothing ran | Fixed, with a test |

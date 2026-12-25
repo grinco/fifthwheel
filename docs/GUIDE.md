@@ -539,7 +539,7 @@ press pad 8), or in a call in Meet or Slack. Fifthwheel knows about those only w
 | A chord does not stop | Press its pad again. To have chords stop when you let go, tap dial 1 |
 | No sound at all | Turn up dials 16 and 10, and check that neither is muted. |
 | On a Mac, another instrument sounds too | Quit GarageBand. It hears the MiniLab as well |
-| "Equaliser does not work" | The sound is normal meanwhile. Open Effects to read the reason. It may need PipeWire 1.4 and WirePlumber 0.5, or newer, or another sound device |
+| "Equaliser does not work" | The sound is normal meanwhile. Open Effects to read the reason. It may need PipeWire 1.4 and WirePlumber 0.5, or newer, or another sound device. If no app has any sound, WirePlumber may have stopped: log out and in again |
 | "Calendar not available" | Fifthwheel tries again by itself, after 1 to 30 minutes. If it stays, copy [the address](#the-next-meeting) again |
 | "Not on a Mac" on a dial or pad | That control [does nothing on a Mac](../README.md#on-a-mac) |
 | Spotify or a game is very quiet after a call | It comes back 15 seconds after the call, or a minute if Chrome or its extension stopped. If the app was closed, start Fifthwheel and play something in it |

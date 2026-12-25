@@ -17,8 +17,8 @@ import numpy as np
 import pytest
 from conftest import Desktop
 
-from fifthwheel.audio import EQUALISER, Audio
-from fifthwheel.chain import SILENT, Chain, follow_effects, module
+from fifthwheel.audio import EQUALISER, Audio, equalised
+from fifthwheel.chain import NEEDS, SILENT, Chain, _missing, follow_effects, module
 from fifthwheel.device import Pad
 from fifthwheel.effects import Effects
 from fifthwheel.equaliser import BANDS, lowered, place_of, response
@@ -53,20 +53,20 @@ class Desk(Desktop):
         self.run("pactl", "set-default-sink", "speakers")
         self._until(lambda: ": speakers\n" in self.run("pactl", "info"))
 
-    def output(self, name, places="front-left,front-right"):
+    def output(self, name, places="front-left,front-right", more=""):
         assert self.run(
             "pactl", "load-module", "module-null-sink", f"sink_name={name}", "channels=2",
-            f"channel_map={places}", "sink_properties=device.id=77",
+            f"channel_map={places}", f"sink_properties=device.id=77 {more}",
         )  # fmt: skip
 
-    def music(self, sound, rate=48000):
-        """An app that plays this once. Mono, as raw samples."""
+    def music(self, sound, rate=48000, channels=1):
+        """An app that plays this once, as raw samples."""
         path = self.folder / f"{time.monotonic_ns()}.raw"
         np.asarray(sound, dtype=np.float32).tofile(path)
-        return self._app("pw-cat", "--raw", "-p", *_format(rate, 1), str(path))
+        return self._app("pw-cat", "--raw", "-p", *_format(rate, channels), str(path))
 
     @contextlib.contextmanager
-    def recording(self, output="speakers", rate=48000):
+    def recording(self, output="speakers", rate=48000, place="FL"):
         """What comes out of the device itself, linked by hand. The list is filled at the end."""
         path = self.folder / f"{time.monotonic_ns()}.raw"
         name = f"recorder-{path.stem}"
@@ -74,7 +74,7 @@ class Desk(Desktop):
         app = self._app(
             "pw-cat", "--raw", "-r", "--target", "0", "-P", alone, *_format(rate, 1), str(path)
         )
-        ports = f"{output}:monitor_FL", f"{name}:input_MONO"
+        ports = f"{output}:monitor_{place}", f"{name}:input_MONO"
         self._until(lambda: self.run("pw-link", *ports))
         heard = []
         yield heard
@@ -86,6 +86,13 @@ class Desk(Desktop):
     def path(self):
         """The nodes that each playing app and the equaliser feed."""
         return self.run("pw-link", "-l")
+
+    def stop_manager(self):
+        self.servers[1].kill()
+        self.servers[1].wait()
+
+    def start_manager(self):
+        self.servers[1] = self._spawn("wireplumber")
 
     def _app(self, *command, stdin=None):
         app = subprocess.Popen(
@@ -337,7 +344,7 @@ async def test_it_says_so_when_the_device_is_itself_an_effect(desk):
 async def test_the_sound_is_normal_again_after_a_crash(desk):
     program = (
         "import asyncio; from fifthwheel.audio import Audio; from fifthwheel.effects import Effects\n"
-        "from fifthwheel.chain import SILENT, Chain, follow_effects, module\n"
+        "from fifthwheel.chain import follow_effects\n"
         "async def main():\n"
         "    effects, audio = Effects(), Audio(); effects.equaliser.on = True; await audio.read()\n"
         "    await follow_effects(effects, audio, lambda: None)\n"
@@ -352,6 +359,104 @@ async def test_the_sound_is_normal_again_after_a_crash(desk):
     with desk.recording() as heard:
         await asyncio.sleep(1)
     assert level(heard[-24000:], 1000) == pytest.approx(0.05, rel=0.01)
+
+
+async def test_the_page_never_says_on_while_the_session_manager_is_gone(desk):
+    """Without WirePlumber nothing is linked any more, but PipeWire and the filter live on."""
+    async with following(Audio()) as effects:
+        switch(effects)
+        await until(lambda: effects.equaliser.state == "On")
+        turn(effects, [-12.0] * 8)
+        desk.music(tones([1000], 30))
+        await until(lambda: f"{EQUALISER}:playback_FL\n  |<- pw-cat:" in desk.path())
+        desk.stop_manager()
+        await until(lambda: effects.equaliser.failed, 4)
+        seen = []
+        await until(lambda: seen.append(effects.equaliser.state) or len(seen) > 60)
+        assert set(seen) == {NEEDS}  # it does not flicker, and does not fill the page with tries
+        desk.start_manager()
+        await until(lambda: effects.equaliser.state == "On", 15)
+        with desk.recording() as heard:
+            await asyncio.sleep(1)
+    assert 0.001 < level(heard[-24000:], 1000) < 0.02
+
+
+async def test_a_moment_without_the_session_manager_changes_nothing(desk, monkeypatch):
+    starts, start = [], Chain.start
+    monkeypatch.setattr(Chain, "start", lambda *known: starts.append(1) or start(*known))
+    async with following(Audio()) as effects:
+        switch(effects)
+        await until(lambda: effects.equaliser.state == "On")
+        desk.stop_manager()
+        desk.start_manager()
+        await asyncio.sleep(3)
+        assert effects.equaliser.state == "On" and len(starts) == 1
+
+
+async def test_a_filter_that_the_sound_goes_past_is_started_again(desk, monkeypatch):
+    """As when WirePlumber comes back and links the apps to the device itself."""
+    starts, start = [], Chain.start
+    monkeypatch.setattr(Chain, "start", lambda *known: starts.append(1) or start(*known))
+    audio = Audio()
+    async with following(audio) as effects:
+        switch(effects)
+        await until(lambda: effects.equaliser.state == "On")
+        app = desk._app("pacat", "--client-name=Music", "/dev/zero")
+        await until(lambda: "|<- Music:" in desk.path())
+        everything = json.loads(desk.run("pactl", "-f", "json", "list"))
+        assert equalised(everything) == "speakers"
+        sinks = {sink["name"]: sink["index"] for sink in everything["sinks"]}
+        for stream in everything["sink_inputs"]:
+            if stream["sink"] == sinks[EQUALISER]:
+                stream["sink"] = sinks["speakers"]
+        assert equalised(everything) is None
+        # The follower itself: from here on it is told that nothing goes through the filter.
+        read = Audio._look
+
+        async def past(self):
+            found = await read(self)
+            if len(starts) == 1:
+                self.equalised = None
+            return found
+
+        monkeypatch.setattr(Audio, "_look", past)
+        await until(lambda: len(starts) == 2 and effects.equaliser.state == "On")
+        app.kill()
+
+
+async def test_a_card_whose_channels_have_no_place(desk):
+    """The Pro Audio profile. Left stays left, as without the equaliser."""
+    desk.output("card", "aux0,aux1", "node.group=pro-audio-0")
+    desk.run("pactl", "set-default-sink", "card")
+    audio = Audio()
+    loud = {}
+    async with following(audio) as effects:
+        for on in (False, True):
+            if on:
+                switch(effects)
+                await until(lambda: effects.equaliser.state == "On" and audio.equalised == "card")
+                assert audio.speakers == ("card", ["aux0", "aux1"])
+                assert f"card:playback_AUX1\n  |<- {EQUALISER}-out:output_AUX1" in desk.path()
+            app = desk.music(np.stack([tones([1000], 6), tones([2000], 6)], 1), channels=2)
+            await asyncio.sleep(0.7)
+            for place in ("AUX0", "AUX1"):
+                with desk.recording("card", place=place) as heard:
+                    await asyncio.sleep(1)
+                loud[on, place] = [level(heard[-24000:], hertz) for hertz in (1000, 2000)]
+            app.kill()
+            app.wait()
+    for on in (False, True):
+        assert loud[on, "AUX0"] == pytest.approx([0.05, 0], abs=0.0005)
+        assert loud[on, "AUX1"] == pytest.approx([0, 0.05], abs=0.0005)
+
+
+async def test_speakers_in_unknown_places_are_refused(desk):
+    """Stereo in place of them would lose some of the speakers."""
+    audio = Audio()
+    audio.speakers = "speakers", ["front-left", "front-right", "somewhere"]
+    assert "places" in await _missing(audio, audio.speakers)
+    everywhere = "front-left,front-right,front-center,lfe,rear-left,rear-right,top-front-left"
+    assert await _missing(audio, ("speakers", everywhere.split(","))) == ""
 
 
 async def test_it_comes_back_after_pipewire_was_restarted(desk):
