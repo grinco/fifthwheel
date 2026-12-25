@@ -173,6 +173,12 @@ class Page:
             except TimeoutError:
                 return self.state
 
+    async def shows(self, check, seconds=5.0):
+        """Reads until the page shows this, however busy the computer is."""
+        async with asyncio.timeout(seconds):
+            while not (self.state and check(self.state)):
+                self.state = json.loads(await self.socket.receive_str())
+
 
 async def open_page(session, port):
     origin = f"http://127.0.0.1:{port}"
