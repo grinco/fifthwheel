@@ -365,6 +365,10 @@ Enter Sandman is mostly a riff, so you play its chorus.
 If you miss a change, wait for the next "now". In the other three steps nothing counts while you
 play, because the song waits for you.
 
+**Practice, pad 15: play with a band.** After 4 clicks, drums and bass play the song round after round, and you play
+the chords, on the pads or on the keys. The page counts down to each chord. Nothing is a mistake here, and it goes on until you press pad 15 again.
+It works in every step. Dial 3 is the volume of the drums and the bass.
+
 You can go to any step with its pad. Pad 14 stops the sound and starts the round again. Dial 2
 is the tempo, and dials 3, 4 and 5 are the volumes, as in Jam.
 

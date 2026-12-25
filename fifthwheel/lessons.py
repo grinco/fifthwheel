@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 
 from . import music, own_songs
-from .beats import BAR, LEAD_SECONDS, LESSONS_BEAT
+from .beats import BAR, LEAD_SECONDS, LESSONS_BEAT, pattern_number
 from .device import DialAt, Event, Key, Pad
 from .dial import Dial
 from .jam import KEY_COUNT, Sound, loudness
@@ -20,6 +20,8 @@ STEPS = ("Pads", "Beat", "Root", "Chords")
 PADS, BEAT, ROOT, CHORDS = range(4)
 PAD_LISTEN = 13
 PAD_STOP = 14  # where Jam stops its beat
+PAD_PRACTICE = 15
+PRACTICE_BEAT = pattern_number("Rock", 0, False)  # plain, and it has a bass line
 VOLUMES = (3, 4, 5)
 STRUM_MS = 20
 ON_BEAT = 0.35  # of a beat, early or late: 0.3 s at 70 BPM
@@ -63,6 +65,7 @@ class Lessons:
         self.half = 0  # half beats since then, as shown; below 0 is the count-in
         self.last_change = -1  # the newest chord change that was played, counted from there
         self.listening = False  # the song plays itself
+        self.practising = False  # drums and bass go round, and the player plays the chords
         self.feedback = ""
         self._start_round()
 
@@ -83,6 +86,8 @@ class Lessons:
                 self._go(self.step)
             case Pad(number, True) if number == PAD_LISTEN:
                 self._listen(now)
+            case Pad(number, True) if number == PAD_PRACTICE:
+                self._practise(now)
             case Key(note, velocity):
                 self._press_key(note, velocity)
             case DialAt(2, position):
@@ -146,12 +151,19 @@ class Lessons:
 
     @property
     def wanted(self) -> Chord:
+        """The chord to play now or next."""
+        if self.practising:
+            return self._chord_of(self._next_change()[0])
         return self.song.round[len(self.notes)]
+
+    def _chord_of(self, change: int) -> Chord:
+        """The song goes round and round."""
+        return self.song.round[change % len(self.song.round)]
 
     # Counting
 
     def _count_in(self, now: float) -> None:
-        self.sound.beat_start(LESSONS_BEAT, self.bpm, BAR)
+        self.sound.beat_start(self._beat, self.bpm, BAR)
         self.beat_from = now + LEAD_SECONDS + BAR * 60 / self.bpm
         self.half, self.last_change = -2 * BAR, -1
 
@@ -195,11 +207,30 @@ class Lessons:
             self._count_in(now)
             self.listening = True
 
+    def _practise(self, now: float) -> None:
+        """Drums and bass play the song until this is pressed again. Nothing is right or wrong."""
+        was = self.practising
+        self._go(self.step)
+        if not was:
+            self.practising = True
+            self.sound.bass_song(
+                lambda beat: music.voicing(
+                    self._chord_of(beat // self.song.beats).pitch_classes(), []
+                )
+            )
+            self._count_in(now)
+
+    @property
+    def _beat(self) -> int:
+        return PRACTICE_BEAT if self.practising else LESSONS_BEAT
+
     def _next_change(self) -> tuple[int, int]:
         """The change to play next, and how many beats are left; 0 is now, for half a beat."""
         beat = self.half // 2
         change = max(0, math.ceil(self.half / 2 / self.song.beats))
-        if not self.listening:  # one already played, maybe a little early, is not wanted again
+        if not (
+            self.listening or self.practising
+        ):  # one already played, maybe a little early, is not wanted again
             change = max(change, self.last_change + 1)
         return change, change * self.song.beats - beat
 
@@ -209,6 +240,9 @@ class Lessons:
         chord = self.song.chords[number - 1]
         if self.listening:
             self._go(self.step)
+            return
+        if self.practising:
+            self._ring(chord, loudness(velocity))
             return
         if self.step == BEAT and self.beat_from is None and chord == self.wanted:
             self._go(BEAT)
@@ -254,6 +288,10 @@ class Lessons:
                 self.sound.key_off(note)
         elif self.listening:
             self._go(self.step)
+        elif self.practising:
+            if note % 12 in tones(self.wanted) | tones(self._chord_of(self._place_in_song())):
+                self.held.add(note)
+                self.sound.key_on(note, velocity)
         elif self.step in (ROOT, CHORDS):
             if note % 12 in self._wanted_keys():
                 self.held.add(note)
@@ -262,6 +300,10 @@ class Lessons:
             else:
                 keys = listed(list(self._wanted_keys().values()))
                 self._wrong(f"Not that key. Look for {keys}.")
+
+    def _place_in_song(self) -> int:
+        """The chord change that the drums are at. The first one also during the count-in."""
+        return max(0, self.half // 2 // self.song.beats)
 
     def _key_sounds(self) -> None:
         if self.step == ROOT:
@@ -275,7 +317,7 @@ class Lessons:
     def _wanted_keys(self) -> dict[int, str]:
         """Pitch class and name of the keys to press now, the root first."""
         keys = tones(self.wanted)
-        return keys if self.step == CHORDS else dict(list(keys.items())[:1])
+        return keys if self.practising or self.step == CHORDS else dict(list(keys.items())[:1])
 
     def _missing(self) -> list[str]:
         held = {note % 12 for note in self.held}
@@ -320,7 +362,7 @@ class Lessons:
     def _stop_beat(self) -> None:
         if self.beat_from is not None:
             self.sound.beat_stop()
-        self.beat_from, self.listening = None, False
+        self.beat_from, self.listening, self.practising = None, False, False
 
     def _turn_tempo(self, position: int, now: float) -> None:
         old, dial = self.bpm, self.dials[2]
@@ -328,7 +370,7 @@ class Lessons:
         if self.beat_from is not None:
             # As many beats have passed as before, however fast the next ones are.
             self.beat_from = now - (now - self.beat_from) * old / self.bpm
-            self.sound.beat_change(LESSONS_BEAT, self.bpm)
+            self.sound.beat_change(self._beat, self.bpm)
 
     # Between two starts
 
@@ -380,7 +422,8 @@ class Lessons:
             colour = {"Home": "magenta", "Minor": "cyan"}.get(role, "yellow")
             if chord == self.ringing:
                 colour = "white"
-            press = self.step in (PADS, BEAT) and not self.listening and chord == self.wanted
+            by_pad = self.step in (PADS, BEAT) or self.practising
+            press = by_pad and not self.listening and chord == self.wanted
             if press and counting:  # flashes with the drums: lit on the beat, dark after it
                 left = self._next_change()[1]
                 role = f"In {left}" if left else "Press now"
@@ -395,6 +438,7 @@ class Lessons:
             colour = "white" if step == self.step else "green" if done else "yellow"
             pads[9 + step] = PadState(colour, "Step", f"✓ {name}" if done else name)
         pads[PAD_LISTEN] = PadState("white" if self.listening else "blue", "", "Listen")
+        pads[PAD_PRACTICE] = PadState("white" if self.practising else "blue", "", "Practice")
         if self.ringing or counting:
             pads[PAD_STOP] = PadState("red", "", "Stop")
         return pads
@@ -406,10 +450,15 @@ class Lessons:
         if self.listening:
             place = max(0, self.last_change)
             notes = [""] * place
+        if self.practising:
+            place = self._place_in_song() % len(self.song.round)
+            notes = [""] * place
         if self.beat_from is not None:
             left = self._next_change()[1]
             now = "You hear this" if self.ringing else "Next"
-            if not self.listening:
+            if self.practising:
+                now = "The bass is here" if self.half >= 0 else "Starts here"
+            elif not self.listening:
                 now = f"In {left}" if left else "Play this now"
         elif self.step == BEAT:
             now = "Start with this"
@@ -476,6 +525,10 @@ class Lessons:
         if self.listening:
             return "Listen to one round", "Any chord pad stops it. This is not a try."
         names = list(self._wanted_keys().values())
+        if self.practising:
+            return f"Play {self._where()}, or {listed(names)} on the keys", (
+                "Drums and bass go round until you press Practice again, pad 15. Nothing is a mistake."
+            )
         if self.step == PADS:
             hint = "It blinks. Take your time, the song waits for you."
             if not self.notes:
@@ -509,7 +562,7 @@ class Lessons:
     def _keys(self) -> list[dict[str, object]]:
         """The keys to press, or with the pads, the notes of the chord that rings."""
         kind, names = "press", self._wanted_keys()
-        if self.step in (PADS, BEAT) or self.listening:
+        if (self.step in (PADS, BEAT) and not self.practising) or self.listening:
             kind, names = "sounds", tones(self.ringing) if self.ringing else {}
         lit: dict[int, str] = {}
         for pc, name in names.items():  # upwards from the root, each once

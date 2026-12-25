@@ -305,6 +305,7 @@ class Synth:
         self._no_reverb = self._reverb_now()  # the sounds have a little of their own
         self._louder = {"reverb": 0.0, "echo": 0.0}  # dB that each effect adds to the keys
         self._bass_is_on = False
+        self._bass_song: Callable[[int], list[int]] | None = None  # see bass_song
         self._drums_are_on = True
         self._volumes = {"drums": 0.7, "chords": 0.6, "keys": 0.8, "bass": 0.5, "loop": 0.8}
         self._tones: dict[str, int] | None = None  # of the chord, for the bass
@@ -563,9 +564,10 @@ class Synth:
         drums = self._volumes["drums"] if self._drums_are_on or counts_in else 0
         for channel in DRUM_CHANNELS.values():
             self._synth.cc(channel, 7, round(127 * drums))
+        bass_on = self._bass_is_on or self._bass_song is not None
         plays = self._bass_is_on and self._next_step is not None and LINES[self._pattern]
         bass = min(1, self._volumes["drums"] * self._volumes["bass"] * 2) * BASS_SHARE
-        bass = bass if self._bass_is_on else 0
+        bass = bass if bass_on else 0
         for channel in BASS_CHANNELS.values():
             self._synth.cc(channel, 7, round(127 * bass))
         for channel in (CHORD_ROOT, CHORD_PAD_ROOT):
@@ -625,6 +627,7 @@ class Synth:
     def beat_stop(self) -> None:
         self._next_step = None
         self.arrange(None)
+        self.bass_song(None)
         self._cancel(self._part)  # or a chorus that is planned would still get its reverb
         self._chorus(False, self._sequencer.get_tick())
         self._cancel(self._beat)
@@ -684,6 +687,8 @@ class Synth:
                 self._schedule_step(round(self._next_step), half_beat)
             if self._step >= 0 and self._step % 2 == 0:
                 self._last_beat = self._step // 2, round(self._next_step)
+                if self._bass_song:
+                    self._bass_plays(self._last_beat[1], self._bass_song(self._step // 2))
                 # Also when it was missed, because a chord lasts. The newest one counts.
                 chord = (self._chords and self._chords(self._last_beat[0])) or chord
             self._next_step += half_beat
@@ -743,7 +748,20 @@ class Synth:
         self._bass_is_on = on
         self._mix()
 
+    def bass_song(self, chords: Callable[[int], list[int]] | None) -> None:
+        """The bass is heard and plays the chord that this names for each beat, whatever chord the
+        player plays. Until the beat ends, or None."""
+        if self._bass_song and not chords:
+            self._tones = None
+        self._bass_song = chords
+        self._mix()
+
     def _bass_chord(self, at: int, chord: list[int]) -> None:
+        """The chord that sounds from this time on, for the bass, unless a song leads it."""
+        if not self._bass_song:
+            self._bass_plays(at, chord)
+
+    def _bass_plays(self, at: int, chord: list[int]) -> None:
         """From this time on, the bass plays this chord, or nothing when it is empty."""
         new = tones(chord) if chord else None
         if new == self._tones:

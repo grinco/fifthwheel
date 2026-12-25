@@ -305,6 +305,35 @@ def test_lessons_has_no_bass_and_whole_chords(jam):
     assert whole > 5 * level(jam)  # its low note was there
 
 
+def test_in_practice_the_bass_plays_the_song_whatever_the_player_plays(jam):
+    """Also with the bass off in Jam, which it is again afterwards."""
+    jam.sound.bass(False)
+    lessons = Lessons(jam.sound, jam.dials)
+    lessons.handle(Pad(15, True, 80), 0)
+    song = lessons.song
+    fits = [set(voicing(chord.pitch_classes(), [])) for chord in song.round]
+    heard = [set() for _ in song.round]
+    for i in range(3000):
+        jam.sound._synth.get_samples(480)
+        jam.sound.pump()
+        lessons.tick(jam.sound._sequencer.get_tick() / 1000)
+        if i % 70 == 0:  # any chord at any time, and an end to it
+            lessons.handle(Pad(1 + i // 70 % len(song.chords), True, 80), 0)
+        if i % 70 == 40:
+            jam.sound.chord_off()
+        place = jam.sound.beat_place()
+        change = None if place is None or place < 0 else int(place / song.beats)
+        if change is not None and change < len(heard) and 0.2 < place % song.beats < 3.8:
+            heard[change] |= {note % 12 for _, note in jam.sound.basses()}
+    assert all(heard)
+    for notes, chord in zip(heard, fits, strict=True):
+        assert notes <= {note % 12 for note in chord}
+    lessons.stop()
+    jam.sound.beat_start(1, 120)
+    jam.sound.chord_on([36, 60, 64, 67], 0, 85)
+    assert not jam.sound._bass_is_on and jam.sound._bass_song is None
+
+
 @pytest.mark.parametrize("seed", range(12))
 def test_whatever_is_pressed_one_bass_note_of_the_chord_sounds(jam, seed):
     """Chords, tempo, beats, styles, key and Repeat at random moments, and then the end."""

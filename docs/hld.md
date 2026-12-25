@@ -464,7 +464,7 @@ The menu, whether a view is open or not. While a call is open, pad 8, and pad 1 
   - **Timing:** the drums and the bass are planned in the same step, for the same millisecond. Measured without a sound card
     in all 48 versions with chords that repeat: 0 ms between the kick and the bass on the first beat of a bar, also when the tempo
     jumps between 60, 160 and 90 BPM. What is planned (up to 150 ms and half a beat ahead) is planned again when the chord changes.
-  - **Always one note at a time,** from E1 to E♭3, below the rest of the chord. Lessons has no bass.
+  - **Always one note at a time,** from E1 to E♭3, below the rest of the chord. In Lessons only Practice has a bass.
   - **Loudness:** at the volumes of a first start, the loudest 200 ms of the bass alone have about the same power as those of
     the drums (1 dB less on average) and of the chords (1 dB more). Weighted for the ear they are 7 and 8 dB below, because
     the ear hears low notes less. With every volume at full, the bass
@@ -595,8 +595,13 @@ Tested in software only: nobody has learned a song with it yet.
   same counter. The ringing chord's pad is white. A chord pad, a key, pad 13 or 14, a step, a song
   or a mode change stops it at once, and that press does nothing else on a chord pad or a key. It is
   no attempt, but the round begins again.
+- **Practice, pad 15,** plays the drums and the bass of the song round after round, in any step and after the same count-in, until
+  it is pressed again. No chord sounds by itself. The player plays them on the pads or the keys, and the counter and the
+  marked keys show what comes. Nothing is a mistake and no step gets a tick. The bass follows the song and not
+  the player (`Sound.bass_song`), so a wrong chord never moves it. The keys of the chord now and of the next one sound,
+  so that an early change is heard. Pads 13 and 14, a step, a song or a mode change also end it.
 - **Pads, Root and Chords have no counter while the player plays,** because there the song waits.
-- **The drums** play one plain beat on the standard kit, whatever Jam used before.
+- **The drums** play one plain beat on the standard kit, whatever Jam used before. Practice has the first beat of Rock, because it has a bass line.
 - **Sound and picture:** the drum sequencer plays the clicks and drums, and Lessons keeps the time
   of the first bar on the app's clock. A new tempo changes both from the same moment. If they are
   more than 30 ms apart, Lessons moves to the sequencer's place. The app wakes on each half beat and
@@ -612,7 +617,7 @@ Tested in software only: nobody has learned a song with it yet.
   so next to its title, and pads 7 and 8 have a tick when the song they lead to is finished. Both are remembered after a restart.
 - **Volumes are shared with Jam.** Each song brings its own tempo, and dial 2 changes it.
 - **Lights:** as in Jam: home magenta, majors yellow, minors cyan, the ringing chord white. The pad
-  to press blinks, or with drums flashes on the beat. Listen is blue, and white while it plays.
+  to press blinks, or with drums flashes on the beat. Listen and Practice are blue, and white while they play.
   Steps are white for the current one, green when done and yellow otherwise.
 
 **The player's own songs** are in `~/.config/fifthwheel/songs.toml`, one `[[song]]` table each. The
