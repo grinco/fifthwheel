@@ -92,7 +92,7 @@ async def test_without_the_icon_the_app_runs_on(
 
 
 def started(monkeypatch, tmp_path, port):
-    """The app as on a Mac, but silent, and without the real MiniLab or a notification."""
+    """The app as on a Mac, but silent, and without the real MiniLab, microphone or notification."""
     if not sound.SOUNDFONT.exists():
         pytest.skip("the sounds are not downloaded")
 
@@ -101,6 +101,7 @@ def started(monkeypatch, tmp_path, port):
     monkeypatch.setattr("fifthwheel.app.watch_camera", quiet)
     monkeypatch.setattr(system, "MAC", True)
     monkeypatch.setattr(sound, "Synth", partial(sound.Synth, driver=None))
+    monkeypatch.setattr("fifthwheel.app.desktop_audio", lambda _apps: None)
     made_up = partial(Fifthwheel, device_name="No such MiniLab", data=tmp_path)
     monkeypatch.setattr("fifthwheel.app.Fifthwheel", made_up)
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
