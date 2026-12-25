@@ -23,15 +23,19 @@ class Cut(TypedDict):
 class Wishes(TypedDict):
     original: str  # the file with the untouched take, made now if there is something to cut
     cut: NotRequired[Cut]
-    sung: NotRequired[str]  # the sound font to make from the take as it was sung
-    tuned: NotRequired[str]  # and the one in tune, to these notes (see tune.py)
-    spans: NotRequired[Sequence[tuple[float, Sequence[int]]]]
+    sung: str  # the sound font to make from the take as it was sung,
+    finished: str  # and the one with all effects
+    by: int  # semitones, for both: the song is in another key now
+    spans: NotRequired[
+        Sequence[tuple[float, Sequence[int]]]
+    ]  # the notes, see tune.py. None: as sung
     robot: NotRequired[float]
-    by: NotRequired[int]
+    polish: NotRequired[dict[str, float]]  # for voice_effects.py
 
 
 class Made(TypedDict):
     heard: bool  # False when there was only silence, and then nothing was made
+    places: list[tuple[float, float]]  # from when to when somebody sings, in seconds
 
 
 class Tuner:

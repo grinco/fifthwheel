@@ -164,7 +164,7 @@ requires-dist = [
     { name = "aiohttp", specifier = ">=3.10" },
     { name = "dbus-fast", marker = "sys_platform == 'linux'", specifier = ">=5.2" },
     { name = "icalendar", specifier = ">=7.3" },
-    { name = "numpy", specifier = ">=2" },
+    { name = "numpy", specifier = ">=2.0" },
     { name = "pyfluidsynth", specifier = ">=1.4" },
     { name = "python-rtmidi", specifier = ">=1.5.8" },
     { name = "recurring-ical-events", specifier = ">=3.10" },

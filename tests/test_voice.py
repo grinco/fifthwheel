@@ -200,7 +200,7 @@ async def test_the_loudest_channel_is_used_and_tuned(studio, unused_tcp_port, tm
         take = await kept(app)
         assert take, app.voice.why
         assert pitch(read_wav(take.original)) == pytest.approx(57.4, abs=0.1)
-        assert os.path.getsize(take.tuned) == os.path.getsize(take.sung)
+        assert os.path.getsize(take.finished) == os.path.getsize(take.sung)
         assert app.voice.pad_state().label == "Voice: on"
 
 
@@ -330,7 +330,8 @@ async def main():
     microphone.open(Input("Singer", "singer", 0, ("MONO",), False))
     while microphone.frames < 1000:
         await asyncio.sleep(0.01)
-    tuner.start({"original": sys.argv[1], "tuned": sys.argv[1] + ".sf2",
+    tuner.start({"original": sys.argv[1], "sung": sys.argv[1] + " sung.sf2",
+                 "finished": sys.argv[1] + ".sf2", "by": 0,
                  "cut": {"channels": 1, "first": 0, "frames": 60 * 48000}},
                 [array("f", [0.1, 0.1, -0.1, 0.1] * 12000).tobytes()] * 60)
     await asyncio.sleep(0.5)  # it works on this for a second or more

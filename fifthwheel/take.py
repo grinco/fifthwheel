@@ -19,13 +19,15 @@ from pathlib import Path
 import numpy as np
 from numpy.typing import NDArray
 
+from . import voice_effects
 from .tune import RATE, Sound, tune
-from .tuner import Made, Wishes
+from .tuner import SPARE_MS, Made, Wishes
 
 HEARD_DB = -50  # a take of which nothing is louder is empty
 PAUSE_DB = 30  # what is this much softer than the loudest place is not singing
 LOUD_DB, PEAK, MOST_GAIN = -20, 0.5, 30  # how loud the loud places of every take become
 BLOCK = RATE // 20
+SPARE = SPARE_MS * RATE // 1000
 
 
 def main() -> None:
@@ -47,10 +49,10 @@ def make(wishes: Wishes, heard: bytes = b"") -> Made:
         first, last = max(0, cut["first"]), max(0, cut["first"] + cut["frames"])
         every = every[first:last].astype(float)
         if not len(every):
-            return {"heard": False}
+            return {"heard": False, "places": []}
         loudest = every[:, int((every**2).sum(axis=0).argmax())]
         if (levels(loudest) < HEARD_DB).all():
-            return {"heard": False}
+            return {"heard": False, "places": []}
         take = np.zeros(cut["frames"])
         begins = first - cut["first"]
         take[begins : begins + len(loudest)] = loudest
@@ -62,14 +64,19 @@ def make(wishes: Wishes, heard: bytes = b"") -> Made:
     # The same for both sounds, so that tuning on or off is not also louder or softer.
     gain = 10 ** (min(MOST_GAIN, LOUD_DB - loud_db) / 20)
     gain = min(gain, PEAK / float(np.abs(take).max(initial=1e-9)))
-    by = wishes.get("by", 0)
-    if "sung" in wishes:
-        write_font(Path(wishes["sung"]), (tune(take, [], 0, by) if by else take) * gain)
-    if "tuned" in wishes:
-        tuned = tune(take, wishes.get("spans", []), wishes.get("robot", 0.3), by)
-        tuned *= min(gain, PEAK / float(np.abs(tuned).max(initial=1e-9)))
-        write_font(Path(wishes["tuned"]), tuned)
-    return {"heard": True}
+    by = wishes["by"]
+    write_font(Path(wishes["sung"]), (tune(take, [], 0, by) if by else take) * gain)
+    finished = take
+    if by or "spans" in wishes:
+        finished = tune(take, wishes.get("spans", []), wishes.get("robot", 0), by)
+    if polish := wishes.get("polish"):
+        if polish["repeat"]:  # after the last bar there is only the echo
+            finished = finished.copy()
+            finished[-SPARE:] = 0
+        finished = voice_effects.polish(finished, RATE, **polish)  # type: ignore[arg-type]
+    finished = finished * min(gain, PEAK / float(np.abs(finished).max(initial=1e-9)))
+    write_font(Path(wishes["finished"]), finished)
+    return {"heard": True, "places": voice_effects.singing(take, RATE)}
 
 
 def levels(take: Sound) -> Sound:
@@ -103,15 +110,16 @@ def read_wav(file: Path) -> Sound:
 
 
 def write_font(file: Path, take: Sound) -> None:
-    """The smallest SoundFont there can be: one sample, which key 60 plays once as it is.
+    """The smallest SoundFont there can be: one sample, which every key plays once as it is.
 
     24 bits: the lowest 8 are in a list of their own (SoundFont 2.04, chapter 6.2).
     """
     samples = np.concatenate([in_24_bits(take), np.zeros(46, "<i4")])
     name = b"take".ljust(20, b"\0")
     last = b"end".ljust(20, b"\0")
-    # Generator 38 is the fade at the end, 17 ms, and 53 the sample, which must be the last.
-    generators = struct.pack("<HhHH", 38, -7000, 53, 0)
+    # Generator 38 is the fade at the end, 17 ms. 56 is how far apart the keys are: not at all.
+    # 53 is the sample, which must be the last.
+    generators = struct.pack("<HhHHHH", 38, -7000, 56, 0, 53, 0)
     pdta = _list(
         b"pdta",
         _chunk(b"phdr", name + struct.pack("<HHHIII", 0, 0, 0, 0, 0, 0)

@@ -145,8 +145,8 @@ In Tuning:
 
 | Control | Does |
 |---|---|
-| Pad 2 | Tuning on or off. Off plays what you sang |
-| Pad 7 | All effects off or on |
+| Pad 2 | Tuning on or off, after a second or two |
+| Pad 7 | All effects off or on. Off plays what you really sang, from the next bar on |
 | Pads 9-14 | Ready-made: Natural, In tune, Robot, With the chords, My melody, One-note robot |
 | Dial 1 | The input |
 | Dial 2 | Which notes: of the key, of the chord, of the loop you played, or the last key you pressed |
@@ -157,6 +157,21 @@ In Tuning:
 
 If you change the tempo, the voice is silent until you go back. The card says "Sung at 92 BPM". In a key that is far away it
 is silent too.
+
+### Add a room or an echo
+
+Hold dial 1 until the menu shows, then press pad 8, "Effects". What you play goes on. The same pad brings Jam back.
+
+1. Press pad 3 for **Reverb**, the sound of a room, or pad 4 for **Echo**, which repeats each key more softly.
+2. Press the same pad again to turn it on, and once more to turn it off and compare.
+3. Pads 9-16 have ready-made settings, such as "Small room" and "Big hall". Or turn dials 1-4. The page names them.
+
+- **Pad 7 turns all effects off** and on again. Off is exactly the sound without them, and keeps your settings.
+- **Reverb** changes the keys and chords. The drums get a little, and the bass nothing extra, so that it stays clear.
+- **Echo** follows the tempo of the beat. It repeats only the keys. After a turn of the tempo, the next key has the new time.
+- **Even out and Warmth,** pads 5 and 6, "Only the voice" and the Voice dial are for the voice that you recorded in Tracks. You hear a change of these after a second or two.
+- **A recording has the reverb and the echo too.**
+- Nothing gets louder: with an effect on, the keys are turned down a little to make up for it.
 
 ### All controls in Jam
 
@@ -279,6 +294,7 @@ The next time Fifthwheel starts, these are as you left them:
 
 - **Jam:** key, style, beat and its version, tempo, instrument, sticky or held chords, bass on or off, and the other dials.
 - **Lessons:** the song, the step, your own tempo, and the ticks.
+- **Effects:** which are on, and their settings.
 - **Focus timer:** the minutes of focus and break. It never starts by itself.
 - **Meeting timer:** how many minutes before the end it warns.
 - **Fifthwheel's own volume,** dial 16.

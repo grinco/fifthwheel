@@ -4,10 +4,12 @@ from collections.abc import Callable, Collection
 from queue import SimpleQueue
 
 Call = tuple[str, tuple[int | float | str, ...]]  # a method of the synth, and its arguments
+# How many arguments say what is set, before those that say to what. One is the channel.
+NAMED_BY = {"cc": 2, "reverb": 0}
 Item = tuple[int, Call | None] | None  # when, in ms, and what. No call is a sign of life
 
 
-VOICE_KEY = 60  # which plays a sung take as it is, see take.py
+VOICE_KEYS = 60, 61  # both play a sung take as it is, see take.py
 
 
 class Tape:
@@ -16,7 +18,8 @@ class Tape:
         self.clock: Callable[[], int] = lambda: 0  # in ms, moved on by the sound card
         self._settings: dict[tuple[str | int | float, ...], Call] = {}  # the last of each kind
         self._sounding: dict[tuple[int, int], Call] = {}  # notes that are held
-        self._voice: tuple[int, Call] | None = None  # when the sung take began, and which one
+        # When the sung take began, which one, and on which key.
+        self._voice: tuple[int, Call, int] | None = None
         self._planned: list[tuple[int, int, Call]] = []  # when, by whom, and what
         self._reader: SimpleQueue[Item] | None = None
 
@@ -50,8 +53,10 @@ class Tape:
         held = dict(self._sounding)
         if self._voice:
             # It is long, so another synth has to begin in the middle of it, and only now.
-            began, (name, (channel, file, skip)) = self._voice
-            note = held.pop((int(channel), VOICE_KEY))
+            began, (name, (channel, file, skip)), key = self._voice
+            note = held[int(channel), key]
+            # Another held note there is the echo of the round before. A recording leaves it out.
+            held = {at: call for at, call in held.items() if at[0] != int(channel)}
             self._reader.put((now, (name, (channel, file, float(skip) + now - began))))
             self._reader.put((now, note))
             # For the next one. Not at once, or it would still change this one.
@@ -71,15 +76,15 @@ class Tape:
             self._reader = None
 
     def _end_voice(self) -> None:
-        if self._voice and (int(self._voice[1][1][0]), VOICE_KEY) not in self._sounding:
+        if self._voice and (int(self._voice[1][1][0]), self._voice[2]) not in self._sounding:
             self._voice = None
 
     def _pass(self, at: int, call: Call) -> None:
         name, args = call
         channel = int(args[0])
         if name == "noteon":
-            if int(args[1]) == VOICE_KEY and ("voice", channel) in self._settings:
-                self._voice = at, self._settings["voice", channel]
+            if ("voice", channel) in self._settings:
+                self._voice = at, self._settings["voice", channel], int(args[1])
             if channel not in self._drums:
                 self._sounding[channel, int(args[1])] = call
         elif name == "noteoff":
@@ -90,6 +95,6 @@ class Tape:
                 del self._sounding[held]
             self._end_voice()
         else:
-            self._settings[name, *args[: 2 if name == "cc" else 1]] = call
+            self._settings[name, *args[: NAMED_BY.get(name, 1)]] = call
         if self._reader:
             self._reader.put((at, call))

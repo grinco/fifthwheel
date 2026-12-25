@@ -6,21 +6,21 @@ of the design, and the steps of a take in section 4.4.
 
 import logging
 import shutil
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from . import music
 from .beats import BAR
+from .effects import Effects
 from .inputs import linked
 from .jam import Jam
 from .loop import LENGTHS
 from .microphone import RATE, Microphone
 from .pads import PadState
-from .tuner import SPARE_MS, Tuner, Wishes
-from .tuning import CHORD, MELODY, ONE, Tuning, key_notes
+from .tuner import SPARE_MS, Cut, Tuner, Wishes
+from .tuning import CHORD, MELODY, ONE, key_notes
 from .voice_sound import Part
 
 if TYPE_CHECKING:
@@ -35,6 +35,9 @@ TAIL_MS = 500  # the most that the microphone stays open after the last bar
 FARTHEST = 3  # semitones. A guess that nobody judged by ear yet
 CALM_SECONDS = 0.3  # a dial that still turns does not start a tuning each time
 SHOW_SECONDS = 10.0  # how long the card says why a take was not kept
+ROOM_SECONDS = 0.08  # the music needs this long to get softer
+TOUCH_SECONDS = 0.35  # and it gets louder and softer again in this time
+FOR_EVER = 1e6
 LOWEST, HIGHEST = 36, 90  # MIDI notes of voices, with room on both sides
 
 
@@ -54,7 +57,16 @@ class State(Enum):
     TUNING = "tuning"
 
 
-Want = tuple[str, float, int | None, int, str]  # all that the sound of a take depends on
+Polish = tuple[tuple[str, float], ...]
+
+
+class Want(NamedTuple):
+    """All that the sound of a take depends on."""
+
+    home: int
+    style: str
+    notes: tuple[str, float, int | None] | None  # None while Tuning is off
+    polish: Polish  # the other effects
 
 
 @dataclass
@@ -69,7 +81,8 @@ class Take:
     chords: list[tuple[float, set[int]]] = field(default_factory=list)  # from this second on
     melody: list[tuple[float, float, int]] = field(default_factory=list)  # from, to, and which
     sung: str = ""  # sound fonts
-    tuned: str = ""
+    finished: str = ""  # with all effects
+    places: list[tuple[float, float]] = field(default_factory=list)  # where somebody sings, s
     made: Want | None = None  # for what
     waits: bool = True  # for the next round
 
@@ -78,6 +91,25 @@ class Take:
         """It comes round again after 1, 2, 4, 8 or 16 bars, like the loop."""
         return next(length for length in LENGTHS if length >= self.bars)
 
+    @property
+    def seconds(self) -> float:
+        return self.period * 60 * BAR / self.bpm
+
+
+def joined(places: list[tuple[float, float]], round: float) -> list[tuple[float, float]]:
+    """Where somebody sings, from the first bar on, as the take goes round and round.
+
+    When the end of the round and its beginning are one place, it is one here too, and may end in the
+    next round. Otherwise the music would get louder and softer at the same time.
+    """
+    spare = SPARE_MS / 1000
+    places = [(max(0, a - spare), min(round, b - spare)) for a, b in places if b - spare > 0]
+    if not places or places[0][0] + round - places[-1][1] > TOUCH_SECONDS:
+        return places
+    if len(places) == 1:
+        return [(0.0, FOR_EVER)]
+    return [*places[1:-1], (places[-1][0], places[0][1] + round)]
+
 
 class Voice:
     def __init__(
@@ -85,13 +117,13 @@ class Voice:
         jam: Jam,
         synth: "Synth",
         microphone: Microphone,
-        tuning: Tuning,
-        tuned: Callable[[], bool],  # whether the effect is on
+        effects: Effects,
         folder: Path,  # only for this, and emptied at the start and at the end
         recorder: "Recorder | None" = None,
     ) -> None:
-        self.jam, self.synth, self.microphone, self.tuning = jam, synth, microphone, tuning
-        self.recorder, self._tuned = recorder, tuned
+        self.jam, self.synth, self.microphone = jam, synth, microphone
+        self.effects, self.tuning, self.recorder = effects, effects.tuning, recorder
+        self._polish: Polish = ()  # as last chosen: with all effects off, it waits like that
         self.state = State.NONE  # of the new take
         self.take: Take | None = None  # the one that can be heard
         self.silent = False
@@ -262,8 +294,7 @@ class Voice:
         new.melody = self._melody(new)
         new.original = self._file("wav")
         self.state = State.TUNING
-        cut = {"channels": channels, "first": first, "frames": frames}
-        self._make(new, {"original": new.original, "cut": cut}, heard)  # type: ignore[typeddict-item]
+        self._make(new, {"channels": channels, "first": first, "frames": frames}, heard)
         log.info("The take of %d bars goes to the tuner", new.bars)
 
     def _melody(self, new: Take) -> list[tuple[float, float, int]]:
@@ -292,14 +323,27 @@ class Voice:
     def _wanted(self) -> Want:
         tuning, jam = self.tuning, self.jam
         note = tuning.note if tuning.choice == ONE else None
-        return tuning.choice, tuning.robot, note, jam.home, jam.style.name
+        polish = self.effects.for_voice(jam.bpm)
+        if polish is not None:
+            if not polish["repeat"]:
+                polish |= {"times": 0, "delay": 0}  # no reason to tune it again
+            self._polish = tuple(sorted(polish.items()))
+        notes = (tuning.choice, tuning.robot, note) if tuning.on else None
+        return Want(jam.home, jam.style.name, notes, self._polish)
 
-    def _make(self, take: Take, wishes: Wishes, heard: list[bytes] | None = None) -> None:
-        self._making = self._wanted()
+    def _make(self, take: Take, cut: Cut | None = None, heard: list[bytes] | None = None) -> None:
+        want = self._making = self._wanted()
         self._files = self._file("sf2"), self._file("sf2")
-        wishes["sung"], wishes["tuned"] = self._files
-        wishes["spans"], wishes["by"] = self._spans(take), self._by(take)
-        wishes["robot"] = self.tuning.robot
+        sung, finished = self._files
+        wishes: Wishes = {
+            "original": take.original, "sung": sung, "finished": finished, "by": self._by(take),
+        }  # fmt: skip
+        if want.polish:
+            wishes["polish"] = dict(want.polish)
+        if want.notes:
+            wishes["spans"], wishes["robot"] = self._spans(take), self.tuning.robot
+        if cut:
+            wishes["cut"] = cut
         self._tuner.start(wishes, heard or [])
 
     def _follow_tuner(self, now: float) -> None:
@@ -312,8 +356,9 @@ class Voice:
                 failed = Problem("not tuned", "It could not be tuned")
                 self._drop(failed if made is None else nothing, now)
             elif made and take:
-                self._old += [Path(take.sung), Path(take.tuned)] if take.sung else []
-                (take.sung, take.tuned), take.made = self._files, self._making
+                self._old += [Path(take.sung), Path(take.finished)] if take.sung else []
+                (take.sung, take.finished), take.made = self._files, self._making
+                take.places = joined([(a, b) for a, b in made["places"]], take.seconds)
                 if self._new:
                     self._replace(take)
         wanted = self._wanted()
@@ -322,12 +367,14 @@ class Voice:
         take = self.take
         if not take or self.state is not State.NONE or self._tuner.busy or take.made == wanted:
             return
-        if now - self._want_since >= CALM_SECONDS and not self._far(take):
-            self._make(take, {"original": take.original})
+        if take.bpm != self.jam.bpm or self._far(take):
+            return  # it is silent
+        if now - self._want_since >= CALM_SECONDS:
+            self._make(take)
 
     def _replace(self, new: Take) -> None:
         for old in (self.take, self._cleared):
-            self._old += [Path(f) for f in (old.original, old.sung, old.tuned)] if old else []
+            self._old += [Path(f) for f in (old.original, old.sung, old.finished)] if old else []
         self.take, self._cleared, self._new = new, None, None
         self.state, self.silent = State.NONE, False
         self.tuning.message = ""
@@ -366,7 +413,7 @@ class Voice:
     def _play(self) -> None:
         plays = self._can_play()
         if plays is not self._plays:
-            self.synth.voice(self._part if plays else None)
+            self.synth.voice(self._part if plays else None, self._room)
             self._plays = plays
         if self.recorder and self.recorder.on and self.take and self.synth.voice_sounds:
             self.recorder.add_voice(Path(self.take.original))
@@ -377,22 +424,49 @@ class Voice:
             return False
         singing = self.state in (State.WAITING, State.RECORDING, State.CLOSING)
         # In another key it is silent until it is moved there.
-        return not singing and take.bpm == jam.bpm and take.made[3] == jam.home
+        return not singing and take.bpm == jam.bpm and take.made.home == jam.home
 
     def _part(self, bar: int) -> Part | None:
         """What sounds in this bar. It is asked a little before."""
-        take, loop = self.take, self.jam.loop
+        take = self.take
         if not take or bar < 0 or not self._can_play():
             return None
-        starts = take.begins
-        if self.jam.runs != take.run:  # the beat began again, and the loop with its first bar
-            starts = loop.start // BAR + (take.in_loop if loop.layers else 0)
-        place = (bar - starts) % take.period
+        place = (bar - self._starts(take)) % take.period
         if place >= take.bars or (take.waits and place):
             return None
         take.waits = False
         skip = place * 60000 * BAR / take.bpm + SPARE_MS - self.tuning.later_ms
-        return Part(take.tuned if self._tuned() else take.sung, skip, not place)
+        if not self.effects.all_on:
+            return Part(take.sung, skip, not place)
+        echo = bool(take.made and dict(take.made.polish).get("repeat"))
+        rings = echo and place == take.bars - 1
+        return Part(take.finished, skip, not place, rings)
+
+    def _starts(self, take: Take) -> int:
+        """A bar in which it begins."""
+        if self.jam.runs == take.run:
+            return take.begins
+        loop = self.jam.loop  # the beat began again, and the loop with its first bar
+        return loop.start // BAR + (take.in_loop if loop.layers else 0)
+
+    def _room(self, bar: int, fresh: bool) -> list[tuple[float, float]]:
+        """Where somebody sings from this bar on, in seconds. Each place is named once."""
+        take = self.take
+        assert take
+        if take.places == [(0.0, FOR_EVER)]:
+            return take.places if fresh else []
+        length = 60 * BAR / take.bpm
+        now = (bar - self._starts(take)) % take.period * length
+        late = self.tuning.later_ms / 1000
+        found = []
+        for begins, ends in take.places:
+            for around in (0, take.seconds):  # it may go on from the round before
+                start, end = begins + late - around, ends + late - around
+                if not around:
+                    start = max(0, start)  # the round cuts off what is earlier
+                if now <= start < now + length or (fresh and start < now < end - ROOM_SECONDS):
+                    found.append((max(start - now, ROOM_SECONDS if start < now else 0), end - now))
+        return found
 
     # Files
 

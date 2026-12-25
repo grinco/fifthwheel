@@ -1,31 +1,29 @@
-// The view Effects: the equaliser's curve, or what Tuning does. Pads and dials are drawn by app.js.
+// The view Effects: the equaliser's curve, or what another effect does. Its pads and dials are drawn by app.js.
 "use strict";
+
+function effectsTitle(state) {
+  const heard = state.on && state.all_on;
+  const pad = state.pad ?? 1;
+  const hint = heard ? `Pad ${pad} turns it off, to compare.`
+    : `You hear the normal sound. Pad ${state.all_on ? pad : 7} turns ${state.all_on ? "it" : "all effects"} on.`;
+  return el("div", "effects-title", el("h1", "", state.effect), el("strong", heard ? "effects-on" : "effects-off", heard ? "On" : state.on ? "On, but all effects are off" : "Off"), el("strong", "", state.curve_name), el("span", "", hint), el("span", "effects-back", "Back: hold dial 1, then pad 8"));
+}
 
 const CURVE = { left: 80, right: 1190, top: 10, bottom: 300, most: 18 }; // dB at the top
 
 function drawEffects(root, state) {
-  const heard = state.on && state.all_on;
-  const draw = { Equaliser: equaliser, Tuning: tuning }[state.effect];
-  const [name, hint, ...rest] = draw(state, heard);
-  root.replaceChildren(
-    el("div", "effects-title", el("h1", "", state.effect), el("strong", heard ? "effects-on" : "effects-off", heard ? "On" : state.on ? "On, but all effects are off" : "Off"), el("strong", "", name), el("span", "", hint), el("span", "effects-back", "Back: hold dial 1, then pad 8")),
-    ...rest,
-    el("p", "", state.message));
-}
-
-function tuning(state, heard) {
-  const inputs = ["Off", ...state.inputs].map((name) => el("li", name === state.input ? "chosen" : "", name === state.input ? `${name}, chosen` : name));
-  const hint = heard ? `Pad ${state.pad} plays the voice as it was sung.` : `The voice plays as it was sung. Pad ${state.all_on ? state.pad : 7} turns ${state.all_on ? "tuning" : "all effects"} on.`;
-  return [`Notes: ${state.notes}`, hint,
-    el("div", "tuning", el("div", "", el("h2", "", "Input, dial 1"), el("ul", "inputs", ...inputs)),
-      el("div", "", el("h2", "", "Notes, dial 2"), el("p", "", state.about))),
-    el("p", "tuning-next", state.next)];
-}
-
-function equaliser(state, heard) {
+  if (state.inputs) {
+    root.replaceChildren(effectsTitle(state), ...tuning(state), el("p", "", state.message));
+    return;
+  }
+  if (!state.bands) {
+    root.replaceChildren(effectsTitle(state), el("p", "effects-about", state.about), el("p", "", state.path), el("p", "", state.message));
+    return;
+  }
   const { left, right, top, bottom, most } = CURVE;
   const x = (at) => left + at * (right - left);
   const y = (gain) => (top + bottom) / 2 - (Math.max(-most, Math.min(most, gain)) / most) * ((bottom - top) / 2);
+  const heard = state.on && state.all_on;
   const chart = svg("svg", { viewBox: "0 0 1200 356", role: "img",
     "aria-label": `Curve: ${state.bands.map((band) => `${band.name} ${band.gain} dB`).join(", ")}` });
   for (const [gain, text] of [[12, "+12 dB"], [0, "Flat"], [-12, "-12 dB"]]) {
@@ -39,7 +37,16 @@ function equaliser(state, heard) {
     svg("circle", { cx: x(band.at), cy: y(band.gain), r: 11, fill: band.gain ? "#f8f3ff" : "#231a2e", stroke: "#f8f3ff", "stroke-width": 3 }),
     svg("text", { x: x(band.at), y: 324, class: "chart-name" }, `${i + 1} ${band.name}`),
     svg("text", { x: x(band.at), y: 348, class: "chart-hertz" }, band.hertz)));
-  const hint = heard ? "Pad 1 turns it off, to compare."
-    : `You hear the normal sound. Pad ${state.all_on ? 1 : 7} turns ${state.all_on ? "it" : "all effects"} on.`;
-  return [state.curve_name, hint, chart];
+  root.replaceChildren(
+    effectsTitle(state),
+    chart,
+    el("p", "", state.message));
+}
+
+function tuning(state) {
+  const inputs = ["Off", ...state.inputs].map((name) => el("li", name === state.input ? "chosen" : "", name === state.input ? `${name}, chosen` : name));
+  return [
+    el("div", "tuning", el("div", "", el("h2", "", "Input, dial 1"), el("ul", "inputs", ...inputs)),
+      el("div", "", el("h2", "", "Notes, dial 2"), el("p", "", state.about))),
+    el("p", "tuning-next", state.next)];
 }

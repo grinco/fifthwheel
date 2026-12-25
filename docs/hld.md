@@ -125,7 +125,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   - Call: how many minutes before the end the meeting timer warns, not the length of a call.
   - Focus timer: the two lengths. Never that it counts, so nothing starts by itself.
   - Code: the volume of its sound and the brightness of the page.
-  - Effects (section 4.5, not built): which are on, their settings, and the correction for the start of a take. Never the input.
+  - Effects (section 4.5): which are on and their settings. With section 4.4 (not built) also the correction for the start of a take. Never the input.
   - Not remembered: that anything played or was recorded, the loop, a take, the mode, any mute, and the microphone, calls, other apps
     and Claude sessions. A start is silent and opens Jam.
   - A song goes by title and artist, in small letters, so the list may change. Steps done stay in the file even when
@@ -766,7 +766,7 @@ live version stays an open question in issue #123.
 2. In Tracks, press pad 13. It waits for the next bar and records while the music plays. Another press ends the take on the nearest bar. A take is at most 16 bars, or as many whole bars as fit in 60 s.
 3. The page says "Tuning", for one or two seconds, and the take plays from the next time the round begins. The
    round is the next of 1, 2, 4, 8 or 16 bars, like that of the loop, so a take of 3 bars comes round every 4. If the beat is off, the press of pad 13 starts it, and one bar counts in.
-4. Pad 13 then turns it silent or on, from the next bar. Hold it to record a new take in its place. The old one stays until the new one is tuned.
+4. Pad 13 then turns it silent at once, or on from the next bar. Hold it to record a new take in its place. The old one stays until the new one is tuned.
 
 - **Headphones:** without them the microphone also hears the music, and the tuner needs one clean voice. The page says so where the
   input is chosen and while a take waits.
@@ -821,8 +821,10 @@ The filter against rumble and the softer "s" are always on for a voice and have 
 
 **The original is never changed.** Every new setting starts from it.
 
-**Two sounds are ready for each take:** in tune and as it was sung, equally loud. So turning Tuning or all effects off, or on, is heard from the next bar on, without a wait. A
-change of the notes, of the dial to the robot, or of the key needs the tuner again, one or two seconds.
+**Two sounds are ready for each take:** with all its effects, and as it was sung, equally loud. So the switch for all effects is heard from the next bar on, without a wait. A
+change of the notes, of an effect or of the key needs the tuner again, one or two seconds. The sound before goes on until then, but not in another key.
+
+**An echo rings on** after the end of the round, over the beginning of the next one. For that, the rounds of a take are played on two keys in turn.
 
 **The tuner is a process of its own** (`python -m fifthwheel.take`). In a thread it held up one wake-up in a hundred by 6 to 9 ms, and once everything for 1.4 s. The process holds up nothing
 and ends with the app, also when the app is killed.
@@ -831,12 +833,14 @@ and ends with the app, also when the app is killed.
 
 ### 4.5 Effects
 
-Designed, not built. A view over any mode (section 3.1).
+Reverb, Echo, Even out and Warmth are built, and tested in software only: no player has judged how they sound. Tuning, Even out and Warmth
+work on the sung take of section 4.4. A view over any mode (section 3.1).
 
 | Control | Does |
 |---|---|
 | Pads 1-6 | Choose an effect: Equaliser, Tuning, Reverb, Echo, Even out, Warmth. A press on the chosen one turns it on or off |
-| Pads 7 and 8 | Dark |
+| Pad 7 | All effects on or off. Off keeps every setting |
+| Pad 8 | Dark |
 | Pads 9-16 | Ready-made settings of the chosen effect, with names for how it sounds: "Small room", "Big hall", "Robot" |
 | Dials 1-8 | The settings of the chosen effect. Those it does not use say "Not used" |
 
@@ -851,17 +855,48 @@ Designed, not built. A view over any mode (section 3.1).
 | Effect | Dials | How |
 |---|---|---|
 | Tuning | 1 input, 2 notes, 3 speed from natural to robot, 4 the start of the take | On the take, in a process of its own (section 4.4). Choosing an input turns it on. Pads 9-14: Natural, In tune, Robot, With the chords, My melody, One-note robot |
-| Reverb | 1 music, 2 voice, 3 size, 4 brightness | FluidSynth's own. The second synth of a recording gets the same settings through the tape. The bass and the kick get little, or it turns to mud |
-| Echo | 1 keys, 2 voice, 3 how many times, 4 length: a half, three quarters or a whole beat | For the keys, softer repeated notes, planned like the beat, so they follow the tempo and are on the tape. For the voice, on the take |
+| Reverb | 1 music, 2 voice, 3 size, 4 tone from dark to bright | FluidSynth's own. The second synth of a recording gets the same settings through the tape |
+| Echo | 1 keys, 2 voice, 3 how often: 1 to 4 times, 4 length: a half, three quarters or a whole beat | For the keys, softer repeated notes, planned through the sequencer, so they are on the tape. For the voice, on the take |
 | Even out | 1 amount | On the take: loud places down, quiet ones up |
-| Warmth | 1 amount | On the take: soft overdrive, at least twice the sample rate inside so that it does not turn harsh |
+| Warmth | 1 amount | On the take: soft overdrive, with four times the sample rate inside so that it does not turn harsh |
 
 - **Off until chosen.** At the first start Jam sounds as it does today. What the player sets is remembered like the volumes of Jam, and a start is still silent, because an effect makes no sound by itself. The input is not remembered: see section 7.
 - **Nothing gets louder by itself.** Turning an effect on keeps the loudness within 1 dB, measured with the same music. The chorus is louder on purpose, and by a fixed amount (section 4.3).
 - **While somebody sings, the music makes room:** chords and loop go down by 2 dB where the take has a voice. The places come from the untouched take, and the change is
   planned as volume messages on their channels, so it is on the tape and in a recording.
+- **Reverb and chorus were there before.** FluidSynth has both on, and many sounds of the font send a little to them: 17 to 30 dB below
+  the sound itself for the reverb, and about 10 dB for the chorus of the organ, the synth lead and the warm pad. "Off" is exactly that: every sample is the
+  same as in an app without effects, heard and recorded, also after an effect was on. The effect adds to it. The chorus is never changed.
+- **How much reverb each part gets:** keys, their echo, the loop and the chords all of dial 1, the lowest note of a chord half, the drums a fifth and
+  the bass nothing extra, or it turns to mud. All drums of a kit share one MIDI channel, so the kick cannot get less than the snare. That is why the whole kit gets
+  little. The chime and the sound of Code get nothing extra either. What the font sends by itself, for the bass 29 dB below its sound, goes
+  into the chosen room too.
+- **How the loudness stays:** a full reverb adds about 1.2 dB, and a full echo 1 dB. The older FluidSynth 2.3 adds nearly nothing in a small room, so there the correction is 0.8 dB. The keys and chords go down by as much, through their MIDI volume, so it is
+  on the tape too. FluidSynth's reverb gets louder with its size, so the size stops at 0.8 of 1 and its level goes down as it grows.
+- **Echo:** a repeat is as long as its key was held, and gets the tempo and settings of the moment when the key was pressed. A turn of the
+  tempo changes the next keys, not the repeats that are on their way. It ends at once with another mode, another instrument, a lost MiniLab, or when it is
+  turned off. Repeats take turns on two channels, so one does not cut off the one before.
+- **Voices:** the synth may sound 512 notes at once in place of 256, because very fast playing on Strings with an echo needed more, and then some
+  voices never ended. With 20 keys a second at 160 BPM, Strings need 382. Only a hand that slides over the keys for seconds, 50 a second, reaches the limit;
+  then the synth drops old notes, and all still end. At most 80 repeats are on their way. A key beyond that sounds without any.
+- **The voice** goes through `voice_effects.py`: plain functions on a list of samples, at any sample rate, without anything of the app. They run in the process that
+  tunes a take, because numpy is slow to load. With an echo the result is longer than the take.
+- **All effects off** also leaves out the filter against rumble and the softer "s", so a take is heard as it was sung.
+
+| Measured, without a sound card | Result |
+|---|---|
+| Loudness with reverb, echo or both at full, six instruments with chords, in stereo and in mono | Within 1 dB of the same music without |
+| Loudest peak with every volume at full: all beats, four tempos with or without bass, the organ | 0.93 of full scale with a full reverb, 0.88 with a full echo, 0.90 with both, 0.91 without |
+| Repeats against the tempo, at 60, 92 and 160 BPM | Within 1 ms |
+| Work of one processor core while playing 20 keys a second on the piano | 2% without effects, 3 to 6% with both |
+| The same on Strings, the heaviest | 3 to 4% without effects, 6 to 14% with both |
+| One press of a key, in the app's own thread | 0.02 ms without echo, 0.05 with |
+| One step of a dial of Reverb | 0.1 ms, and no click in a held chord while the size turns |
+| All effects of the voice at full on a take of 60 s | 1.3 s at 48 kHz, 6 s at 96 kHz |
+| Warmth on a high tone of 5 kHz: sound that is not an overtone | 112 dB below the tone. With the usual sample rate: 34 dB |
+
 - **Only the equaliser works on other apps.** Reverb and the rest do finished music more harm than good, and tuning cannot work on it.
-- **Channels:** reverb and echo are set for each MIDI channel. Loop and voice need channels of their own, more than the 16 of today, so the synth gets 32.
+- **Channels:** reverb and echo are set for each MIDI channel. The loop has 16, 17 and 21 to 24, the voice 18, and the echo of the keys 19 and 20. The synth has more than enough: 256.
 - On a Mac, the equaliser and the voice are left out for now. Reverb and echo on Fifthwheel's music need nothing from Linux.
 
 ## 5. Code

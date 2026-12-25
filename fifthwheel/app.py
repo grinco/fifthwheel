@@ -96,18 +96,17 @@ class Fifthwheel:
         apps = audio.apps if audio else APPS
         self.quiet = Quiet(apps, quiet and not system.MAC, memory.load(self._owed))
         self.lessons = Lessons(synth, self.jam.dials, songs)
-        self.effects = Effects()
+        self.effects = Effects(synth)
         self.voice: Voice | None = None  # the sung take, which needs PipeWire
         if isinstance(audio, Audio):
             self.voice = Voice(
-                self.jam, synth, Microphone(lambda: synth.tape.clock(), audio.env), self.effects.tuning,
-                lambda: self.effects.active("Tuning"), data / "voice", self.recorder,
+                self.jam, synth, Microphone(lambda: synth.tape.clock(), audio.env), self.effects,
+                data / "voice", self.recorder,
             )  # fmt: skip
         self.tracks = Tracks(self.jam, self.voice)
         self.modes = Modes(
             [self.jam, self.lessons, self.call, self.code, *other_modes],
-            # Not on a Mac: the one effect of Effects, the equaliser, needs PipeWire.
-            [self.tracks, *([] if system.MAC else [self.effects])],
+            [self.tracks, self.effects],
         )
         self.display = Display(port, self.link, self._hear)
         self._restore()

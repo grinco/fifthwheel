@@ -39,7 +39,7 @@ def key_notes(style: Style, home: int) -> set[int]:
 
 
 class Tuning:
-    name = "Tuning"
+    name, pad = "Tuning", 2
 
     def __init__(self) -> None:
         self.on = False
@@ -78,7 +78,7 @@ class Tuning:
 
     def handle(self, event: Event, now: float) -> None:
         match event:
-            case Pad(1, True):
+            case Pad(self.pad, True):
                 self.on = not self.on
             case Pad(number, True) if number in READY:
                 _, choice, robot = READY[number]
@@ -127,8 +127,11 @@ class Tuning:
 
     # State
 
-    def pads(self) -> dict[int, PadState]:
-        pads = {}
+    def pads(self, all_on: bool = True) -> dict[int, PadState]:
+        look = ("white", self.name, "On") if self.on else ("cyan", self.name, "Off")
+        if self.on and not all_on:
+            look = ("yellow", self.name, "On, but all are off")
+        pads = {n: PadState("off", "", "") for n in range(9, 17)} | {self.pad: PadState(*look)}
         for number, (name, choice, robot) in READY.items():
             chosen = (self.choice, self.robot) == (choice, robot)
             role, colour = ("Chosen", "white") if chosen else ("Ready-made", "blue")
@@ -167,9 +170,12 @@ class Tuning:
         else:
             next_step = "No microphone was found. Plug one in."
         return {
+            "effect": self.name,
+            "on": self.on,
+            "pad": self.pad,
+            "curve_name": f"Notes: {self.choice}",
             "input": self.chosen or OFF,
             "inputs": [one.name for one in self.inputs],
-            "notes": self.choice,
             "about": about,
             "next": next_step,
             "message": self.message,
