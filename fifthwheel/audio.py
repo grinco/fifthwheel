@@ -7,7 +7,7 @@ import os
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from .apps import APPS, Apps
 
@@ -17,6 +17,7 @@ MIC, SPEAKERS, CHROME, SPOTIFY, GAMES, SLACK, OTHERS = range(9, 16)
 FLATPAK = "pipewire.access.portal.app_id"
 ANSWER_SECONDS = 2.0
 FULL = 65536  # what PulseAudio calls 100%
+DEFAULT_MIC = "@DEFAULT_SOURCE@"  # to mute the microphone when none is known
 WATCHED = (b"sink", b"source", b"sink-input", b"source-output", b"server")
 
 
@@ -32,6 +33,18 @@ class Target:
 
 
 Snapshot = dict[int, list[Target]]  # by dial
+
+
+class Desktop(Protocol):
+    """What the app needs. `Audio` below does it on Linux, audio_mac.py on a Mac."""
+
+    apps: Apps
+
+    async def read(self) -> Snapshot | None: ...
+    async def set_level(self, target: Target, level: float) -> None: ...
+    async def set_muted(self, target: Target, muted: bool) -> None: ...
+    async def mute_microphones(self) -> set[str] | None: ...
+    def changes(self) -> AsyncIterator[None]: ...
 
 
 class Audio:

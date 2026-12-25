@@ -10,9 +10,10 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-from . import system
-from .apps import auto_call_mode, config_file, describe, load
-from .audio import MIC, Audio, Target
+from . import service, service_mac, system
+from .apps import Apps, auto_call_mode, config_file, describe, load
+from .audio import DEFAULT_MIC, MIC, Audio, Desktop, Target
+from .audio_mac import MacAudio
 from .call import DATA, Call, mute_if_left_open, watch_camera
 from .code import Code, work
 from .device import BankButton, DialAt, MiniLab, Pad, decode
@@ -23,7 +24,6 @@ from .mixer import OWN, SHOW_SECONDS, Mixer
 from .modes import Mode, Modes
 from .pads import PadState
 from .server import Display
-from .service import install, remove
 from .sessions import Report
 from .setup import cannot_start, setup
 
@@ -48,7 +48,7 @@ class Fifthwheel:
     def __init__(
         self,
         synth: "Synth",
-        audio: Audio | None = None,  # None leaves the desktop's volumes alone
+        audio: Desktop | None = None,  # None leaves the desktop's volumes alone
         port: int = PORT,
         device_name: str = "MiniLab",
         other_modes: Sequence[Mode] = (),  # after the built-in ones, in the order of the menu
@@ -60,7 +60,7 @@ class Fifthwheel:
         self.jam = Jam(synth)
         self.mixer = Mixer(self.jam, audio.apps) if audio else Mixer(self.jam)
         if system.MAC:
-            self.mixer.idle = "Linux only"
+            self.mixer.idle = "Not on a Mac"
         self.data = data
         self.link = Link(self._follow_call)
         self.call = Call(self.mixer, self.link, data)
@@ -208,7 +208,7 @@ class Fifthwheel:
             self.code.tick(time.monotonic())
             self._refresh()
 
-    async def _listen(self, audio: Audio) -> None:
+    async def _listen(self, audio: Desktop) -> None:
         warned = False
         while True:
             self._loop.call_later(RETRY_SECONDS / 4, self._audio_changed.set)
@@ -221,7 +221,7 @@ class Fifthwheel:
             self._audio_changed.set()
             await asyncio.sleep(RETRY_SECONDS)
 
-    async def _mix(self, audio: Audio) -> None:
+    async def _mix(self, audio: Desktop) -> None:
         """Writes first and reads after, so an old value never overrides a newer turn."""
         mixer = self.mixer
         self._audio_changed.set()
@@ -234,7 +234,7 @@ class Fifthwheel:
             for (number, what), value in writes.items():
                 targets = mixer.channels[number].targets
                 if not targets and number == MIC:
-                    targets = [Target("source", "@DEFAULT_SOURCE@", 0, False)]
+                    targets = [Target("source", DEFAULT_MIC, 0, False)]
                 for target in targets:
                     if what == "mute":
                         await audio.set_muted(target, bool(value))
@@ -295,11 +295,19 @@ class Fifthwheel:
         self.synth.close()
 
 
+def desktop_audio(apps: Apps) -> Desktop:
+    if not system.MAC:
+        return Audio(apps=apps)
+    from .coreaudio import CoreAudio
+
+    return MacAudio(CoreAudio(), apps)
+
+
 async def serve(port: int) -> None:
     from .sound import Synth
 
     file = config_file()
-    audio = None if system.MAC else Audio(apps=load(file))
+    audio = desktop_audio(load(file))
     if system.MAC:
         log.info(system.MAC_LACKS)
     app = Fifthwheel(Synth(), audio, port, auto_call=auto_call_mode(file))
@@ -337,15 +345,14 @@ def main() -> None:
     options = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     if system.MAC and options.apps:
-        sys.exit("--apps works on Linux only. On a Mac, dials 9-15 do nothing.")
-    if system.MAC and (options.install_service or options.remove_service):
-        sys.exit("The login service works on Linux only. On a Mac, start Fifthwheel in a terminal.")
+        sys.exit("--apps works on Linux only. On a Mac, dials 11-15 do nothing.")
     if options.apps:
         audio = Audio(apps=load(config_file()))
         print(describe(asyncio.run(audio.playing()), audio.apps))
         return
     if options.install_service or options.remove_service:
-        print(install() if options.install_service else remove())
+        login = service_mac if system.MAC else service
+        print(login.install() if options.install_service else login.remove())
         return
     if options.setup:
         sys.exit(0 if setup() else 1)
