@@ -619,8 +619,8 @@ Jam can be recorded to a sound file. Tested in software only.
   no sound card, and writes what that gives. Chords, keys, drums and bass are in it. A drum hit or
   chord that is planned ahead goes on the tape only when its time has come, so a cancelled one is never in the file.
 - **Delay of the keys:** the sound card's thread does no extra work. But Python runs one thread at a time, so the
-  recorder can hold up the app's loop. While recording, it is asked to let go after 0.5 ms in place of Python's
-  usual 5 ms. Measured with a private PipeWire on a computer busy with other work: the usual wake-up was as
+  recorder can hold up the app's loop. While recording, every thread is asked to let go after 0.5 ms in place of
+  Python's usual 5 ms. Measured with a private PipeWire on a computer busy with other work: the usual wake-up was as
   early as without a recording, and about 1 in 100 came 0.3 to 2.5 ms later. Not measured with a real sound card.
 - **Only Fifthwheel's own sound** can be in the file, because the recorder opens no microphone, no
   sound device and no stream of PipeWire. Its only input is that list of notes. The chime of the focus timer and the sound of Code are left
@@ -1404,6 +1404,12 @@ where it is code.
 | Bass: a fifth mode would hide its pad in the menu | True, and left: there is no fifth mode |
 | Bass: only the number of lines is tested, not that each belongs to its beat | Declined: both lists are built in the same order of styles, beats and versions |
 | Bass: a comment says that it is as loud as the drums | Fixed |
+| Recording: Python's shorter waiting time stays after a recording | Not so: it is set back however the recording ends. The design now says that it holds for the whole app |
+| Recording: after a failed write that cannot be cut off, the file cannot be played | Not so: the length at the front counts only the sound before it |
+| Recording: a mode change could forget to end it | Not so: every way out of Jam goes through `Jam.stop`, and the tests try them |
+| Recording: the guide does not say how big an hour is | Fixed |
+| Recording: a message is put together from half words | Fixed |
+| Recording: it asks for the free space 20 times a second | True, and left: it is one quick call |
 | Mac login: installing it again shows a command that launchd refuses | Fixed: it first says to unload the old one, with a test |
 | Mac login: the remove command says "stopped" when nothing ran | Fixed, with a test |
 | Mac microphone: a device that does not say how many channels it has is left out, so "muted" could be wrong | Fixed: it counts, and is unknown |

@@ -104,8 +104,9 @@ class Recorder:
         folder = file.parent
         if folder.is_relative_to(Path.home()):
             folder = folder.relative_to(Path.home())
-        saved = f"aved in {folder}: {file.name}"
-        return f"The recording ended, because {why}. S{saved}" if why else f"Recording s{saved}"
+        if why:
+            return f"The recording ended, because {why}. Saved in {folder}: {file.name}"
+        return f"Recording saved in {folder}: {file.name}"
 
     def close(self) -> None:
         """Waits until the file is complete."""

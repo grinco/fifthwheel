@@ -44,7 +44,7 @@ the first pad is 9 and the last is 16. Press it again to go back to 1-8.
 
 ## Switch modes
 
-![The mode menu: Jam on pad 1, Lessons on pad 2, Call on pad 3, Code on pad 4, Bass on pad 5 and Repeat on pad 6](images/menu.png)
+![The mode menu: Jam on pad 1, Lessons on pad 2, Call on pad 3, Code on pad 4, Bass on pad 5, Repeat on pad 6 and Record on pad 7](images/menu.png)
 
 1. Hold dial 1 down until the page shows the menu. You can let go then.
 2. Press pad 1 for Jam, 2 for Lessons, 3 for Call or 4 for Code. In the other bank, use pads 9-12.
@@ -120,7 +120,7 @@ The files are in the folder **Fifthwheel inside your Music folder**. Each is nam
 - **Going to another mode ends the recording,** and so does a call that opens Call mode, or unplugging the MiniLab. The file is
   saved each time. To go on, start a new one.
 - **It ends by itself after 60 minutes,** or when the disk is almost full. The page then says so. One minute takes
-  about 12 MB, so delete the files you do not need.
+  about 12 MB and a full hour 690 MB, so delete the files you do not need.
 
 ### All controls in Jam
 
