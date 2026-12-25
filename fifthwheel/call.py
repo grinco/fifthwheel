@@ -462,11 +462,11 @@ class Call:
         if self.link.calls == 1:
             pads[HAND] = {
                 "up": PadState("yellow", "Raised", "Lower hand"),
-                "down": PadState("off", "Down", "Raise hand"),
-                "unknown": PadState("white", "Unknown", "Lower hand", blink=True),
+                "down": PadState("blue", "Down", "Raise hand"),
+                "unknown": PadState("off", "Unknown", "Use the mouse"),
                 "none": PadState("off", f"Not in {self.link.site}", "Raise hand"),
             }[self.link.hand]
-            pads[LEAVE] = PadState("off", "Press twice", "Leave")
+            pads[LEAVE] = PadState("blue", "Press twice", "Leave")
             if self._leave_until is not None:
                 pads[LEAVE] = PadState("red", "Press again", "Leave", blink=True)
         elif self.link.calls:

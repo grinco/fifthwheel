@@ -689,7 +689,7 @@ async def test_the_window_follows_a_call_and_names_a_missing_button(rig, monkeyp
     for name in ("mic", "camera", "hand"):
         await tab.run(f"flip('{name}')")
     await window.says("Microphone On", "Camera On", "Raise hand Raised")
-    await tab.run("get('hand').removeAttribute('aria-pressed')")
+    await tab.run("get('hand').setAttribute('aria-label', 'Baisser la main')")
     await window.says("Raise hand Found, but not clear if it is on")
     await tab.run("get('hand').remove()")
     await tab.run("add('camera', 'true')")

@@ -56,7 +56,7 @@ Use a call with nobody else in it, or with one person who knows. Have the mouse 
 - [ ] In the lobby, Fifthwheel shows no call. After joining, it shows one.
 - [ ] After joining, click the extension's icon. It says that Fifthwheel is connected and a call is open, and
       gives a state for the microphone and the camera. If not, stop here and note what it says. The hand may be
-      "not clear", see below.
+      "not clear" if Meet is not in English.
 - [ ] Mute and camera match Meet, both when pressed on the pads and when clicked in Meet.
 - [ ] They still match after Meet has hidden its row of buttons, with the call in the small
       floating window, and while you present.
@@ -66,8 +66,7 @@ Use a call with nobody else in it, or with one person who knows. Have the mouse 
 - [ ] While holding to talk, stop Fifthwheel. Meet mutes.
 - [ ] With the Meet tab hidden behind another tab for ten minutes, unplug the MiniLab while
       holding to talk. Meet mutes within 3 s.
-- [ ] Raise hand works and matches. It may not: the [table below](#what-it-looks-for-in-meet) says why. The pad then
-      says "Unknown" and presses nothing, and the icon's window says "not clear if it is on". Note which.
+- [ ] Raise hand works and matches, with Meet in English. In another language the pad is dark, says "Unknown" and presses nothing.
 - [ ] Leave works.
 - [ ] With two calls open, mute acts on both and unmute does nothing.
 - [ ] Nothing stays unknown for longer than about 3 s.
@@ -103,7 +102,7 @@ state is unknown and it is never pressed. All of it is in [meet.js](meet.js).
 | Leave, which also means "in a call" | `jsname="CQylAd"` | | Good: many projects use it, with test pages in four languages. Two saw it on the real page in autumn 2026 |
 | Microphone | `jsname="hw0c9"` | `data-is-muted` | Good: [one project](https://github.com/Eden7600/sound_snoofer/blob/main/openspec/changes/google-meet-controls/observations.md) measured it in a real call in October 2026, and [others](https://github.com/ChrisRegado/streamdeck-googlemeet) use it |
 | Camera | `jsname="psRWwc"` | `data-is-muted` | Good: the same sources |
-| Raise hand | `jsname="FpSaz"` | `aria-pressed` | The button is good. The state is doubtful: [streamdeck-googlemeet](https://github.com/ChrisRegado/streamdeck-googlemeet) reads it there, but [megingjord](https://github.com/ralphm/megingjord/blob/main/extension/meet.js) says in September 2026 that Meet does not use it. If so, the hand is unknown and never pressed |
+| Raise hand | `jsname="FpSaz"` | `aria-label`: "Lower hand" when it is up, "Raise hand" when it is down | Good for the button. `aria-pressed`, tried first, was not there in a real call on 25 December 2026. [megingjord](https://github.com/ralphm/megingjord/blob/main/extension/meet.js) and [SIPMediaGW](https://github.com/Renater/SIPMediaGW/blob/main/browsing/assets/googlemeet.js) read the label on the real page. Only in English: in another language the hand is unknown and never pressed |
 
 Meet's keyboard shortcuts are not used. They switch without showing which way.
 

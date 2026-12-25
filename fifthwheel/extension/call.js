@@ -25,8 +25,9 @@ class Control {
   }
 
   read() {
-    const value = only(this.button)?.getAttribute(this.attribute);
-    return value === this.on ? true : value === this.off ? false : null;
+    // A label may go on with its keys, as in "Raise hand (ctrl + alt + h)".
+    const value = only(this.button)?.getAttribute(this.attribute) ?? "";
+    return value.startsWith(this.on) ? true : value.startsWith(this.off) ? false : null;
   }
 
   set(wanted) {

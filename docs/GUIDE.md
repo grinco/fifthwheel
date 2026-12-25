@@ -498,7 +498,7 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
 | Pad 1 | Mute or unmute |
 | Pad 2 | Hold to talk, while you are muted. Let go, and you are muted again |
 | Pad 3, Meet and Slack | Camera: hold for half a second to turn it on, press once to turn it off |
-| Pad 4 | In Google Meet: raise or lower your hand. In a Slack huddle: the page says that it cannot. While no call is open, shortly before a meeting: [open its page](#the-next-meeting) |
+| Pad 4 | In Google Meet: raise or lower your hand, if Meet is in English. In a Slack huddle: the page says that it cannot. While no call is open, shortly before a meeting: [open its page](#the-next-meeting) |
 | Pad 5, Meet and Slack | Leave the call: press twice within 3 seconds |
 | Pads 6, 7 and 8 | Write down the time of an action item, a decision or a question |
 | Dial 1 | Turn: choose the headset, the speakers or another sound device, on Linux only. Hold: the menu |
