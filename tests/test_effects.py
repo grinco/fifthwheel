@@ -204,3 +204,25 @@ async def test_what_cannot_work_is_named_and_the_sound_stays(desktop, unused_tcp
         assert EQUALISER not in desktop.run("pw-link", "-o", "-i")
         app.effects.handle(Pad(1, True), 0)
         await page.shows(lambda state: state["effects"] == "")
+
+
+async def test_an_equaliser_that_fails_does_not_stop_the_app(unused_tcp_port, monkeypatch, caplog):
+    tries = []
+
+    async def missing(_audio):
+        tries.append(1)
+        raise OSError("no more processes")
+
+    monkeypatch.setattr("fifthwheel.chain._missing", missing)
+    monkeypatch.setattr("fifthwheel.chain.RETRY_SECONDS", 0.2)
+    audio = Audio("unix:/nonexistent")
+    async with running(unused_tcp_port, audio) as (app, fake):
+        app.effects.handle(Pad(1, True), 0)
+        states = []
+        audio.speakers = ("speakers", ["mono"])
+        await until(lambda: states.append(app.effects.words()) or len(tries) > 2)
+        await menu(app, fake, 8)  # the app goes on
+        assert app.modes.over is app.effects
+        failed = states.index("Equaliser does not work")
+        assert set(states[failed:]) == {"Equaliser does not work"}  # also during the next tries
+    assert caplog.text.count("The equaliser does not work") == 1

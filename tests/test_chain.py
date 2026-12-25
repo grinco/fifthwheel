@@ -18,7 +18,7 @@ import pytest
 from conftest import Desktop
 
 from fifthwheel.audio import EQUALISER, Audio
-from fifthwheel.chain import follow_effects
+from fifthwheel.chain import SILENT, Chain, follow_effects, module
 from fifthwheel.device import Pad
 from fifthwheel.effects import Effects
 from fifthwheel.equaliser import BANDS, lowered, place_of, response
@@ -87,10 +87,11 @@ class Desk(Desktop):
         """The nodes that each playing app and the equaliser feed."""
         return self.run("pw-link", "-l")
 
-    def _app(self, *command):
+    def _app(self, *command, stdin=None):
         app = subprocess.Popen(
             command,
             env={**os.environ, **self.env},
+            stdin=stdin,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
@@ -218,6 +219,33 @@ async def test_the_bands_at_the_rate_of_the_music(desk, rate):
         assert got == pytest.approx(response(gains, hertz, rate) - down, abs=0.05), hertz
 
 
+async def test_one_running_filter_takes_every_rate(desk, monkeypatch):
+    """Also the second chain, which was silent when the filter started."""
+    starts, start = [], Chain.start
+    monkeypatch.setattr(Chain, "start", lambda *known: starts.append(1) or start(*known))
+    gains = [6.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 4.0]
+    async with following(Audio()) as effects:
+        switch(effects)
+        await until(lambda: effects.equaliser.state == "On")
+        turn(effects, gains)
+        await asyncio.sleep(0.5)
+        for rate in (44100, 192000, 48000):
+            app = desk.music(tones(HERTZ, 3, rate), rate)
+            await asyncio.sleep(1)
+            with desk.recording(rate=rate) as heard:
+                await asyncio.sleep(1.2)
+            row = desk.run("pw-top", "-b", "-n", "2").split("\n")
+            row = [line.split() for line in row if line.split()[-1:] == ["speakers"]][-1]
+            assert row[3] == str(rate)
+            for hertz in HERTZ:
+                got = 20 * np.log10(level(heard[-rate // 2 :], hertz, rate) / 0.05)
+                right = response(gains, hertz, rate) - lowered(gains)
+                assert got == pytest.approx(right, abs=0.05), (rate, hertz)
+            app.kill()
+            app.wait()
+    assert len(starts) == 1
+
+
 async def test_turning_a_band_neither_clicks_nor_gets_louder(desk):
     async with following(Audio()) as effects:
         switch(effects)
@@ -285,10 +313,28 @@ async def test_a_call_that_shares_the_sound_gets_it_unchanged(desk):
     assert level(heard[-48000:], 1000) < 0.02
 
 
+async def test_it_says_so_when_the_device_is_itself_an_effect(desk):
+    """WirePlumber leads the sound past the equaliser then, so "On" would be wrong."""
+    surround = desk._app("setpriv", "--pdeathsig", "KILL", "pw-cli", stdin=subprocess.PIPE)
+    line = module("speakers", ["front-left", "front-right"], [0.0] * 8)
+    line = line.replace(EQUALISER, "surround").replace("filter.smart = true", "")
+    surround.stdin.write(line.encode() + b"\n")
+    surround.stdin.flush()
+    await until(lambda: "surround" in desk.run("pactl", "list", "short", "sinks"))
+    async with following(Audio()) as effects:
+        switch(effects)
+        await until(lambda: effects.equaliser.state == "On")
+        desk.run("pactl", "set-default-sink", "surround")
+        await until(lambda: "itself an effect" in effects.equaliser.state)
+        assert EQUALISER not in desk.path()
+        desk.run("pactl", "set-default-sink", "speakers")
+        await until(lambda: effects.equaliser.state == "On")
+
+
 async def test_the_sound_is_normal_again_after_a_crash(desk):
     program = (
         "import asyncio; from fifthwheel.audio import Audio; from fifthwheel.effects import Effects\n"
-        "from fifthwheel.chain import follow_effects\n"
+        "from fifthwheel.chain import SILENT, Chain, follow_effects, module\n"
         "async def main():\n"
         "    effects, audio = Effects(), Audio(); effects.equaliser.on = True; await audio.read()\n"
         "    await follow_effects(effects, audio, lambda: None)\n"
@@ -310,6 +356,6 @@ async def test_it_comes_back_after_pipewire_was_restarted(desk):
         switch(effects)
         await until(lambda: effects.equaliser.state == "On")
         desk.stop()
-        await until(lambda: effects.equaliser.state == "PipeWire does not answer.")
+        await until(lambda: effects.equaliser.state == SILENT)
         desk.start()
         await until(lambda: effects.equaliser.state == "On", 15)

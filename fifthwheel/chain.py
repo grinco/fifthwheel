@@ -23,6 +23,8 @@ BLOCK_SECONDS = 0.07  # PipeWire works on up to 46 ms at once, so a change may s
 START_LOOKS, START_SECONDS = 40, 0.1  # until the sound must go through
 RETRY_SECONDS = 5.0  # after it failed
 NEEDS = "It needs PipeWire 1.4 and WirePlumber 0.5, or newer."
+SILENT = "PipeWire does not answer."
+Device = tuple[str, list[str]]  # its name, and the places of its speakers
 
 # The places of the speakers, as pactl calls them and as PipeWire does.
 PLACES = {
@@ -165,7 +167,7 @@ async def follow_effects(effects: Effects, audio: Audio, changed: Callable[[], N
     """
     equaliser = effects.equaliser
     chain: Chain | None = None
-    before: tuple[str, list[str]] | None = None  # the device that the chain is for
+    before: Device | None = None  # that the chain is for
 
     def show(state: str) -> None:
         if equaliser.state != state:
@@ -177,60 +179,70 @@ async def follow_effects(effects: Effects, audio: Audio, changed: Callable[[], N
             await asyncio.sleep(LOOK_SECONDS)
             wanted = effects.active(equaliser.name)
             device = audio.speakers or before  # no answer at all may last only a moment
-            if chain and (not wanted or device != before or not chain.runs):
-                await chain.stop()
-                chain = None
-            if not wanted:
-                show("")
-            elif chain:
-                if chain.gains != equaliser.gains:
-                    await chain.change(equaliser.gains)
-            elif not device:
-                show("There is no sound device.")
-            else:
-                show("Starting")
-                before = device
-                problem = _missing()
-                if not problem:
-                    chain = await Chain.start(audio, *device, equaliser.gains)
-                    problem = await _wait(chain, effects, audio, device[0])
-                if problem and chain:
+            problem = ""
+            try:
+                if chain and (not wanted or device != before or not chain.runs):
                     await chain.stop()
                     chain = None
-                show(problem or "On")
-                if problem:
+                if not wanted:
+                    show("")
+                elif chain:
+                    if chain.gains != equaliser.gains:
+                        await chain.change(equaliser.gains)
+                elif not device:
+                    show("There is no sound device.")
+                else:
+                    if not equaliser.failed:  # else the page would change at every try
+                        show("Starting")
+                    before = device
+                    problem = await _missing(audio)
+                    if not problem:
+                        chain = await Chain.start(audio, *device, equaliser.gains)
+                        problem = await _wait(chain, effects, audio, device[0])
+            except Exception:  # an equaliser that fails must not stop the whole app
+                log.exception("The equaliser failed")
+                problem = "Something went wrong. The log says what."
+            if problem:
+                if chain:
+                    await chain.stop()
+                    chain = None
+                if equaliser.state != problem:
                     log.warning("The equaliser does not work: %s", problem)
-                    await _pause(effects, audio, device)
+                show(problem)
+                await _pause(effects, audio, before)
+            elif chain:
+                show("On")
     finally:
         if chain:
             await chain.stop()
 
 
-def _missing() -> str:
+async def _missing(audio: Audio) -> str:
     for program in ("pw-cli", "setpriv"):
         if not shutil.which(program):
             return f"The program {program} is missing."
-    return ""
+    if audio.is_effect:  # WirePlumber leads the sound past the equaliser then
+        return "The sound device is itself an effect. Choose another one."
+    can = await audio.has_smart_filters()
+    return SILENT if can is None else "" if can else NEEDS
 
 
 async def _wait(chain: Chain, effects: Effects, audio: Audio, device: str) -> str:
     """Until the sound goes through the filter to the device. Returns what went wrong, or nothing."""
-    if not (can := await audio.has_smart_filters()):
-        return "PipeWire does not answer." if can is None else NEEDS
     for _ in range(START_LOOKS):
         await asyncio.sleep(START_SECONDS)
         await audio.read()
         if audio.equalised == device:
             return ""
         if not chain.runs:
-            return "PipeWire does not answer."
+            return SILENT
         moved = audio.speakers and audio.speakers[0] != device
         if moved or not effects.active(effects.equaliser.name):
             return ""  # the player or another device was faster, which the caller sees
     return f"The sound does not go through it. {NEEDS}"
 
 
-async def _pause(effects: Effects, audio: Audio, device: tuple[str, list[str]]) -> None:
+async def _pause(effects: Effects, audio: Audio, device: Device | None) -> None:
     """Before the next try, or until the player or another device changes something."""
     for _ in range(int(RETRY_SECONDS / START_SECONDS)):
         await asyncio.sleep(START_SECONDS)

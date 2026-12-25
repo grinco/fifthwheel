@@ -67,6 +67,7 @@ class Audio:
         # The default output and the places of its speakers. None also while nobody answers.
         self.speakers: tuple[str, list[str]] | None = None
         self.equalised: str | None = None  # the output that the equaliser plays on
+        self.is_effect = False  # the default output is itself a filter, such as virtual surround
         self.env = {**os.environ, "LC_ALL": "C.UTF-8"}
         if server:
             self.env["PULSE_SERVER"] = server
@@ -93,6 +94,10 @@ class Audio:
             self.outputs = outputs(info, everything)
             self.speakers = speakers(info, everything)
             self.equalised = equalised(everything)
+            self.is_effect = any(
+                s["name"] == info["default_sink_name"] and "node.link-group" in s["properties"]
+                for s in everything["sinks"]
+            )
             return info, everything
         except (ValueError, KeyError) as error:
             log.warning("Could not read the volumes: %r", error)
