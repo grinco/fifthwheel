@@ -600,7 +600,7 @@ Tested in software only: nobody has learned a song with it yet.
   it is pressed again. No chord sounds by itself. The player plays them on the pads or the keys, and the counter and the
   marked keys show what comes. Nothing is a mistake and no step gets a tick. The bass follows the song and not
   the player (`Sound.bass_song`), so a wrong chord never moves it. Every key sounds. The marked ones are the chord, as a
-  help: silent keys felt like a fault to the player here (issue #159). They stay in Jam and in the steps Root and Chords. Pads 13 and 14, a step, a song or a mode change also end it.
+  help: silent keys felt like a fault to the player here (issue #159). Outside Practice, keys stay silent as before. Pads 13 and 14, a step, a song or a mode change also end it.
 - **For a guitar and a bass** (issue #160), Lessons sends `stand` with its view: the chord now, the next one and the beats until
   it, the whole round, the guitar shape, and the line of Practice's bass as a tab. `/guitar` shows it in every step, and
   the main page shows the shape and the tab during Practice.

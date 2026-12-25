@@ -40,7 +40,8 @@ def tab(number: int, chord: list[int], first: int, halves: int) -> list[dict[str
     rows = {string: [""] * halves for string in STRINGS}
     for half in range(halves):
         for when, letter in line.half(first + half):
-            if when == 0 and letter not in PAUSES:
+            if letter not in PAUSES:
+                assert when == 0, "a tab has no place for this note"
                 note = tones(chord)[letter]
                 string = next(name for name, lowest in STRINGS.items() if note >= lowest)
                 rows[string][half] = str(note - STRINGS[string])
