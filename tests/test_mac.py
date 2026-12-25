@@ -46,17 +46,19 @@ async def test_the_real_program(unused_tcp_port, tmp_path):
             page = await open_page(session, unused_tcp_port)
             state = await page.settle()
             assert state["connected"] and "On a Mac" in state["lacks"]
-            assert state["call"]["mic"] == "unknown"
-
-            for message in (DIAL_9_DOWN, DIAL_9_UP):  # a tap
-                fake.keys.send_message(message)
-            assert (await page.settle())["call"]["mic"] == "unknown"
+            microphones = (await MacAudio(CoreAudio()).read())[MIC]
+            now = {True: "muted", False: "live"}[all(m.muted for m in microphones)]
+            assert state["call"]["mic"] == (now if microphones else "unknown")
+            if microphones:
+                for wanted in ("muted", "live") if now == "live" else ("live", "muted"):
+                    for message in (DIAL_9_DOWN, DIAL_9_UP):  # a tap
+                        fake.keys.send_message(message)
+                    for _ in range(20):  # 3 s
+                        if (state := await page.settle())["call"]["mic"] == wanted:
+                            break
+                    assert state["call"]["mic"] == wanted
             fake.keys.send_message(DIAL_9_DOWN)
-            fake.pad(1)
-            fake.pad(1, down=False)
             state = await page.settle()
-            assert state["call"]["mic"] == "unknown"
-            assert state["pads"][0]["role"] == "Unknown"
             assert state["pads"][2]["role"] == "Not on a Mac"
             fake.keys.send_message(DIAL_9_UP)
 
