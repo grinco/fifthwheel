@@ -28,7 +28,8 @@ class Dial:
         if old is None or position == old:
             return self.value
         if position > old:
-            return self.value + (1 - self.value) * (position - old) / (127 - old)
+            # Rounding could otherwise end a hair above 1.
+            return min(1.0, self.value + (1 - self.value) * (position - old) / (127 - old))
         return self.value * position / old
 
 
