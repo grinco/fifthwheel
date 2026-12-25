@@ -48,12 +48,30 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
 | Desktop | Reads and sets system mute and volumes; types quick actions into GNU screen or tmux |
 | Calls | Talks to the extension, and falls back to system mute when no call can be controlled |
 | Display | Serves two local pages, the main one and `/guitar`, and pushes state to them |
+| Tray | On Linux, an icon in the tray that opens the page in its own window and can quit |
 
 - **The page only displays.** It has no buttons and accepts no commands, so everything is
   done on the MiniLab and works with the page closed. The separate clickable mock-ups are
   demos; the real page has no buttons.
 - **One state object** per pad holds colour, on or off, blinking and label. Both the light
   and the card are drawn from it, so they cannot disagree by design.
+- **The page can be installed as an app,** because it has a web app manifest and icons. Chrome and
+  Safari need no service worker for that. An offline page would be of no use, so there is none.
+- **The tray icon belongs to the running program** (`tray.py`), so it is there exactly while
+  Fifthwheel runs, with or without the service. It is a StatusNotifierItem with a menu, over D-Bus.
+  It asks for its place at the start and each time a tray appears, so a panel that starts later or
+  again gets it too. It runs in a task of its own: without D-Bus or a tray, one line in the log is
+  all that happens. The tooltip says whether the MiniLab is connected. It leaves out the
+  microphone, which the page shows. GTK or Qt would bring a second loop and a large library, so it
+  uses `dbus-fast`, a small asyncio library without dependencies of its own, on Linux only.
+- **The window** (`window.py`) is Chrome's or Chromium's app window, `--app=http://127.0.0.1:<port>/`,
+  natively installed or from flatpak, else a tab in the default browser. Every click opens a new
+  window; it does not look for an open one. `systemd-run` starts the browser as a service of its
+  own. Otherwise it would be a part of Fifthwheel's service, and stopping that would close the
+  whole browser. The desktop's display settings then come from systemd, as for other apps. This
+  needs systemd 250; without `systemd-run` the browser is started directly.
+- **Quit in the menu** is the same normal stop as `Ctrl+C`. systemd starts the service again only
+  after a failure, so it stays off until the next login.
 - **It can run as a systemd user service** in the desktop session. `fifthwheel --install-service`
   writes and enables it, only when the player asks, and `--remove-service` undoes that. It starts
   after PipeWire and ends with the session. After a crash it starts again 3 s later, and gives up
@@ -539,6 +557,8 @@ It is built and tested on a made-up page only. It has never been tried on a real
   open Call mode (unless `auto_call_mode` is off) and can cause a mute. Nothing sent to the
   server can type, unmute the system mic or change any other setting. Only the MiniLab can
   unmute it. This assumes other programs run by the same user are trusted.
+- The tray icon can open the page and quit, and only programs of the same user can reach it, over
+  D-Bus. The server has no address for either.
 - The extension sends button states and the number of open calls. It never reads or sends
   names, chat, meeting titles or links.
 - From hooks it keeps only session id, folder name, state, tool name and window, in memory. For

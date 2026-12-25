@@ -15,6 +15,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from helpers import SESSION_BUS
 
 from fifthwheel import meet
 from fifthwheel.server import Display
@@ -51,6 +52,9 @@ class Chrome:
         self.answers = {}
         self.tasks = set()
         ends = [os.pipe(), os.pipe()]
+        env = dict(os.environ)
+        if SESSION_BUS:
+            env["DBUS_SESSION_BUS_ADDRESS"] = SESSION_BUS
         # High numbers, so that the shell's own 3 and 4 cannot collide with them.
         theirs = [fcntl.fcntl(fd, fcntl.F_DUPFD, 50) for fd in (ends[0][0], ends[1][1])]
         self.process = await asyncio.create_subprocess_exec(
@@ -59,7 +63,7 @@ class Chrome:
             "--disable-background-networking", "--disable-component-update",
             "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
             "--remote-debugging-pipe", "--enable-unsafe-extension-debugging", "about:blank",
-            pass_fds=theirs, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            pass_fds=theirs, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )  # fmt: skip
         for fd in (ends[0][0], ends[1][1], *theirs):
             os.close(fd)
@@ -182,14 +186,16 @@ class Rig:
             await asyncio.sleep(0.2)
 
 
-async def started_chrome(command, folder, extension):
-    """Chrome with the extension. Now and then it hangs while it starts, so it gets three tries."""
+async def started_chrome(command, folder, extension=None):
+    """Chrome, with the extension if one is given. Now and then it hangs while it starts, so it gets three tries."""
     for attempt in range(3):
         chrome = Chrome()
         await chrome.start(command, folder / f"chrome{attempt}")
         try:
-            loaded = await chrome.ask("Extensions.loadUnpacked", seconds=8, path=str(extension))
-            assert f"chrome-extension://{loaded['id']}" == meet.ORIGIN
+            await chrome.ask("Browser.getVersion", seconds=8)
+            if extension:
+                loaded = await chrome.ask("Extensions.loadUnpacked", seconds=8, path=str(extension))
+                assert f"chrome-extension://{loaded['id']}" == meet.ORIGIN
         except TimeoutError:
             await chrome.stop()
         except BaseException:
