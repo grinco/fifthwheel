@@ -1,0 +1,30 @@
+// The view Effects: the equaliser's curve. Its pads and dials are drawn by app.js.
+"use strict";
+
+const CURVE = { left: 80, right: 1190, top: 10, bottom: 300, most: 18 }; // dB at the top
+
+function drawEffects(root, state) {
+  const { left, right, top, bottom, most } = CURVE;
+  const x = (at) => left + at * (right - left);
+  const y = (gain) => (top + bottom) / 2 - (Math.max(-most, Math.min(most, gain)) / most) * ((bottom - top) / 2);
+  const heard = state.on && state.all_on;
+  const chart = svg("svg", { viewBox: "0 0 1200 356", role: "img",
+    "aria-label": `Curve: ${state.bands.map((band) => `${band.name} ${band.gain} dB`).join(", ")}` });
+  for (const [gain, text] of [[12, "+12 dB"], [0, "Flat"], [-12, "-12 dB"]]) {
+    chart.append(svg("path", { d: `M${left} ${y(gain)}H${right}`, stroke: gain ? "#6a5a78" : "#c3b6d1", "stroke-width": gain ? 1 : 2, "stroke-dasharray": gain ? "6 6" : "" }),
+      svg("text", { x: left - 8, y: y(gain), class: "chart-side" }, text));
+  }
+  const line = state.curve.map(([at, gain]) => `${x(at).toFixed(1)} ${y(gain).toFixed(1)}`).join("L");
+  if (heard) chart.append(svg("path", { d: `M${x(0)} ${y(0)}L${line}L${x(1)} ${y(0)}Z`, fill: "#ffd24a", opacity: 0.25 }));
+  chart.append(svg("path", { d: `M${line}`, fill: "none", stroke: heard ? "#ffd24a" : "#c3b6d1", "stroke-width": 5, "stroke-dasharray": heard ? "" : "12 10" }));
+  state.bands.forEach((band, i) => chart.append(
+    svg("circle", { cx: x(band.at), cy: y(band.gain), r: 11, fill: band.gain ? "#f8f3ff" : "#231a2e", stroke: "#f8f3ff", "stroke-width": 3 }),
+    svg("text", { x: x(band.at), y: 324, class: "chart-name" }, `${i + 1} ${band.name}`),
+    svg("text", { x: x(band.at), y: 348, class: "chart-hertz" }, band.hertz)));
+  const hint = heard ? "Pad 1 turns it off, to compare."
+    : `You hear the normal sound. Pad ${state.all_on ? 1 : 7} turns ${state.all_on ? "it" : "all effects"} on.`;
+  root.replaceChildren(
+    el("div", "effects-title", el("h1", "", state.effect), el("strong", heard ? "effects-on" : "effects-off", heard ? "On" : state.on ? "On, but all effects are off" : "Off"), el("strong", "", state.curve_name), el("span", "", hint), el("span", "effects-back", "Back: hold dial 1, then pad 8")),
+    chart,
+    el("p", "", state.message));
+}

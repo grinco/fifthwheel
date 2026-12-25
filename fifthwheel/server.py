@@ -32,6 +32,8 @@ FILES = {
     "/call.js": "call.js",
     "/call.css": "call.css",
     "/code.js": "code.js",
+    "/effects.js": "effects.js",
+    "/effects.css": "effects.css",
     "/app.js": "app.js",
     "/app.webmanifest": "app.webmanifest",  # with it, a browser can install the page as an app
     "/icon.svg": "icon.svg",
