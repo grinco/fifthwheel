@@ -319,7 +319,7 @@ leave copy mode first (press `q`).
    ```
 
 2. Open Code. If it is open already, go to Jam and back.
-3. Turn dial 5 all the way up. Your sets come after the two built-in ones, and the page says "your own".
+3. Turn dial 5 down a little, then all the way up. Your sets come after the two built-in ones, and the page says "your own".
 4. Press a pad once to see its text, and again within 3 seconds to send it.
 
 Each line below `name` is one pad, from pad 9 on: first its name, then the text to send, both in quotes. For

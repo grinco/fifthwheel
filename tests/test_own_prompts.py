@@ -46,7 +46,8 @@ def test_the_example_in_the_guide_can_be_sent(file):
     file.write_text(example)
     code = begin(file)
     assert code.mistakes == []
-    turn(code, 0, 127)
+    assert turn(code, 127) == "Daily"  # the dial may be at its end already
+    assert turn(code, 110, 127) not in ACTIONS  # so the guide says: down a little, then up
     prompts = re.findall(r'^ *"(.+)" = "(.+)"$', example, re.MULTILINE)
     assert len(prompts) >= 3
     for pad, (label, text) in enumerate(prompts, start=9):
@@ -115,6 +116,13 @@ def test_a_wrong_set_is_explained_and_the_others_stay(text, words):
         (mistake,) = mistakes
         assert mistake.startswith("prompts.toml: ")
         assert words in mistake or left  # the numbers of sets and lines are then others
+
+
+def test_a_missing_quote_is_found_in_its_own_line():
+    text = "# Mine\n" + a_set() + a_set('Ask = "Go on\n', '"Second"')
+    line = text.splitlines().index('Ask = "Go on') + 1
+    (mistake,) = read(text, BUILT_IN)[1]
+    assert f"set number 2 has a mistake in line {line}." in mistake
 
 
 def test_what_does_not_fit():
