@@ -220,8 +220,8 @@ def writes(monkeypatch):
     save = memory.save
 
     def count(file, text):
-        written.append(json.loads(text))
         save(file, text)
+        written.append(json.loads(text))
 
     monkeypatch.setattr(memory, "save", count)
     return written
