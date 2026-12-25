@@ -26,10 +26,13 @@ class Process(NamedTuple):
 
 
 def process(pid: int) -> Process | None:
+    """None also for one that has ended, but whose parent has not asked for its result yet."""
     try:
         with open(f"/proc/{pid}/stat", encoding="utf-8", errors="replace") as file:
             fields = file.read().rpartition(")")[2].split()
     except OSError:
+        return None
+    if fields[0] in "ZX":
         return None
     parent, group, tty, front, started = (int(fields[i]) for i in (1, 2, 4, 5, 19))
     name = f"/dev/pts/{os.minor(tty)}" if os.major(tty) == 136 else ""

@@ -99,6 +99,18 @@ def test_reports_the_window_that_claudes_keys_come_from(monkeypatch, parents, in
     assert read_report({**GOOD, "place": found}).place == place
 
 
+def test_a_process_that_ended_is_gone_before_its_parent_asks():
+    """As a Claude that was killed, while tmux or a shell has not asked for its result yet."""
+    ended = subprocess.Popen(["sleep", "60"])
+    assert hook.process(ended.pid)
+    ended.kill()
+    os.waitid(os.P_PID, ended.pid, os.WEXITED | os.WNOWAIT)  # it ended, and is still listed
+    try:
+        assert hook.process(ended.pid) is None
+    finally:
+        ended.wait()
+
+
 @pytest.mark.parametrize("event", [b"not json", b"", b"[]", b"{}"])
 async def test_script_is_quiet_about_anything_wrong(door, event):
     port, heard = door
