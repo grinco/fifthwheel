@@ -799,6 +799,9 @@ async def test_every_mode_has_its_part_of_the_page(unused_tcp_port):
     page = (Path(sound.__file__).parent / "static/index.html").read_text()
     async with running(unused_tcp_port) as (app, _):
         assert len(app.modes.modes) == 4
+        hints = page[page.index('<ul id="hints"') : page.index("</footer>")]
+        for control in ("Hold dial 1", "Tap dial 9", "Hold dial 9", "Bank button"):
+            assert f"<b>{control}</b>" in hints
         for mode in app.modes.modes:
             name = mode.name.lower()
             assert f'<section id="{name}"' in page and f'<script src="{name}.js"' in page

@@ -51,5 +51,5 @@ function drawJam(_root, state) {
   drawGuitar(state.guitar, state.bass);
   $("scale").textContent = `${state.home} ${state.scale_name}: ${state.scale.join(" ")}`;
   drawKeys(state.keys);
-  $("beat").replaceChildren(el("strong", "", state.style), ` style, ${state.beat.name} beat, `, el("strong", "", `${state.beat.bpm} BPM`), `, ${state.beat.playing ? "playing" : "stopped"}. ${state.chord_mode}`);
+  $("beat").replaceChildren(el("strong", "", state.style), ` style, ${state.beat.name} beat, `, el("strong", "", `${state.beat.bpm} BPM`), `, ${state.beat.playing ? "playing" : "stopped"}. ${state.chord_mode}, tap dial 1 to change`);
 }
