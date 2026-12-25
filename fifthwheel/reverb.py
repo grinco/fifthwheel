@@ -6,7 +6,6 @@ SEND = 91  # the MIDI controller for how much of a channel goes into the reverb
 CHORDS_SHARE, ROOT_SHARE, DRUMS_SHARE = 1.0, 0.5, 0.2
 SMALLEST, LARGEST = 0.2, 0.8  # above that, FluidSynth's reverb gets louder and louder
 DARKEST = 0.7  # above that, it has hardly any tail
-LOUDER_DB = 1.2  # what a full reverb adds to keys and chords, so they are turned down by it
 
 
 def room(size: float, brightness: float) -> tuple[float, float, float]:
@@ -22,3 +21,9 @@ def send(amount: float, share: float = 1.0) -> int:
 def lower(decibels: float) -> float:
     """What to multiply a MIDI volume with, for this many dB less."""
     return float(10 ** (-decibels / 40))
+
+
+def louder(amount: float, size: float) -> float:
+    """About how many dB this adds to keys and chords, so they are turned down by it. In a small
+    room it is 1.2 dB with FluidSynth 2.6 but nearly nothing with 2.3, so this is in between."""
+    return amount**2 * (0.8 + 0.4 * size)

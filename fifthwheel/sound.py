@@ -336,7 +336,7 @@ class Synth:
             self._synth.cc(channel, reverb.SEND, reverb.send(music, share))
         self._synth.cc(VOICE, reverb.SEND, reverb.send(voice))
         self._synth.reverb(*reverb.room(size, brightness))
-        self._louder["reverb"] = music**2 * reverb.LOUDER_DB
+        self._louder["reverb"] = reverb.louder(music, size)
         self._level_music()
 
     def reverb_off(self) -> None:

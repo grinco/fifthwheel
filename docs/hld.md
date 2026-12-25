@@ -841,7 +841,7 @@ have no effect until section 4.4 is built. A view over any mode (section 3.1).
   the bass nothing extra, or it turns to mud. All drums of a kit share one MIDI channel, so the kick cannot get less than the snare. That is why the whole kit gets
   little. The chime and the sound of Code get nothing extra either. What the font sends by itself, for the bass 29 dB below its sound, goes
   into the chosen room too.
-- **How the loudness stays:** a full reverb adds about 1.2 dB, and a full echo 1 dB. The keys and chords go down by as much, through their MIDI volume, so it is
+- **How the loudness stays:** a full reverb adds about 1.2 dB, and a full echo 1 dB. The older FluidSynth 2.3 adds nearly nothing in a small room, so there the correction is 0.8 dB. The keys and chords go down by as much, through their MIDI volume, so it is
   on the tape too. FluidSynth's reverb gets louder with its size, so the size stops at 0.8 of 1 and its level goes down as it grows.
 - **Echo:** a repeat is as long as its key was held, and gets the tempo and settings of the moment when the key was pressed. A turn of the
   tempo changes the next keys, not the repeats that are on their way. It ends at once with another mode, another instrument, a lost MiniLab, or when it is
