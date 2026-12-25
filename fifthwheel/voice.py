@@ -123,7 +123,7 @@ class Voice:
     ) -> None:
         self.jam, self.synth, self.microphone = jam, synth, microphone
         self.effects, self.tuning, self.recorder = effects, effects.tuning, recorder
-        self._polish: Polish = ()  # as last chosen: with all effects off, it waits like that
+        self._makes_room = True  # the music, where somebody sings. Not with all effects off
         self.state = State.NONE  # of the new take
         self.take: Take | None = None  # the one that can be heard
         self.silent = False
@@ -324,12 +324,10 @@ class Voice:
         tuning, jam = self.tuning, self.jam
         note = tuning.note if tuning.choice == ONE else None
         polish = self.effects.for_voice(jam.bpm)
-        if polish is not None:
-            if not polish["repeat"]:
-                polish |= {"times": 0, "delay": 0}  # no reason to tune it again
-            self._polish = tuple(sorted(polish.items()))
+        if not polish["repeat"]:
+            polish |= {"times": 0, "delay": 0}  # no reason to tune it again
         notes = (tuning.choice, tuning.robot, note) if tuning.on else None
-        return Want(jam.home, jam.style.name, notes, self._polish)
+        return Want(jam.home, jam.style.name, notes, tuple(sorted(polish.items())))
 
     def _make(self, take: Take, cut: Cut | None = None, heard: list[bytes] | None = None) -> None:
         want = self._making = self._wanted()
@@ -453,6 +451,12 @@ class Voice:
         """Where somebody sings from this bar on, in seconds. Each place is named once."""
         take = self.take
         assert take
+        before, self._makes_room = self._makes_room, self.effects.all_on
+        if not self._makes_room:
+            if before:
+                self.synth.end_room()
+            return []
+        fresh = fresh or not before
         if take.places == [(0.0, FOR_EVER)]:
             return take.places if fresh else []
         length = 60 * BAR / take.bpm

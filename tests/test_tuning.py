@@ -1,6 +1,7 @@
 """The tuner on made-up voices whose pitch is known, and a take in the synth and in a recording."""
 
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -366,6 +367,9 @@ def test_only_what_changes_the_sound_makes_the_tuner_work_again(tmp_path):
     assert dict(evened.polish)["even"] > 0 and before != evened
     effects.handle(Pad(PAD_ALL, True), 0)
     assert voice._wanted() == evened  # both sounds are ready
+    effects.warmth.on = True  # also what is changed meanwhile
+    assert dict(voice._wanted().polish)["warm"] > 0
+    effects.warmth.on = False
     effects.handle(Pad(PAD_ALL, True), 0)
     effects.echo.dials[3].set(2)  # while the echo is off
     assert voice._wanted() == evened
@@ -403,6 +407,12 @@ def test_the_music_makes_room_once_for_each_place(tmp_path, later):
         (0.08, 1 + late), (3 + late, 5 + late), (7 + late, 9 + late),
     ]  # fmt: skip
     assert rooms([(0.0, FOR_EVER)], range(1, 6), fresh=1) == [(2, FOR_EVER + 2)]
+    ended = []
+    voice.synth = SimpleNamespace(end_room=lambda: ended.append(1))
+    voice.effects.all_on = False
+    assert rooms([(0.5, 3.5)], range(3)) == [] and ended == [1]
+    voice.effects.all_on = True
+    assert rooms([(0.5, 3.5)], range(1, 3), fresh=9)[0] == (2.08, 3.5 + late)
     # It comes in again in the middle of a round.
     assert rooms([(0.5, 3.5)], range(1, 3), fresh=1)[0] == (2.08, 3.5 + late)
 

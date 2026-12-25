@@ -140,7 +140,8 @@ async def test_a_take_starts_and_ends_on_the_bar(studio, unused_tcp_port, tmp_pa
     print("late by ms", np.round(late, 1))
     # From the speakers to this input it takes one or two rounds of 5 ms more than to a singer.
     # On a busy computer one round of 5.3 ms may slip, and FluidSynth 2.3 is exact only to 1.5 ms.
-    assert np.ptp(late) < 7 and -8 < late.min() and late.max() < 13
+    first, last = (-8, 3) if OLD else (-2, 13)
+    assert np.ptp(late) < 7 and first < late.min() and late.max() < last
 
 
 def hits_late_by(take, app):

@@ -143,7 +143,9 @@ def test_what_a_take_gets():
     assert chosen == {"even": 0.3, "warm": 0.25, "repeat": 0.8, "times": 4, "delay": 0.5}
     assert len(voice_effects.polish(take, 48000, **chosen)) == 48000 + 4 * 24000
     push(effects, 7)
-    assert effects.for_voice(120) is None  # as it was sung
+    assert (
+        effects.for_voice(120) == chosen
+    )  # it waits for that, and the take is heard as it was sung
 
 
 async def test_the_page_and_the_lights_and_a_new_start(unused_tcp_port, tmp_path):

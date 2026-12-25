@@ -761,8 +761,8 @@ on purpose: the loop is about to play.
 - **Loudness of the loop:** at full, it is 4 dB softer than the keys at full. With every volume at full, eight layers of one held note each, every instrument among them,
   added up to 0.9 dB to the highest peaks of 1152 renders (every beat, six keys), and the four repeats of a full echo add more. So the top volume of everything went down 1.7 dB, to 0.42.
   With it, none of 1920 renders in one key clips, with and without eight layers, reverb and echo. The loudest is at 0.97 of full scale.
-- **With a sung take on top,** also at full, six of the loudest beats with loop, reverb and echo were measured. They reach 0.89 of full scale without a voice, and 0.90 with a
-  made-up one. The loudest sound that a take can hold, almost a square wave, reaches 1.09 and clips. Against that the top volume would have to go down 0.7 dB more, to 0.385. Open: it is no voice, and happens only with every volume at full.
+- **With a sung take on top,** also at full, six of the loudest beats with loop, reverb and echo were measured. They reach 0.89 of full scale without a voice, 0.90 with a
+  made-up one, and just under 1.00 with four of them and an echo at full on the voice as well. The loudest sound that a take can hold, almost a square wave, reaches 1.09 and clips. Against that the top volume would have to go down 0.7 dB more, to 0.385. Open: it is no voice, and happens only with every volume at full.
 - **Effects:** the loop gets the reverb of the keys (section 4.5). It gets no echo, also when its keys were played with one.
 - **It ends** with the beat, and starts from its first bar with the next one. Another mode stops the sound and keeps the loop. A stop of the app
   forgets it: a start is silent, and what the player wants to keep is a recording.
@@ -814,7 +814,7 @@ without further work. Tried without a sound card: a take of 60 s loads in 5 ms, 
 to a hundredth of a millisecond. During a beat at 160 BPM, 12 takes of 60 s loaded in 2 ms, 6 at most, and the sound card missed no block. The alternative, a second player next to the synth, has its own clock and would drift.
 
 - **The start:** what a singer hears comes out of the speakers late, and what they sing goes in late. Both delays are asked from PipeWire
-  at each take, with one round of each device's clock, and the take is moved earlier by their sum. On a made-up desktop at 44.1, 48 and 96 kHz, drums that went back in as the voice were 3 to 11 ms late.
+  at each take, with one round of each device's clock, and the take is moved earlier by their sum. On a made-up desktop at 44.1, 48 and 96 kHz, drums that went back in as the voice were 3 to 12 ms late.
   We put 5 to 10 of these down to the way back in that test. Within a take nothing moved, except by one round of 5 ms when the computer was very busy. With the older
   PipeWire 1.0 and FluidSynth 2.3 of Ubuntu 24.04 in a container, without priority for sound, the drums were between 7 ms early and 1 ms late, and up to 5 ms apart within a take. No real card or Bluetooth was tried. So the microphone stays open for that long after the last bar, and at most 0.5 s, or the end would be missing. The 0.1 s before the first bar is kept too, for
   the dial below. A delay that a device does not say counts as 0. The player can correct what is left with dial 4 of Tuning, 100 ms earlier to 100 ms later. That correction is remembered.
@@ -912,7 +912,7 @@ work on the sung take of section 4.4. A view over any mode (section 3.1).
   then the synth drops old notes, and all still end. At most 80 repeats are on their way. A key beyond that sounds without any.
 - **The voice** goes through `voice_effects.py`: plain functions on a list of samples, at any sample rate, without anything of the app. They run in the process that
   tunes a take, because numpy is slow to load. With an echo the result is longer than the take.
-- **All effects off** also leaves out the filter against rumble and the softer "s", so a take is heard as it was sung.
+- **All effects off** also leaves out the room that the music makes for a voice, the filter against rumble and the softer "s", so a take is heard as it was sung.
 
 | Measured, without a sound card | Result |
 |---|---|

@@ -99,14 +99,13 @@ class Effects:
         """How often, and after how many beats."""
         return self.echo.dials[2].number, simple.LENGTHS[self.echo.dials[3].number][1]
 
-    def for_voice(self, bpm: int) -> dict[str, float] | None:
-        """For `voice_effects.polish`. None when the take is to be heard as it was sung."""
-        if not self.all_on:
-            return None
+    def for_voice(self, bpm: int) -> dict[str, float]:
+        """For `voice_effects.polish`. Also while all effects are off, when the take is heard as it
+        was sung: so the other sound of it is ready when they are turned on again."""
         amounts = {
-            "even": self.active("Even out") * self.even_out.amounts[0],
-            "warm": self.active("Warmth") * self.warmth.amounts[0],
-            "repeat": self.active("Echo") * self.echo.amounts[1],
+            "even": self.even_out.on * self.even_out.amounts[0],
+            "warm": self.warmth.on * self.warmth.amounts[0],
+            "repeat": self.echo.on * self.echo.amounts[1],
         }
         times, beats = self._repeating()
         return amounts | {"times": times, "delay": beats * 60 / bpm}
