@@ -35,7 +35,7 @@ class FakeMode:
     def __init__(self, name: str = "Other") -> None:
         self.name = name
         self.events: list = []
-        self.stops = 0
+        self.stops = self.silenced = 0
 
     def handle(self, event, _now: float) -> None:
         self.events.append(event)
@@ -44,6 +44,9 @@ class FakeMode:
 
     def stop(self) -> None:
         self.stops += 1
+
+    def stop_playing(self) -> None:
+        self.silenced += 1
 
     def forget_dials(self) -> None: ...
 

@@ -4,6 +4,7 @@ SEND = 91  # the MIDI controller for how much of a channel goes into the reverb
 # Of what the keys get. The bass gets none, and the drums little: the kick is on the same
 # channel as the rest of its kit, and low notes in a reverb turn to mud.
 CHORDS_SHARE, ROOT_SHARE, DRUMS_SHARE = 1.0, 0.5, 0.2
+CHORUS_SHARE = 1.4  # of the chords in a chorus, up to the most that MIDI has
 SMALLEST, LARGEST = 0.2, 0.8  # above that, FluidSynth's reverb gets louder and louder
 DARKEST = 0.7  # above that, it has hardly any tail
 
@@ -15,7 +16,7 @@ def room(size: float, brightness: float) -> tuple[float, float, float]:
 
 
 def send(amount: float, share: float = 1.0) -> int:
-    return round(127 * amount * share)
+    return min(127, round(127 * amount * share))
 
 
 def lower(decibels: float) -> float:

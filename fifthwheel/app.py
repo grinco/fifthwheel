@@ -20,7 +20,7 @@ from .audio_mac import MacAudio
 from .call import DATA, Call, mute_if_left_open, watch_camera
 from .chain import follow_effects
 from .code import Code, work
-from .device import BankButton, DialAt, MiniLab, Pad, decode
+from .device import BankButton, DialAt, MiniLab, Pad, Shift, decode
 from .effects import Effects
 from .focus import BREAK
 from .jam import Jam
@@ -125,14 +125,20 @@ class Fifthwheel:
         elif isinstance(event, DialAt) and event.number == OWN:
             self.jam.handle(event, now)  # Fifthwheel's own volume, in every mode
         else:
+            if isinstance(event, Shift) and self.mixer.held:
+                self.modes.close_menu()  # the pads are the mixer's, so Shift opens no menu
             self.modes.handle(event, now)
         if self.mixer.pending:
             self._audio_changed.set()
         self._light_changed.set()
         self._changed.set()
-        # The MiniLab may change lights itself when a pad or the bank button is used.
+        # The MiniLab may change lights itself when a pad or the bank button is used. With Shift
+        # it does, by its manual: one pad shows which memory is on.
         if isinstance(event, BankButton):
             self._relight(*range(1, 17))
+        elif isinstance(event, Shift):
+            self._relight(*range(1, 17))
+            self._loop.call_later(SETTLE_SECONDS, self._relight, *range(1, 17))
         elif isinstance(event, Pad) and not event.down:
             self._relight(event.number)
             self._loop.call_later(SETTLE_SECONDS, self._relight, event.number)

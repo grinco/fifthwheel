@@ -19,10 +19,11 @@ volumes, calls and Claude Code sessions.
 - **A screen for the guitarist.** It shows the chord, its shape and where to put the capo. A
   bass player sees the root and fifth.
 - **A drummer.** Four beats for each style, each in a simple and a busier version, a fill and tap tempo.
-- **A bass player,** if you have none. A bass line for every beat follows your chords. Turn it on in Tracks.
+- **A bass player,** if you have none. A bass line for every beat follows your chords. Turn it on with Shift, then pad 5.
 - **A loop from the keys.** Play a few bars, and they come round again in time with the drums. Play up to eight layers over each other.
 - **Chords that repeat.** Play a round once, and it goes on by itself in time with the drums. Both hands are
   then free for a melody.
+- **A verse, a chorus and a whole song.** One pad goes from the verse to the chorus and back. Hold it, and a backing track plays from start to end.
 - **Reverb and echo.** Put the music in a small room or a big hall, or let each key repeat in time with the beat.
 - **Recording.** Save what you play as a sound file, to listen to later or to open in GarageBand. Only Fifthwheel's own
   sound is in it.
@@ -34,7 +35,7 @@ volumes, calls and Claude Code sessions.
 - **An equaliser.** Eight dials for the bass, voices and highs of all that you hear, with ready-made curves. On Linux only.
 
 **Status:** Jam works and has been played on a real MiniLab, though not yet with a guitarist.
-The styles, their drums, the bass, the repeating chords, the loop, the effects and the recordings are new, and no player has judged them yet. Nobody has learned a song with Lessons yet.
+The styles, their drums, the bass, the repeating chords, the loop, the verse and chorus, the effects and the recordings are new, and no player has judged them yet. Nobody has learned a song with Lessons yet.
 The mixer is new: the microphone, speakers and Spotify have been tried for real, games, Chrome
 and Slack have not.
 It runs on a Linux desktop. [On a Mac](#on-a-mac) not everything works, and nobody has tried
@@ -144,7 +145,8 @@ The [guide](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md) explai
 |---|---|
 | Play | Pads 1-6 are chords. For drums, press the bank button and then the sixth pad, which is pad 14 |
 | Switch chords between sticky and hold | Tap dial 1 |
-| Switch modes | Hold dial 1 down for half a second, then press pad 1, 2, 3 or 4 |
+| Switch modes | Tap Shift, let go, then press pad 1 for Jam, 2 for Lessons, 3 for Call or 4 for Code. In Jam, pad 1 opens [Tracks](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#tracks-build-a-song-in-layers), and once more goes back |
+| Stop everything | Tap Shift twice |
 | Mute the microphone | Tap dial 9 |
 
 ### The tray icon and the window

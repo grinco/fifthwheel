@@ -320,7 +320,7 @@ def test_every_way_to_end_leaves_a_whole_file(player, end):
     modes.handle(Pad(7, True), 0.7)
     player.jam.handle(Pad(1, True, 100), 0.8)
     player.play(1050)
-    assert player.words() == "Recording 0:01. To stop: hold dial 1, then press pad 7."
+    assert player.words() == "Recording 0:01. To stop: tap Shift, then press pad 7."
     end(player, modes)
     assert not player.recorder.on
     file = player.file()
