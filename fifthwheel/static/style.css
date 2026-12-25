@@ -7,6 +7,8 @@ header { display: flex; align-items: center; gap: 28px; padding: 14px 40px; }
 header strong { font-size: 22px; }
 #mode:not(:empty) { padding: 8px 18px; border-radius: 22px; background: var(--text); color: var(--ink); font-weight: 500; }
 #mic, #camera { padding: 6px 14px; border-radius: 8px; color: var(--ink); font-weight: 700; }
+#next-meeting { flex: none; font-weight: 700; }
+#next-meeting:empty { display: none; }
 #claude { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); }
 #claude-news:not(:empty) { display: inline-block; max-width: 100%; margin-right: 14px; padding: 6px 14px; overflow: hidden; text-overflow: ellipsis;
   vertical-align: middle; border-radius: 8px; background: var(--yellow); color: var(--ink); font-weight: 700; }
@@ -91,6 +93,14 @@ footer { padding: 14px 40px 20px; background: var(--deep); display: grid; gap: 1
 /* 0.25 s on and 0.25 s off, as the lights do. */
 .blink { animation: blink 0.5s steps(1) infinite; }
 @keyframes blink { 50% { background: var(--off); color: var(--soft); } }
+/* The minutes to the next meeting come on top of the rest, so make room for them. */
+@media (max-width: 1500px) {
+  header:has(#next-meeting:not(:empty)) { gap: 16px; }
+  #next-meeting:not(:empty) ~ #call-time:not(:empty) ~ #status:not(.bad) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 1099px) {
+  header:has(#next-meeting:not(:empty)) { flex-wrap: wrap; row-gap: 8px; }
+}
 /* On a computer screen everything fits without scrolling. */
 @media (min-width: 1100px) and (min-height: 760px) {
   body { height: 100vh; }

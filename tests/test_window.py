@@ -63,6 +63,22 @@ async def test_without_systemd_it_starts_the_browser_itself(desk):
     assert asyncio.get_running_loop().time() - started < 4  # it does not wait for the browser
 
 
+async def test_a_meeting_opens_in_the_default_browser_and_stays_out_of_the_logs(desk, monkeypatch):
+    monkeypatch.setattr("sys.platform", "linux")
+    link = "https://meet.google.com/abc-defg-hij"
+    assert not window.open_link(link)
+    systemd, browser = desk.add("systemd-run"), desk.add("xdg-open")
+    desk.add("google-chrome")
+    assert window.open_link(link)
+    assert await desk.opened() == [
+        systemd, "--user", "--collect", "--quiet", "--property=ExitType=cgroup",
+        # systemd logs the description, which is the whole command if there is none.
+        "--description=Fifthwheel opens a meeting",
+        "--property=StandardOutput=null", "--property=StandardError=null", "--",
+        browser, link, "",
+    ]  # fmt: skip
+
+
 def test_which_browser(desk, caplog):
     assert window.browser(PAGE) is None
     window.open_window(PAGE)

@@ -26,6 +26,7 @@ from .lessons import Lessons
 from .meet import Link
 from .mixer import OWN, SHOW_SECONDS, Mixer
 from .modes import Mode, Modes
+from .next_meeting import NextMeeting, address
 from .outputs import follow_choice
 from .pads import PadState
 from .quiet import Quiet
@@ -66,6 +67,7 @@ class Fifthwheel:
         quiet: bool = True,  # music and games go down during a Meet call
         songs: Path | None = None,  # the file with the player's own songs for Lessons
         prompts: Path | None = None,  # and the one with their own prompts for Code
+        calendar: str = "",  # its secret address. "" leaves the next meeting out
     ) -> None:
         self.synth = synth
         self.audio = audio
@@ -76,7 +78,8 @@ class Fifthwheel:
         self.data = data
         self._memory = data / "settings.json"
         self.link = Link(self._follow_call)
-        self.call = Call(self.mixer, self.link, data)
+        self.meeting = NextMeeting(calendar)
+        self.call = Call(self.mixer, self.link, data, meeting=self.meeting)
         self.auto_call = auto_call
         self.code = Code(own=prompts)
         self._owed = data / "quiet.json"  # the volumes from before a call
@@ -146,6 +149,7 @@ class Fifthwheel:
             "focus": self.code.focus.view(
                 time.monotonic(), self.modes.current.name, bool(call["in_call"])
             ),
+            "next_meeting": self.meeting.header(),
             "lacks": system.MAC_LACKS if system.MAC else "",
             "connected": self.minilab.connected,
         }
@@ -229,6 +233,7 @@ class Fifthwheel:
             if not system.MAC:
                 tasks.create_task(watch_camera(self.call))
             tasks.create_task(work(self.code, self._refresh))
+            tasks.create_task(self.meeting.follow(self._refresh))
             if self.audio:
                 tasks.create_task(self._listen(self.audio))
                 tasks.create_task(self._mix(self.audio))
@@ -428,6 +433,7 @@ async def serve(port: int) -> None:
         quiet=quiet_in_calls(file),
         songs=songs,
         prompts=prompts,
+        calendar=address(file),
     )
     running = asyncio.create_task(app.run())
     icon = None

@@ -48,6 +48,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
 | Sessions | Turns hook events into one state per Claude session |
 | Desktop | Reads and sets system mute and volumes; types quick actions into GNU screen or tmux |
 | Calls | Talks to the extension, and falls back to system mute when no call can be controlled |
+| Next meeting | Reads the player's calendar, if asked to, and opens a meeting's link (section 6.6) |
 | Display | Serves two local pages, the main one and `/guitar`, and pushes state to them |
 | Tray | On Linux, an icon in the tray that opens the page in its own window and can quit |
 
@@ -681,7 +682,7 @@ microphones and a made-up Meet, not on a real call.
 | 1 Mute | Meet's own mute | System microphone mute |
 | 2 Hold to talk | Meet's own mute | System microphone mute |
 | 3 Camera | Meet's own camera button | Off: Linux has no system camera switch |
-| 4 Raise hand | Raise or lower | Off |
+| 4 Raise hand | Raise or lower | Join, from 10 minutes before the start of a meeting until 10 minutes after it (section 6.6). Otherwise off |
 | 5 Leave | Two presses within 3 s | Off |
 | 6-8 Marks | Action item, decision, question | The same |
 
@@ -820,6 +821,47 @@ before that drops the choice. Linux only: on a Mac the page says that it is not 
 - The switch has a task of its own, so muting the microphone never waits for it.
 - Fifthwheel does not remember the device. PipeWire does.
 
+### 6.6 The next meeting
+
+Off until the player writes `calendar = "https://..."` in `~/.config/fifthwheel/config.toml`. Tested
+with made-up calendars only.
+
+- **A program of its own reads the calendar** (`calendar_reader.py`), once every 5 minutes. It gets
+  the address on its standard input, fetches the calendar, and answers with the start, the end and
+  the join link of the next 12 hours. Then it ends, and everything else in the calendar is gone with
+  it. A thread would hold up the music, and nothing could stop it: 4.6 MB with 5000 events take about
+  2 s. The app ends the program after 60 s.
+- **Limits:** 20 MB, 3 redirects, 1 GB of memory, 1 s of computing for one series of events. An event
+  that is damaged or takes longer is left out, and the log says how many. So one odd invitation
+  cannot switch the rest off.
+- **After a failure** it tries again after 1 minute, then 2, 4, 8, 16 and at most 30. The page says
+  "Calendar not available". What was known before still counts, because it is at most 12 hours.
+- **The wait goes by the clock on the wall,** so it looks at the calendar within 10 s of the computer waking up.
+- **Left out:** all-day events, cancelled ones, and those the player declined. Only the player's own
+  answer counts. Who that is comes from the address or the calendar's name, where Google puts
+  the email address. If neither has one, nothing counts as declined.
+- **Times** are compared in UTC. A time without a zone is in the calendar's zone (`X-WR-TIMEZONE`),
+  or else in the computer's.
+- **Which meeting:** the next one to start, if that is within 10 minutes. Else one that started less
+  than 10 minutes ago and has not ended. Else the next one. If two start together, one with a link
+  comes first. The pad follows the same rule, but looks only at meetings with a link, and its card
+  says when that one starts. So a break in the calendar does not take the pad away.
+- **Which link:** the first one that is allowed (section 7), looking at the calendar's own fields first:
+  `X-GOOGLE-CONFERENCE`, `CONFERENCE`, `X-MICROSOFT-SKYPETEAMSMEETINGURL`, then `URL`,
+  `LOCATION`, and the description last, because it often has other links.
+- **Pad 4 is Join** in Call mode, while no Meet call is open and the extension was not lost in one.
+  A press opens the link in the default browser and does nothing more. Joining is a click in Meet.
+  A second press within 3 s does nothing. For 5 s the page says "Opening the meeting in your browser".
+  It does not say that it opened, because the browser gives no answer.
+- **When a call begins, ends or is lost,** pad 4 does nothing for 1 s, if there is a calendar. This holds
+  even without a meeting to join, because news from the calendar can come at that moment. So a press meant for
+  Join never raises the hand, and one meant for the hand never opens a page.
+- **The page** has the minutes in Call mode. The top line has them in every mode for the last 10.
+- **Libraries:** `icalendar` (BSD) reads the format, and `recurring-ical-events` (LGPL 3 or later)
+  works out repeated events with their exceptions. That is hard to get right in own code. With what they
+  need they take about 8 MB, a third of it time zones. Only the reader loads them. The LGPL
+  allows use from a program with another licence; the package does not contain them.
+
 ## 7. Safety and privacy
 
 - The server listens on 127.0.0.1 only and rejects requests with another `Host` or a
@@ -838,6 +880,24 @@ before that drops the choice. Linux only: on a Mac the page says that it is not 
   D-Bus. The server has no address for either.
 - The extension sends button states and the number of open calls. It never reads or sends
   names, chat, meeting titles or links.
+- **The calendar's address is a secret:** whoever has it can read the whole calendar. It is only in the
+  config file and in memory. It is never on the page, in the log, in an error, in a program's arguments or in
+  `settings.json`. The log warns, without the address, when other users can read the file.
+- The calendar is asked for by https only, also after a redirect. That request goes to the address the
+  player wrote, and to where that one redirects, at most 3 times. It is the only one Fifthwheel sends
+  out while it runs.
+- Of the calendar, the app keeps only the start, end and join link of the next 12 hours, in
+  memory. Titles, people and descriptions never reach it, and the reader's errors are thrown away
+  because they can quote them. The page gets the minutes and the kind of link, never the link, because
+  the screen may be shared.
+- **Strangers can write into a calendar** by sending an invitation. So a join link must be https, with
+  the host `meet.google.com`, `zoom.us`, `teams.microsoft.com`, `teams.live.com` or
+  `app.slack.com`, or a real subdomain. It must also look like a meeting on that site, because the same sites
+  have help pages and redirects. The address is taken apart to check it. One with a user name, a port, a
+  backslash or anything but plain ASCII is refused. It is checked again before it is opened.
+- **No link opens by itself.** Only a press of pad 4 opens one, with `xdg-open` and without a shell.
+  systemd would write the link in its log as the name of the service, so the service gets another name,
+  and what the browser prints is thrown away.
 - What the player set stays in one file on this computer (section 2). It holds song titles, and
   nothing about the microphone, calls or Claude. A second one, `quiet.json` (section 3), holds names
   of apps and their volumes from before a call.
@@ -1173,3 +1233,7 @@ where it is code.
 | Music in calls: a turn just as the song ends is lost | True, and fixed: the next song gets that volume, with a test. Only a restart of Fifthwheel before it forgets the turn |
 | Music in calls: after a failed save the page says that music is turned down | Not so: it names only an app that is really at the low volume. A test holds it |
 | Music in calls: Chrome is known by its built-in names, not by those in the player's file | As meant: a Meet call needs a browser with the extension, whatever dial it is on. A test holds it |
+| Next meeting: a browser that fails to open is silent | Fixed: the page says that it is opening the meeting, and not that it opened, with a test |
+| Next meeting: reading the calendar could end without a word | Not so: it runs in the app's task group, so an error there stops the app with a message, and systemd starts it again |
+| Next meeting: pad 4 can change from raise hand to Join without a call starting or ending | Not so, with a test. But news from the calendar just after a call ended, or just before one began, got past the 1 s pause. Fixed: the pause no longer depends on a meeting |
+| Next meeting: a protocol, and a class that does nothing, for a missing calendar | Declined: there is one implementation, and it does nothing without an address |

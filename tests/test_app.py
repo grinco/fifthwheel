@@ -88,7 +88,9 @@ async def until(check, seconds=5.0):
 
 
 @contextlib.asynccontextmanager
-async def running(port, audio=None, other_modes=(), data=None, songs=None, prompts=None):
+async def running(
+    port, audio=None, other_modes=(), data=None, songs=None, prompts=None, calendar=""
+):
     if not sound.SOUNDFONT.exists():
         pytest.skip("the sounds are not downloaded")
     name = f"FakeLab{uuid.uuid4().hex[:6]}"
@@ -100,7 +102,7 @@ async def running(port, audio=None, other_modes=(), data=None, songs=None, promp
     data = data or Path(folder.name)
     app = Fifthwheel(
         sound.Synth(driver=None), audio, port, name, other_modes, data,
-        songs=songs, prompts=prompts,
+        songs=songs, prompts=prompts, calendar=calendar,
     )  # fmt: skip
     task = asyncio.create_task(app.run())
     await until(lambda: len(fake.lights) == 16)

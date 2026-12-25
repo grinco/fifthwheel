@@ -42,6 +42,7 @@ function draw(state) {
   $("camera").className = { on: "green", off: "red", unknown: "off" }[camera] ?? "";
   $("focus-short").textContent = state.focus.short;
   $("focus-hint").textContent = state.focus.hint;
+  $("next-meeting").textContent = state.next_meeting ?? "";
   $("claude-news").textContent = state.claude?.news ?? "";
   $("claude-rest").textContent = state.claude?.rest ?? "";
   $("warnings").textContent = warnings.join(" ");

@@ -44,6 +44,11 @@ def test_only_the_dials_in_the_file_change(read):
     assert read(FIREFOX) == {**APPS, CHROME: App("Firefox", frozenset({"firefox"}))}
 
 
+def test_the_calendar_is_a_known_setting(read, caplog):
+    assert read('calendar = "https://example.com/secret"') == APPS
+    assert not caplog.records
+
+
 def test_an_app_that_moves_leaves_its_old_dial(read):
     apps = read(
         '[dials.14]\nlabel = "Web"\napps = ["chrome"]\n'

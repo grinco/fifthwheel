@@ -23,6 +23,8 @@ for name in ("STY", "WINDOW", "TMUX", "TMUX_PANE", "CLAUDE_PID", "CLAUDE_PROJECT
 
 # Nor the player's own marks and settings: whatever is not told otherwise uses this folder.
 OWN_DATA = tempfile.TemporaryDirectory()
+# Nor their settings, songs and calendar. Chrome writes here, so the folder must be a real one.
+os.environ["XDG_CONFIG_HOME"] = OWN_DATA.name
 with pytest.MonkeyPatch.context() as patch:
     patch.setattr(Path, "home", lambda: Path(OWN_DATA.name))
     import fifthwheel.call  # noqa: F401 - it works out the folder once, here
@@ -55,6 +57,14 @@ def pytest_sessionfinish(session):
     if skipped and os.environ.get("CI"):
         print(f"\n{len(skipped)} skipped, which CI does not allow")
         session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+
+@pytest.fixture(autouse=True)
+def opened(monkeypatch):
+    """The links that pad 4 opened. Never in the player's own browser."""
+    links = []
+    monkeypatch.setattr("fifthwheel.next_meeting.open_link", lambda link: not links.append(link))
+    return links
 
 
 class Desktop:

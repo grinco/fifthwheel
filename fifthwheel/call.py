@@ -20,6 +20,7 @@ from .audio import MIC, Audio, Desktop
 from .device import DialAt, DialTurn, Event, Pad
 from .meeting import Timer
 from .mixer import Mixer
+from .next_meeting import NextMeeting
 from .outputs import OutputChoice
 from .pads import PadState
 
@@ -33,6 +34,7 @@ CAMERA_SECONDS = 0.5  # to hold pad 3 before the camera turns on
 LEAVE_SECONDS = 3.0  # for the second press of pad 5
 CONFIRM_SECONDS = 1.5  # Meet answers within 1 s, or its state is unknown
 RENEW_SECONDS = 0.25  # Meet mutes about 1 s after the last renewal
+PAD_4_SECONDS = 1.0  # it does nothing after changing between Join and raise hand
 RETRY_SECONDS = 0.5  # before asking again for a mute that failed
 CAMERA_WARNING = "Your camera may be on. Check Meet."
 
@@ -108,12 +110,14 @@ class Call:
         link: Link | None = None,
         data: Path = DATA,
         clock: Callable[[], datetime] = datetime.now,
+        meeting: NextMeeting | None = None,
     ) -> None:
         self.mixer = mixer
         mixer.rule = self  # dial 9 does what pad 1 does
         self.link: Link = link or NoLink()
         self.data = data
         self.clock = clock
+        self.meeting = meeting or NextMeeting()
         self.now = 0.0
         self.notice = ""  # why the last press did nothing
         self.marks: deque[dict[str, object]] = deque(maxlen=MARKS_SHOWN)
@@ -136,6 +140,7 @@ class Call:
         self._was_live, self._was_off = False, False  # microphone and camera, before a loss
         self._camera_down: float | None = None  # since when pad 3 is held to turn it on
         self._leave_until: float | None = None  # armed
+        self._pad_4_from = 0.0
         self._shown: object = None
 
     # The rule for mute
@@ -313,6 +318,9 @@ class Call:
         if link.calls != self._calls or lost_now:
             self._end_talk()
             self._camera_down = self._leave_until = None
+        # Even if Join is not on offer now: news from the calendar can bring or take it any moment.
+        if self.meeting.on and (link.calls, link.lost) != (self._calls, self._lost):
+            self._pad_4_from = self.now + PAD_4_SECONDS
         self._calls, self._lost = link.calls, link.lost
         if lost_now:
             self._asked.clear()
@@ -363,6 +371,10 @@ class Call:
                 self._camera_down = self.now
             else:
                 self.notice = "Two calls are open, so the camera can only be turned off."
+        elif number == HAND and self.now < self._pad_4_from:
+            self.notice = "Pad 4 has just changed. Look at its card and press again."
+        elif number == HAND and self._may_join():
+            self.notice = self.meeting.join(self.now)
         elif number == HAND and link.calls == 1:
             link.set_hand(link.hand == "down")
         elif number == LEAVE and link.calls == 1:
@@ -371,6 +383,9 @@ class Call:
             else:
                 self._leave_until = None
                 link.leave()
+
+    def _may_join(self) -> bool:
+        return not self.link.calls and not self.link.lost  # a lost call may still be open
 
     def _mark(self, number: int) -> None:
         kind, at = MARKS[number][0], self.clock()
@@ -446,6 +461,8 @@ class Call:
         elif self.link.calls:
             pads[HAND] = PadState("off", "Two calls", "Raise hand")
             pads[LEAVE] = PadState("off", "Two calls", "Leave")
+        elif self._may_join() and (join := self.meeting.pad()):
+            pads[HAND] = join
         return pads
 
     def strip(self) -> dict[str, object]:
@@ -500,6 +517,7 @@ class Call:
             "marks": list(self.marks),
             "meeting": self.timer.view(),
             "output": self.output.view(),
+            "next_meeting": self.meeting.lines(),
             "dials": self.mixer.dial_view(),
         }
 
