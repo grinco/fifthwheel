@@ -674,8 +674,11 @@ async def test_the_count_on_the_page_stays_with_the_drums(rig):
         while True:
             state = json.loads(await page.socket.receive_str())
             now = (time.monotonic() - start) * 1000 + begun
-            if (count := state["view"].get("count")) and app.lessons.half % 2 == 0:
-                seen.setdefault(app.lessons.half, (now, count))
+            if count := state["view"].get("count"):
+                beat = app.lessons.half // 2
+                if beat % 4 + 1 != count["beat"]:
+                    beat -= 1  # sent just before the app went on to the next beat
+                seen.setdefault(beat * 2, (now, count))
 
     app.modes.change(app.lessons)
     async with aiohttp.ClientSession() as session, asyncio.TaskGroup() as tasks:
