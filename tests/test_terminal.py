@@ -13,11 +13,13 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from helpers import FakeSound
 
 from fifthwheel import terminal
 from fifthwheel.code import ACTIONS, Code, work
 from fifthwheel.device import Pad
 from fifthwheel.hook import process
+from fifthwheel.jam import Jam
 from fifthwheel.sessions import Place, Report
 from fifthwheel.terminal import Refused, prompt_text
 
@@ -349,7 +351,7 @@ async def test_types_while_the_user_looks_at_the_window(screen):
 
 async def test_two_presses_on_a_pad_type_the_saved_prompt(either):
     place, record = either.claude()
-    code = Code()
+    code = Code(Jam(FakeSound()))
     code.hear(Report("Stop", "a", "shop", place=place), 0)
     working = asyncio.create_task(work(code, fine))
     for now in (0, 1):

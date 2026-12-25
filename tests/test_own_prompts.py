@@ -6,12 +6,14 @@ import sys
 from pathlib import Path
 
 import pytest
+from helpers import FakeSound
 from test_code import PLACES, asked, hear, press
 
 from fifthwheel import terminal
 from fifthwheel.apps import Mistake
 from fifthwheel.code import ACTIONS, Code, work
 from fifthwheel.device import DialAt
+from fifthwheel.jam import Jam
 from fifthwheel.own_prompts import LONGEST_TEXT, MOST_SETS, _text, load, read
 from fifthwheel.sessions import Sessions
 from fifthwheel.terminal import SAFE_TEXT
@@ -31,7 +33,7 @@ def file(tmp_path):
 
 
 def begin(file):
-    code = Code(Sessions(lambda place: True), file)
+    code = Code(Jam(FakeSound()), Sessions(lambda place: True), file)
     for name in PLACES:
         hear(code, name, "Stop")
     return code

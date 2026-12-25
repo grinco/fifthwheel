@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 
 PADS = 8
 UNKNOWN_SECONDS = 600.0
+CALL_SECONDS = 5.0  # a question answered sooner than this makes no sound
 LATE_SECONDS = 1.0  # a tool that reports this soon after Done had finished before it
 TOOL_DONE = ("PostToolUse", "PostToolUseFailure", "PostToolBatch")
 ASKING_TOOLS = ("AskUserQuestion", "ExitPlanMode")
@@ -81,6 +82,14 @@ def _read_place(data: object) -> Place | None:
 
 
 @dataclass
+class Question:
+    agent: str
+    tool: str
+    since: float
+    called: bool = False  # the sound for it has been, or was left out
+
+
+@dataclass
 class Session:
     id: str
     folder: str
@@ -88,7 +97,7 @@ class Session:
     main: str = WORKING  # what the session itself does: Working, Done or Error
     since: float = 0.0
     heard: float = 0.0
-    waiting: list[tuple[str, str]] = field(default_factory=list)  # agent and tool that ask
+    waiting: list[Question] = field(default_factory=list)
     unseen: bool = False  # it asked, ended or failed, and the player has not looked yet
 
     def state(self, now: float) -> str:
@@ -101,7 +110,7 @@ class Session:
     @property
     def tool(self) -> str:
         """The tool that waits for an answer."""
-        return min((tool for _, tool in self.waiting), default="")
+        return min((question.tool for question in self.waiting), default="")
 
     def become(self, main: str, now: float) -> None:
         if main != self.main:
@@ -112,14 +121,20 @@ class Session:
 
         Also those without a tool, because nothing else says which answer they got.
         """
-        if tool is not None and (agent, tool) in self.waiting:
-            self.waiting.remove((agent, tool))
-        self.waiting = [(a, t) for a, t in self.waiting if t and (tool is not None or a != agent)]
+        same = self._same(agent, tool)
+        if same:
+            self.waiting.remove(same[0])
+        self.waiting = [
+            q for q in self.waiting if q.tool and (tool is not None or q.agent != agent)
+        ]
 
-    def asks(self, agent: str, tool: str) -> None:
+    def asks(self, agent: str, tool: str, now: float) -> None:
         # Two commands can ask at once. A question reports itself twice.
-        if tool not in ASKING_TOOLS or (agent, tool) not in self.waiting:
-            self.waiting.append((agent, tool))
+        if tool not in ASKING_TOOLS or not self._same(agent, tool):
+            self.waiting.append(Question(agent, tool, now))
+
+    def _same(self, agent: str, tool: str | None) -> list[Question]:
+        return [q for q in self.waiting if (q.agent, q.tool) == (agent, tool)]
 
 
 class Sessions:
@@ -148,12 +163,12 @@ class Sessions:
         session.place = report.place or session.place
         match event:
             case "PermissionRequest" | "Elicitation":
-                session.asks(agent, report.tool)
+                session.asks(agent, report.tool, now)
             case "PreToolUse" if report.tool in ASKING_TOOLS:
-                session.asks(agent, report.tool)
+                session.asks(agent, report.tool, now)
             case "Notification" if report.kind in ASKING_NOTICES:
                 if not session.waiting:  # usually a reminder of a request already known
-                    session.asks(agent, "")
+                    session.asks(agent, "", now)
             case "SubagentStop":
                 session.answered(agent)
             case "ElicitationResult":
@@ -193,6 +208,18 @@ class Sessions:
         for session in list(self.pads.values()):
             if session.place and not self._alive(session.place):
                 self._forget(session)
+
+    def sound_due(self, now: float) -> bool:
+        """Call it often. True when the player should be called, once for each question.
+
+        One call is for all that wait by then, so two calls are never closer than CALL_SECONDS.
+        """
+        new = [q for s in self.pads.values() for q in s.waiting if not q.called]
+        if not any(now - question.since >= CALL_SECONDS for question in new):
+            return False
+        for question in new:
+            question.called = True
+        return True
 
     def _add(self, report: Report, now: float) -> Session:
         session = Session(report.session, report.folder, report.place, since=now)

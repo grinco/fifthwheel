@@ -7,6 +7,7 @@ import pytest
 
 from fifthwheel import sound
 from fifthwheel.beats import BEATS, DRUMS, LESSONS_BEAT, pattern_number
+from fifthwheel.code import Code
 from fifthwheel.device import DialAt, Pad
 from fifthwheel.instruments import INSTRUMENTS
 from fifthwheel.jam import Jam
@@ -379,6 +380,31 @@ def test_the_chime_is_soft_ends_by_itself_and_touches_nothing_else(synth, rising
     synth.key_off(67)
     synth.render(6000)
     assert synth._synth.get_active_voice_count() == 0
+
+
+def test_the_needs_you_sound_is_short_soft_and_one_note(synth):
+    Jam(synth)  # its first volumes
+    synth.chord_on([43, 55, 59, 62], 0, 85)
+    chord = heard_loudness(synth.render(600))
+    synth.silence()
+    synth.render(6000)
+    synth.chime(True)
+    before = synth._synth.channel_info(sound.CHIME)
+    chime = heard_loudness(synth.render(1500))
+    synth.render(6000)
+    synth.alert(1)
+    assert heard_loudness(synth.render(1500)) < chord + 1
+    synth.render(6000)
+    synth.alert(Code(Jam(synth)).alert.value)  # the volume of the first start
+    samples = synth.render(1500)
+    assert chime - 5 < heard_loudness(samples) < chime - 1
+    assert loudness(samples[RATE:]) < 0.05 * loudness(samples[: RATE // 5])
+    assert len(onsets(samples * 20)) == 1
+    synth.render(6000)
+    assert synth._synth.get_active_voice_count() == 0
+    assert synth._synth.channel_info(sound.CHIME) == before
+    synth.alert(0)
+    assert loudness(synth.render(300)) < 1  # only dither
 
 
 def heard_loudness(samples):

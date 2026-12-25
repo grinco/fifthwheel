@@ -33,6 +33,7 @@ function drawMenu(pads) {
 
 function draw(state) {
   if (!state.mode) return;
+  document.documentElement.style.setProperty("--brightness", state.brightness);
   setStatus(state.connected ? "MiniLab connected" : "MiniLab not found. Plug it in.", !state.connected);
   const { mic, camera, warnings } = state.call;
   $("call-time").textContent = state.call.timer;

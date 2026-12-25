@@ -1,6 +1,8 @@
 :root { --bg: #231a2e; --panel: #34273f; --deep: #191221; --text: #f8f3ff; --soft: #c3b6d1; --ink: #231a2e;
   --red: #ff7a6e; --green: #8be0a8; --yellow: #ffd24a; --blue: #79b0ff; --magenta: #f59ae4; --cyan: #6fdde2; --white: #fff; --off: #34273f; }
 * { box-sizing: border-box; }
+/* Dial 7 in Code. On the whole page, so that nothing keeps its old light. */
+html { filter: brightness(var(--brightness, 1)); }
 body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text);
   font: 17px/1.4 Rubik, system-ui, sans-serif; }
 header { display: flex; align-items: center; gap: 28px; padding: 14px 40px; }

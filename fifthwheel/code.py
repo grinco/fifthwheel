@@ -8,9 +8,11 @@ from functools import partial
 from pathlib import Path
 
 from . import own_prompts, system, terminal
-from .device import DialAt, DialTurn, Event, Pad
+from .device import DialAt, DialTurn, Event, Key, Pad
 from .dial import Dial
-from .focus import Focus
+from .focus import BREAK, Focus
+from .jam import Jam
+from .memory import QUIET, Saved, is_number
 from .pads import PadState
 from .sessions import (
     DONE,
@@ -28,6 +30,9 @@ from .terminal import Refused
 
 log = logging.getLogger(__name__)
 ARMED_SECONDS = 3.0
+SAMPLE_SECONDS = 0.4  # dial 4 has rested this long when its volume is heard
+DARKEST = 80  # percent. Any darker, and small text on a red card is hard to read
+JAM_KEYS = 5  # the dial for the volume of the keys in Jam, which is dial 6 here
 TURN_TICKS = 4  # dial 1 ticks for the next session, as for the wheel in Jam
 LOOKS = {
     WORKING: ("blue", False),
@@ -84,8 +89,9 @@ class Armed:
 class Code:
     name = "Code"
 
-    def __init__(self, sessions: Sessions | None = None, own: Path | None = None) -> None:
-        """`own` is the file with the player's own prompts."""
+    def __init__(self, jam: Jam, sessions: Sessions | None = None, own: Path | None = None) -> None:
+        """Jam plays the keys. `own` is the file with the player's own prompts."""
+        self.jam = jam
         self.sessions = sessions or Sessions(terminal.running)
         self.selected: str | None = None
         self.armed: Armed | None = None
@@ -98,6 +104,9 @@ class Code:
         self.ticks = 0
         self.now = 0.0
         self.focus = Focus()
+        self.alert = Dial("Needs you", 0.7)  # its volume
+        self._sample_at: float | None = None  # when to let the player hear that volume
+        self.brightness = Dial("Page light", 1.0, DARKEST, 100)
 
     # Events
 
@@ -130,14 +139,34 @@ class Code:
                 self._turn(ticks)
             case DialAt(2 | 3 as number, position):
                 self.focus.turn(number, position, now)
+            case DialAt(4, position):
+                heard = self.alert.number
+                self.alert.value = self.alert.follow(position)
+                if self.alert.number != heard:
+                    self._sample_at = now + SAMPLE_SECONDS
+            case DialAt(6, position):
+                self.jam.handle(DialAt(JAM_KEYS, position), now)
+            case DialAt(7, position):
+                self.brightness.value = self.brightness.follow(position)
+            case Key():
+                self.jam.handle(event, now)
             case DialAt(5, position):
                 old = self.set.number
                 self.set.value = self.set.follow(position)
                 if self.set.number != old:
                     self.armed = None
 
+    def sound_due(self, now: float) -> bool:
+        """Call it often. True when the "Needs you" sound is due."""
+        # A break has its own sound at its end, and until then the page says who waits.
+        due = self.sessions.sound_due(now) and self.focus.running != BREAK
+        if self._sample_at is not None and now >= self._sample_at:
+            self._sample_at, due = None, True
+        return due and self.alert.number > 0
+
     def start(self) -> None:
         """Reads the player's prompts again. stop() has disarmed, so none changes under a press."""
+        self.jam.dials[JAM_KEYS].position = None  # another dial moves it in Jam and Lessons
         chosen = self._set_name.casefold()
         self.sets, self.mistakes = self._read_sets()
         names = [name.casefold() for name in self.sets]
@@ -153,7 +182,11 @@ class Code:
         """Disarms, and holds back the Enter of anything being typed."""
         self.armed = self.request = None
         self.message, self.ticks = "", 0
-        self.set.position = None  # dial 5 may be turned while Code does not see it
+        for dial in (self.set, self.alert, self.brightness, self.jam.dials[JAM_KEYS]):
+            dial.position = None  # it may be turned while Code does not see it
+        self._sample_at = None
+        for note in list(self.jam.held):
+            self.jam.handle(Key(note, 0), self.now)
         self.focus.leave()
         for session in self.sessions.pads.values():
             session.unseen = False  # the player leaves Code, and saw it there
@@ -233,6 +266,18 @@ class Code:
     def _ask(self, request: Request) -> None:
         self.request = request
         self.wanted.set()
+
+    # Between two starts
+
+    def settings(self) -> dict[str, object]:
+        return {"alert": self.alert.value, "brightness": self.brightness.value}
+
+    def restore(self, saved: Saved) -> None:
+        """Unlike the volumes of Jam, a sound that the player turned off stays off."""
+        for name, dial in (("alert", self.alert), ("brightness", self.brightness)):
+            dial.value = saved.get(name, lambda value: is_number(value, 0, 1), dial.value)
+        if self.alert.number:
+            self.alert.value = max(QUIET, self.alert.value)
 
     # For `work`
 
@@ -361,6 +406,7 @@ class Code:
     def dial_view(self) -> list[dict[str, object]]:
         shown = [self.sessions.pads[n] for n in sorted(self.sessions.pads) if n <= PADS]
         here = next((i for i, s in enumerate(shown) if self._chosen(s)), 0)
+        alert, keys, light = self.alert, self.jam.dials[JAM_KEYS], self.brightness
         used: dict[int, tuple[str, float, str]] = {
             1: (
                 "Session",
@@ -368,7 +414,10 @@ class Code:
                 self._name(shown[here]) if shown else "None",
             ),
             **self.focus.dial_view(),
+            4: (alert.label, alert.value, f"{alert.number}%" if alert.number else "Off"),
             5: (self.set.label, self.set.value, f"{self.set.number + 1} of {len(self.sets)}"),
+            6: (keys.label, keys.value, f"{keys.number}%"),
+            7: (light.label, light.value, f"{light.number}%"),
         }
         view: list[dict[str, object]] = []
         for number in range(1, 9):
