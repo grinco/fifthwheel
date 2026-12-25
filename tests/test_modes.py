@@ -4,6 +4,7 @@ from helpers import FakeMode, FakeSound
 from fifthwheel.device import Click, DialAt, DialTurn, Key, Pad
 from fifthwheel.jam import Jam
 from fifthwheel.modes import Modes
+from fifthwheel.pads import PadState
 
 
 @pytest.fixture
@@ -192,3 +193,142 @@ def test_pads_ignore_presses_just_after_a_call_changed_the_mode(modes, ends):
     assert modes.current.events == seen
     modes.handle(Pad(3, True), 10.61)
     assert modes.current.events == [*seen, Pad(3, True)]
+
+
+class FakeView:
+    """Made up: pad 9, dial 7 and the click of dial 1 are its own."""
+
+    name, menu_pad = "Over", 8
+
+    def __init__(self, only=None):
+        self.only, self.events, self.closed = only, [], 0
+
+    def fits(self, mode):
+        return self.only in (None, mode.name)
+
+    def handle(self, event, _now):
+        mine = event in (Pad(9, True), Pad(9, False)) or isinstance(event, Click)
+        mine = mine or getattr(event, "number", 0) == 7
+        if mine:
+            self.events.append(event)
+        return mine
+
+    def tick(self, _now):
+        return False
+
+    def close(self):
+        self.closed += 1
+
+    def pads(self):
+        return {9: PadState("cyan", "", "Mine")}
+
+    def view(self):
+        return {"dials": []}
+
+
+def over_jam(*held):
+    """A view over a jam in which all goes on, after holding these."""
+    jam, view = Jam(FakeSound()), FakeView()
+    modes = Modes([jam, FakeMode()], [view])
+    modes.handle(Pad(14, True), 0)
+    modes.handle(Pad(1, True), 0)
+    for event in held:
+        modes.handle(event, 0)
+    jam.sound.take()
+    open_menu(modes, 1)
+    modes.handle(Pad(8, True), 2)
+    modes.handle(Click(1, False), 2.1)
+    assert modes.over is view and not modes.open
+    return modes, jam, view
+
+
+def test_a_view_stops_nothing_when_it_opens_and_closes():
+    modes, jam, view = over_jam(Key(67, 90))
+    assert modes.current is jam
+    open_menu(modes, 3)
+    modes.handle(Pad(16, True), 4)
+    assert (modes.over, view.closed, modes.open) == (None, 1, False)
+    assert jam.sound.take() == []
+    assert (jam.playing, jam.ringing.name, jam.held, jam.sticky) == (True, "C", {67}, True)
+
+
+def test_a_view_takes_only_its_own_controls():
+    modes, jam, view = over_jam(Key(67, 90))
+    jam.sound.take()
+    modes.handle(Pad(9, True), 3)
+    modes.handle(Pad(9, False), 3)
+    modes.handle(Click(1, True), 3)
+    modes.handle(Click(1, False), 3.1)
+    assert view.events == [Pad(9, True), Pad(9, False), Click(1, True), Click(1, False)]
+    assert jam.sticky and not jam.sound.take()  # a tap that the mode did not see
+    modes.handle(Pad(2, True), 4)
+    modes.handle(Key(67, 0), 4)  # pressed before the view opened
+    assert [name for name, *_ in jam.sound.take()] == ["chord_on", "key_off"]
+    assert modes.pads()[9].label == "Mine" and modes.pads()[2] == jam.pads()[2]
+
+
+def test_whoever_saw_a_pad_go_down_sees_it_let_go():
+    modes, _, view = over_jam()
+    modes.handle(Pad(9, True), 3)
+    open_menu(modes, 4)
+    assert view.events == [Pad(9, True), Click(1, True), Pad(9, False)]
+
+
+@pytest.mark.parametrize("dial", [2, 7])
+def test_no_dial_jumps_after_a_view(dial):
+    jam, view = Jam(FakeSound()), FakeView()
+    modes = Modes([jam], [view])
+    modes.handle(DialAt(dial, 60), 0)
+    modes.handle(DialAt(dial, 10), 0)
+    before = jam.dials[dial].value
+    for turned in (100, 20):  # as it opens, and as it closes
+        open_menu(modes, 1)
+        modes.handle(Pad(8, True), 2)
+        modes.handle(Click(1, False), 2)
+        modes.handle(DialAt(dial, turned), 3)
+        assert jam.dials[dial].value == before
+    assert view.closed == 1
+
+
+def test_the_menu_offers_a_view_where_it_fits_and_the_way_back():
+    one, two, view = FakeMode("One"), FakeMode("Two"), FakeView(only="One")
+    modes = Modes([one, two], [view])
+    open_menu(modes)
+    assert modes.pads()[8] == modes.pads()[16] == PadState("cyan", "View", "Over")
+    modes.handle(Pad(8, True), 1)
+    open_menu(modes, 2)
+    assert modes.pads()[8].label == "Back to One"
+    assert modes.pads()[1].role == "Go back"
+    modes.handle(Pad(1, True), 3)
+    assert (modes.over, one.stops) == (None, 0)
+    open_menu(modes, 4)
+    modes.handle(Pad(2, True), 5)
+    open_menu(modes, 6)
+    modes.handle(Pad(8, True), 7)
+    assert modes.open and modes.over is None and modes.pads()[8].label == ""
+
+
+@pytest.mark.parametrize("how", ["mode", "lost"])
+def test_a_mode_change_and_a_lost_device_close_the_view(how):
+    modes, _, view = over_jam()
+    if how == "mode":
+        modes.change(modes.modes[1])
+    else:
+        modes.stop()
+    assert (modes.over, view.closed) == (None, 1)
+
+
+def test_a_call_closes_the_view_and_none_opens_during_it():
+    modes, _, view = over_jam()
+    assert modes.block_views(True, 10)
+    assert (modes.over, view.closed) == (None, 1)
+    modes.handle(Pad(9, True), 10.4)  # meant for the view, and not for the mode below
+    assert modes.current.beat == 0 and not modes.current.busier
+    assert not modes.block_views(True, 10.5)
+    open_menu(modes, 11)
+    assert modes.pads()[8] == PadState("off", "Not during a call", "Over")
+    modes.handle(Pad(8, True), 12)
+    assert modes.over is None
+    modes.block_views(False, 12.1)
+    modes.handle(Pad(8, True), 12.2)
+    assert modes.over is view

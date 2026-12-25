@@ -45,6 +45,8 @@ class FakeMode:
     def stop(self) -> None:
         self.stops += 1
 
+    def forget_dials(self) -> None: ...
+
     def pads(self) -> dict[int, PadState]:
         pads = {n: PadState("off", "", "") for n in range(1, 17)}
         return {**pads, 2: PadState("red", "Armed", "Leave", blink=True)}
