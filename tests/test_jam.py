@@ -140,7 +140,7 @@ def test_the_pad_of_the_chosen_beat_switches_its_version(jam):
     asked = [c[1] for c in jam.sound.take()]
     assert asked == [jam.style.pattern(*b) for b in ((0, True), (0, False), (0, True), (1, False))]
     press(jam, 10, 14)
-    assert jam.sound.take()[-1] == ("beat_start", jam.style.pattern(1, True), jam.bpm)
+    assert jam.sound.take()[-1] == ("beat_start", jam.style.pattern(1, True), jam.bpm, 0)
     press(jam, 8)
     assert shown() == (9, "Rock: simple")
     assert jam.sound.take() == [("beat_change", jam.style.pattern(0), jam.bpm)]

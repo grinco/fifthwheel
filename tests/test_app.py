@@ -1396,17 +1396,22 @@ async def test_the_bass_from_the_menu_follows_the_chords_until_the_minilab_is_lo
             fake.pad(pad, down=False)
 
         async def bass(label):
-            """Presses pad 5 in the menu, where it must say this."""
-            fake.keys.send_message(DIAL_1_DOWN)
-            await until(lambda: app.modes.open)
-            fake.keys.send_message(DIAL_1_UP)
+            """Presses pad 10 of Tracks, which must say this."""
             state = await page.settle()
-            assert state["menu"][4]["number"] == 5 and state["menu"][4]["label"] == label
+            assert state["pads"][9]["label"] == label
             assert fake.lights == cards(state)
-            await tap(5)
-            await until(lambda: not app.modes.open)
+            before = app.jam.bass
+            await tap(10)
+            await until(lambda: app.jam.bass != before)
             return (await page.settle())["view"]
 
+        fake.keys.send_message(DIAL_1_DOWN)
+        await until(lambda: app.modes.open)
+        fake.keys.send_message(DIAL_1_UP)
+        state = await page.settle()
+        assert state["menu"][4]["number"] == 5 and state["menu"][4]["label"] == "Tracks"
+        await tap(5)
+        await until(lambda: app.modes.over is app.tracks)
         view = await bass("Bass: off")
         assert view["bass_line"] and view["dials"][2]["label"] == "Drums, bass"
         await tap(14)

@@ -12,9 +12,12 @@ from . import system
 from .bass import BASSES, LINES, PAUSES, REST, tones
 from .beats import BEATS, KITS, LEAD_SECONDS
 from .instruments import INSTRUMENTS
+from .loop_sound import LOOP_CHANNELS, LoopPlayer
+from .loop_sound import Ask as AskLoop
 from .setup import SOUNDFONT
 from .tape import Call, Tape
-from .voice_sound import VOICE, Ask, VoicePlayer
+from .voice_sound import VOICE, VoicePlayer
+from .voice_sound import Ask as AskVoice
 
 USUAL_BREW = "/home/linuxbrew/.linuxbrew"
 if system.MAC:  # Apple's own chips, or Intel
@@ -65,8 +68,11 @@ CHORD_ROOT, CHORD_PAD_ROOT = 5, 6
 CHORD_CHANNELS = CHORDS, CHORD_PAD, CHORD_ROOT, CHORD_PAD_ROOT
 BASS_CHANNELS = {program: 3 + i for i, program in enumerate(BASSES)}
 BASS_HIT = 90  # how hard every bass note is played
-BASS_SHARE = 0.9  # of the volume of the drums, or it would clip
-CHANNELS = 32  # the first 16 are for Jam, Lessons and Code
+BASS_SHARE = (
+    0.9  # of the volume of the drums, at the middle of its own dial. Never louder than this
+)
+LOOP_SHARE = 0.9  # of what its dial says, to leave room for the rest
+CHANNELS = 32  # the first 16 are for Jam, Lessons and Code. LOOP_CHANNELS names the others
 CLICK = 37  # the side of a drum stick, for counting in
 TOP_GAIN = 0.51  # with every volume at full, the loudest beat, chord and keys still do not clip
 CHIME_NOTES, CHIME_MS, CHIME_HIT = (67, 72), 350, 40  # each note, and how hard it is hit
@@ -221,6 +227,8 @@ class Synth:
             self._synth.program_select(channel, self._font, 0, program)
         for kit, channel in DRUM_CHANNELS.items():
             self._synth.program_select(channel, self._font, 128, kit)
+        for channel, instrument in zip(LOOP_CHANNELS, INSTRUMENTS, strict=True):
+            self._synth.program_select(channel, self._font, 0, instrument.program)
         self.instrument(0)
 
         self._sequencer = Sequencer(self.tape)
@@ -229,8 +237,10 @@ class Synth:
         self._beat = self._sequencer.register_client("beat", lambda *_: None)
         self._bass = self._sequencer.register_client("bass", lambda *_: None)
         self._voice = VoicePlayer(self._synth, self._sequencer, self._to_synth)
+        self._loop = LoopPlayer(self._synth, self._sequencer, self._to_synth)
         self._bass_is_on = False
-        self._volumes = {"drums": 0.7, "chords": 0.6}
+        self._drums_are_on = True
+        self._volumes = {"drums": 0.7, "chords": 0.6, "bass": 0.5}
         self._tones: dict[str, int] | None = None  # of the chord, for the bass
         self._steps: list[Step] = []  # of the bass: the one that sounds, and all after it
         self._chord: list[int] = []
@@ -344,22 +354,31 @@ class Synth:
         if part == "master":
             self._synth.setting("synth.gain", TOP_GAIN * value * value)
             return
-        drums = tuple(DRUM_CHANNELS.values())
+        # The drums and the bass are set in _mix.
         channels = {
             "keys": (KEYS,),
             "chords": (CHORDS, CHORD_PAD),
-            "drums": drums,
+            "loop": LOOP_CHANNELS,
             "voice": (VOICE,),
         }
-        for channel in channels[part]:
-            self._synth.cc(channel, 7, round(127 * value))
+        share = LOOP_SHARE if part == "loop" else 1
+        for channel in channels.get(part, ()):
+            self._synth.cc(channel, 7, round(127 * value * share))
         self._volumes[part] = value
         self._mix()
 
     def _mix(self) -> None:
-        """The bass follows the volume of the drums. While it plays, chords leave out their lowest note."""
+        """The bass follows the volume of the drums. While it plays, chords leave out their lowest note.
+
+        Drums that are off still count, and the clicks before the first bar are always heard.
+        """
+        counts_in = self._next_step is not None and self._step < 0
+        drums = self._volumes["drums"] if self._drums_are_on or counts_in else 0
+        for channel in DRUM_CHANNELS.values():
+            self._synth.cc(channel, 7, round(127 * drums))
         plays = self._bass_is_on and self._next_step is not None and LINES[self._pattern]
-        bass = self._volumes["drums"] * BASS_SHARE if self._bass_is_on else 0
+        bass = min(1, self._volumes["drums"] * self._volumes["bass"] * 2) * BASS_SHARE
+        bass = bass if self._bass_is_on else 0
         for channel in BASS_CHANNELS.values():
             self._synth.cc(channel, 7, round(127 * bass))
         for channel in (CHORD_ROOT, CHORD_PAD_ROOT):
@@ -381,6 +400,7 @@ class Synth:
         self._last_beat = None
         self._bass_stop()
         self._voice.stop()
+        self._loop.stop()
         self._mix()
         self.pump()
 
@@ -404,11 +424,23 @@ class Synth:
         self._cancel(self._beat)
         self._bass_stop()
         self._voice.stop()
+        self._loop.stop()
         self._mix()
+
+    def drums(self, on: bool) -> None:
+        self._drums_are_on = on
+        self._mix()
+
+    def loop(self, ask: AskLoop | None, removed: bool = False) -> None:
+        """Plays the notes that this names for each half beat. Call it again when they change.
+
+        With `removed`, a note that sounds but is not named any more ends now.
+        """
+        self._loop.follow(ask, removed)
 
     # The sung take
 
-    def voice(self, ask: Ask | None) -> None:
+    def voice(self, ask: AskVoice | None) -> None:
         """Plays the take that this names for each bar. None ends it now."""
         self._voice.follow(ask)
 
@@ -451,6 +483,9 @@ class Synth:
             return
         if self._step % 8 == 0:
             self._voice.bar(self._step // 8, at)
+        if self._step == 0:
+            self._mix()  # the last click has sounded
+        self._loop.step(self._step, at, half_beat)
         landing = self._filling and self._step % 8 == 0
         if landing:
             self._filling = False

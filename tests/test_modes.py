@@ -42,13 +42,13 @@ def test_menu_shows_the_modes_in_both_banks(modes):
 
 
 @pytest.mark.parametrize("pad", [6, 14])
-def test_jam_adds_bass_and_repeat_to_the_menu(pad):
+def test_jam_adds_repeat_to_the_menu(pad):
     jam, other = Jam(FakeSound()), FakeMode()
     modes = Modes([jam, other])
     modes.handle(Pad(2, True), 0)
     open_menu(modes)
-    assert [modes.pads()[n].label for n in (5, 6, 7, 14)] == ["Bass: off", "Repeat", "", "Repeat"]
-    assert [p["label"] for p in modes.menu()] == ["Jam", "Other", "Bass: off", "Repeat"]
+    assert [modes.pads()[n].label for n in (5, 6, 7, 14)] == ["", "Repeat", "", "Repeat"]
+    assert [p["label"] for p in modes.menu()] == ["Jam", "Other", "Repeat"]
     jam.sound.take()
     modes.handle(Pad(pad, True), 1)
     modes.handle(Pad(pad, False), 1.1)

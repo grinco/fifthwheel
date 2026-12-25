@@ -30,10 +30,10 @@ function drawGuitar(guitar, bass) {
   $("bass-notes").textContent = `${bass.notes.join(" and ")}${bassAt}`;
 }
 
-function drawKeys(keys) {
+function drawKeys(root, keys) {
   const naturals = [0, 2, 4, 5, 7, 9, 11];
   let count = 0;
-  $("keys").replaceChildren(...keys.map((key, i) => {
+  root.replaceChildren(...keys.map((key, i) => {
     const natural = naturals.includes(i % 12);
     const e = el("div", `key ${natural ? "natural" : "sharp"} ${key.kind}${key.held ? " held" : ""}`, key.name);
     if (natural) count += 1;
@@ -51,6 +51,6 @@ function drawJam(_root, state) {
   $("repeat").textContent = state.repeat;
   drawGuitar(state.guitar, state.bass);
   $("scale").textContent = `${state.home} ${state.scale_name}: ${state.scale.join(" ")}`;
-  drawKeys(state.keys);
-  $("beat").replaceChildren(el("strong", "", state.style), `: ${state.beat.name}, ${state.beat.version}, ${state.bass_line ? "with bass, " : ""}`, el("strong", "", `${state.beat.bpm} BPM`), `, ${state.beat.playing ? "playing" : "stopped"}. ${state.chord_mode}, tap dial 1 to change`);
+  drawKeys($("keys"), state.keys);
+  $("beat").replaceChildren(el("strong", "", state.style), `: ${state.beat.name}, ${state.beat.version}, ${state.drums ? "" : "drums off, "}${state.bass_line ? "with bass, " : ""}`, el("strong", "", `${state.beat.bpm} BPM`), `, ${state.beat.playing ? "playing" : "stopped"}. ${state.chord_mode}, tap dial 1 to change`);
 }
