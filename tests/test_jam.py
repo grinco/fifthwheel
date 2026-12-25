@@ -428,7 +428,7 @@ def test_the_instrument_is_kept_after_a_stop(jam):
 def test_guitar_page_gets_every_value_it_reads(jam):
     script = (Path(__file__).parent.parent / "fifthwheel/static/guitar.js").read_text()
     paths = set(re.findall(r"\b((?:jam|now)(?:\.[a-z]+)+)", script))
-    assert {"jam.home", "jam.beat.bpm", "jam.guitar.capo", "now.chord"} <= paths
+    assert {"jam.home", "jam.beat.bpm", "jam.guitar.capo", "now.capo"} <= paths
     view = jam.view()
     for path in paths:
         root, *names = path.split(".")
@@ -438,6 +438,11 @@ def test_guitar_page_gets_every_value_it_reads(jam):
                 break
             assert name in value, path
             value = value[name]
+    # What the page draws is the guitarist's part, and what fromJam adds to it.
+    added = set(re.findall(r"^    ([a-z]+):", script, re.MULTILINE))
+    drawn = set(re.findall(r"\bstand\.([a-z]+)", script))
+    assert "notice" in added and "frets" in drawn
+    assert drawn - added - {"tab"} <= set(view["guitarist"])
 
 
 def test_guitarist_keeps_the_last_chord_after_it_stops(jam):

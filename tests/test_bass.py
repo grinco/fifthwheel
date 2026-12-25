@@ -339,6 +339,19 @@ def test_in_practice_the_bass_plays_the_song_whatever_the_player_plays(jam):
     assert not jam.sound._bass_is_on and jam.sound._bass_song is None
 
 
+def test_in_practice_the_bass_can_be_silent_also_when_it_is_on_in_jam(jam):
+    lessons = Lessons(jam.sound, jam.dials)
+    lessons.handle(Pad(16, True, 80), 0)
+    lessons.handle(Pad(15, True, 80), 0)
+    for i in range(1000):
+        jam.sound._synth.get_samples(480)
+        jam.sound.pump()
+        if i % 70 == 0:
+            lessons.handle(Pad(1 + i // 70 % len(lessons.song.chords), True, 80), 0)
+        assert not jam.sound.basses()
+    assert jam.sound.beat_place() > 5
+
+
 @pytest.mark.parametrize("seed", range(12))
 def test_whatever_is_pressed_one_bass_note_of_the_chord_sounds(jam, seed):
     """Chords, tempo, beats, styles, key and Repeat at random moments, and then the end."""

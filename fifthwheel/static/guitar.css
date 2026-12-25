@@ -21,6 +21,7 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 32vw 23
 #chord { font-size: calc(21 * var(--u)); font-weight: 700; line-height: 1.1; white-space: nowrap; }
 #chord.long { font-size: calc(13 * var(--u)); }
 #chord.longest { font-size: calc(9 * var(--u)); }
+.song #chord.longest { font-size: calc(6.4 * var(--u)); }
 .chart { min-width: 0; min-height: 0; padding: 1.4vw; border-radius: 20px; background: var(--panel); display: flex; flex-direction: column; align-items: center; text-align: center; }
 .chart h2 { margin: 0; font-size: 1em; font-weight: 500; color: var(--soft); }
 .chart svg { flex: 1; min-height: 0; width: 100%; }
@@ -28,6 +29,13 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 32vw 23
 #chords li { padding: 0.3em; border: 6px solid transparent; border-radius: 16px; background: var(--panel); text-align: center; }
 #chords strong { display: block; font-size: calc(3.6 * var(--u)); }
 #chords .long strong { font-size: calc(2.7 * var(--u)); line-height: 1.6; }
+#chords.eight, #chords.many { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.8vw; }
+#chords.eight strong { font-size: calc(3 * var(--u)); }
+#chords.many strong { font-size: calc(2 * var(--u)); }
+#chords.many li { padding: 0.1em; border-width: 4px; }
+#chords:is(.eight, .many) span { font-size: 0.72em; }
+@media (orientation: landscape) { #chords.many span { display: none; } }
+main.song { grid-template-columns: 1fr 25vw 37vw; }
 .chart span { min-height: 1.2em; }
 #chords span { display: block; min-height: 1.2em; }
 #chords .playing { background: var(--text); color: var(--ink); }
@@ -38,11 +46,13 @@ body:not(.playing) #chord { color: transparent; -webkit-text-stroke: 0.35vw var(
 @media (orientation: portrait) {
   :root { --u: 1.8vw; }
   main { grid-template-columns: 58fr 42fr; grid-template-rows: auto minmax(0, 1fr); }
+  main.song { grid-template-columns: 38fr 62fr; }
   .chord { grid-column: 1 / -1; }
+  #chords:is(.eight, .many) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .chart { padding-inline: 0.4vw; }
   #chord { font-size: 31vw; line-height: 1; }
   #chord.long { font-size: 28vw; }
-  #chord.longest { font-size: 24vw; }
+  #chord.longest, .song #chord.longest { font-size: 24vw; }
   #chords .long strong { font-size: calc(3.4 * var(--u)); line-height: 1.27; }
   #chords { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #beat { margin-left: 0; }

@@ -27,6 +27,27 @@ def tones(chord: list[int]) -> dict[str, int]:
     return {letter: root + step for letter, step in above.items()} | {"f": low_fifth}
 
 
+STRINGS = {"G": 43, "D": 38, "A": 33, "E": 28}  # of a bass, as a tab shows them
+
+
+def tab(number: int, chord: list[int], first: int, halves: int) -> list[dict[str, object]]:
+    """What the line of this beat plays under a chord, as frets on each string for each half beat.
+
+    `first` is the half beat where the chord begins. Only for lines without notes in between.
+    """
+    line = LINES[number]
+    assert line
+    rows = {string: [""] * halves for string in STRINGS}
+    for half in range(halves):
+        for when, letter in line.half(first + half):
+            if letter not in PAUSES:
+                assert when == 0, "a tab has no place for this note"
+                note = tones(chord)[letter]
+                string = next(name for name, lowest in STRINGS.items() if note >= lowest)
+                rows[string][half] = str(note - STRINGS[string])
+    return [{"string": string, "frets": frets} for string, frets in rows.items()]
+
+
 @dataclass(frozen=True)
 class Line:
     program: int

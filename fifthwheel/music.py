@@ -140,6 +140,11 @@ def movable_shape(chord: Chord) -> str:
     return min(choices)[1]
 
 
+def easy_shape(chord: Chord) -> str:
+    """The frets of the open shape, or of one that can move, without a capo."""
+    return SHAPES.get(chord.name) or movable_shape(chord)
+
+
 def bass_shape(chord: Chord) -> tuple[str, list[str]]:
     """Frets for the root and fifth on a four-string bass, low E first, and their names."""
     root = pitch_class(chord.root)

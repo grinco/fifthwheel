@@ -328,6 +328,7 @@ The touch strips never do anything, because bending could turn a safe note into 
 
 Open <http://127.0.0.1:8765/guitar> on a second monitor or in a second window of the same computer.
 It shows the chord, its shape and the capo, large enough to read from a distance.
+In Lessons it shows the chords of the song, and the bass line of Practice as a tab.
 With a real bass player, turn off [the bass](#add-a-bass) of Fifthwheel. This page says "with bass" while it is on.
 
 ## Lessons
@@ -368,6 +369,10 @@ play, because the song waits for you.
 **Practice, pad 15: play with a band.** After 4 clicks, drums and bass play the song round after round, and you play
 the chords, on the pads or on the keys. The page counts down to each chord. Every key sounds, and the marked ones are the chord. Nothing is a mistake here, and it goes on until you press pad 15 again. Pad 14, Listen, another step or another song also ends it.
 It works in every step. Dial 3 is the volume of the drums and the bass.
+
+**To practise with a guitar or a bass:** during Practice the page also shows the guitar shape and the bass tab of each chord.
+Open [the page for them](#with-a-guitarist-or-bass-player) to see them large, with the next chord and the whole round.
+If somebody plays a real bass, press pad 16: "Bass: off" leaves only the drums. They are simple chords and a simple bass line, not the tabs of the record.
 
 You can go to any step with its pad. Pad 14 stops the sound and starts the round again. Dial 2
 is the tempo, and dials 3, 4 and 5 are the volumes, as in Jam.

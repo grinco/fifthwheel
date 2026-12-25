@@ -204,6 +204,12 @@ footer { padding: 14px 40px 20px; background: var(--deep); display: grid; gap: 1
 .lesson-keys { position: relative; display: flex; height: 190px; }
 .lesson-keys .natural { background: var(--text); }
 .lesson-keys .sharp { background: #46384f; }
+.lesson-band { display: flex; gap: 28px; }
+.lesson-now:has(.lesson-band) .lesson-keys { height: 120px; }
+.lesson-band > div { display: flex; align-items: center; gap: 12px; }
+.lesson-band > :last-child { flex: 1; min-width: 0; }
+.lesson-band svg { height: 112px; min-width: 0; }
+.lesson-band span { width: 70px; color: var(--soft); }
 .lesson-keys .press { background: var(--yellow); }
 .lesson-keys .sounds { background: var(--cyan); }
 @media (min-width: 1100px) and (max-height: 1000px) {
