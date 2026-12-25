@@ -262,12 +262,13 @@ def clips_from():
     return 32767 if version() >= b"2.6" else 32767 * 1.2
 
 
-def loudest_peak(synth, version, instrument, bpm):
+def loudest_peak(synth, version, instrument, bpm, bass=False):
     """Of the left and the right, with every volume at full, but too low to clip here.
 
     Four bars and the next 1, with a fill in the third.
     """
     synth.instrument(instrument)
+    synth.bass(bass)
     for part in ("keys", "chords", "drums"):
         synth.level(part, 1)
     synth.level("master", 0.5**0.5)  # half of the loudest
@@ -290,10 +291,12 @@ def test_no_instrument_clips_at_full_volume(synth, number):
 
 
 @pytest.mark.parametrize("version", range(1, len(BEATS)))
-@pytest.mark.parametrize("bpm", [120, 160])  # these had the highest peaks of 60, 92, 120 and 160
-def test_no_beat_clips_at_full_volume(synth, version, bpm):
+@pytest.mark.parametrize(  # without the bass, 120 and 160 had the highest peaks of all tempos
+    ("bpm", "bass"), [(120, False), (160, False), (92, True), (160, True)]
+)
+def test_no_beat_clips_at_full_volume(synth, version, bpm, bass):
     organ = [i.name for i in INSTRUMENTS].index("Organ")  # the one with the highest peaks
-    assert loudest_peak(synth, version, organ, bpm) < clips_from()
+    assert loudest_peak(synth, version, organ, bpm, bass) < clips_from()
 
 
 def test_tone_changes_brightness_while_ringing(synth):

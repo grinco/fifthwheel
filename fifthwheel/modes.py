@@ -137,13 +137,13 @@ class Modes:
         return pads
 
     def _menu_pads(self) -> dict[int, PadState]:
-        pads = {}
+        pads = dict(self.current.menu_pads()) if isinstance(self.current, Jam) else {}
         for number, mode in enumerate(self.modes, start=1):
             here = mode is self.current
             pads[number] = PadState(
                 "white" if here else "blue", "Now" if here else "Mode", mode.name
             )
-        return pads | (self.current.menu_pads() if isinstance(self.current, Jam) else {})
+        return dict(sorted(pads.items()))
 
     def menu(self) -> list[dict[str, object]] | None:
         """The pads to choose from while the menu is open."""

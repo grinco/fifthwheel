@@ -44,7 +44,7 @@ def settings_of(jam, lessons):
 GOOD = {
     "jam": {
         "key": "E♭", "style": "Blues", "beat": STYLES[2].beats[3], "busier": True,
-        "instrument": "Organ", "sticky": False,
+        "instrument": "Organ", "sticky": False, "bass": True,
         "dials": {
             "Tempo": 0.1, "Drums": 0.3, "Chords": 0.4, "Keys": 0.5, "Tone": 0.9, "Strum": 0.6,
             "Colour": 1, "Fifthwheel": 0.35,
@@ -69,7 +69,8 @@ def test_everything_comes_back():
     calls = jam.sound.take()
     assert ("level", "keys", 0.5) in calls and ("level", "master", 0.35) in calls
     assert ("tone", 0.9) in calls and ("instrument", 2) in calls
-    assert {name for name, *_ in calls} == {"level", "tone", "instrument", "beat_change"}
+    assert ("bass", True) in calls
+    assert {name for name, *_ in calls} == {"level", "tone", "instrument", "beat_change", "bass"}
     assert jam.view()["beat"] == {
         "name": STYLES[2].beats[3], "version": "busier", "bpm": 70, "playing": False,
     }  # fmt: skip
@@ -90,6 +91,12 @@ def test_a_file_from_before_the_versions(beat, after, wrong):
     jam, _, found = start({"jam": {**old, "beat": beat}})
     assert jam.settings() == {**old, "beat": after, "busier": False}
     assert found == wrong
+
+
+def test_a_file_from_before_the_bass_starts_without_it():
+    old = {name: value for name, value in GOOD["jam"].items() if name != "bass"}
+    jam, _, wrong = start({"jam": old})
+    assert (jam.settings(), wrong) == ({**old, "bass": False}, [])
 
 
 def test_a_beat_that_is_gone_does_not_give_its_version_to_another():
