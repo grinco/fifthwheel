@@ -2,15 +2,17 @@
 
 import asyncio
 import re
+import sys
 from pathlib import Path
 
 import pytest
 from test_code import PLACES, asked, hear, press
 
 from fifthwheel import terminal
+from fifthwheel.apps import Mistake
 from fifthwheel.code import ACTIONS, Code, work
 from fifthwheel.device import DialAt
-from fifthwheel.own_prompts import LONGEST_TEXT, MOST_SETS, load, read
+from fifthwheel.own_prompts import LONGEST_TEXT, MOST_SETS, _text, load, read
 from fifthwheel.sessions import Sessions
 from fifthwheel.terminal import SAFE_TEXT
 
@@ -109,13 +111,27 @@ def test_a_wrong_prompt_is_explained_and_leaves_its_pad_empty(lines, words):
     ],
 )
 def test_a_wrong_set_is_explained_and_the_others_stay(text, words):
+    sets, (mistake,) = read(text, BUILT_IN)
+    assert sets == {}
+    assert mistake.startswith("prompts.toml: ") and words in mistake
+    # With a set before it, the numbers of its set and lines are higher.
     before, after = a_set(name='"Before"'), a_set(name='"After"')
-    for whole, left in ((text, []), (before + text + "\n" + after, ["Before", "After"])):
-        sets, mistakes = read(whole, BUILT_IN)
-        assert list(sets) == left
-        (mistake,) = mistakes
-        assert mistake.startswith("prompts.toml: ")
-        assert words in mistake or left  # the numbers of sets and lines are then others
+    words = words.replace("set number 1", "set number 2")
+    words = re.sub(r"line (\d+)", lambda n: f"line {int(n[1]) + before.count('\n')}", words)
+    sets, (mistake,) = read(before + text + "\n" + after, BUILT_IN)
+    assert list(sets) == ["Before", "After"]
+    assert mistake.startswith("prompts.toml: ") and words in mistake
+
+
+def test_a_mistake_blames_just_the_characters_that_the_terminal_refuses():
+    differ = []
+    for c in filter(str.isprintable, map(chr, range(sys.maxunicode + 1))):
+        with pytest.raises(Mistake) as mistake:
+            _text("Ask", f"A{c}{'a' * LONGEST_TEXT}", "'Ask'")  # too long, so always a mistake
+        blamed = f"cannot be typed with {c} in it" in str(mistake.value)
+        if blamed == bool(SAFE_TEXT.fullmatch(f"A{c}a")):
+            differ.append(c)
+    assert differ == []
 
 
 def test_a_missing_quote_is_found_in_its_own_line():
@@ -180,7 +196,7 @@ def test_every_set_is_easy_to_reach(file):
         seen = [turn(code, position) for position in positions]
         assert list(dict.fromkeys(seen)) == order
         steps = [seen.count(name) for name in order]
-        assert sum(steps) == 128 and min(steps[1:-1]) >= 18 and min(steps) >= 9
+        assert sum(steps) == 128 and min(steps[1:-1]) >= 18 and min(steps) >= 10
 
 
 def test_dial_5_does_not_jump_when_code_opens(file):

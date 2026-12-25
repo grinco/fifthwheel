@@ -332,7 +332,7 @@ another set, add another `[[set]]` part below it.
 | Name of a set or pad | 14 letters |
 | Text of a prompt | 60 characters |
 
-- **A text can hold only** the letters A to Z, spaces, commas and full stops. It starts with a capital letter
+- **A text can hold only** the letters A to Z, capital or small, spaces, commas and full stops. It starts with a capital letter
   and ends with a letter or a full stop. Write "two" for 2, and "Do not" for "Don't". Other characters can mean
   something special to the terminal or to Claude, so commands such as `/clear` do not work.
 - **Write only what does no harm** if it ends up in the wrong window.

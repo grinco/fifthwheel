@@ -14,7 +14,7 @@ log = logging.getLogger(__name__)
 # The name and text of a prompt for each pad, 9 to 16. Both are empty on a pad without one.
 Prompts = list[tuple[str, str]]
 PROMPTS = 8  # one pad each
-MOST_SETS = 6  # with the 2 built-in ones, dial 5 then has 18 of its 128 positions for each
+MOST_SETS = 6  # with the 2 built-in ones, dial 5 then has at least 10 of its 128 positions for each
 LONGEST_TEXT = 60  # as in SAFE_TEXT
 RULE = "Every set must start with [[set]], in double brackets."
 EXAMPLE = '"Shorter" = "Make the last text shorter"'
