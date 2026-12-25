@@ -182,14 +182,18 @@ class Code:
         """Disarms, and holds back the Enter of anything being typed."""
         self.armed = self.request = None
         self.message, self.ticks = "", 0
-        for dial in (self.set, self.alert, self.brightness, self.jam.dials[JAM_KEYS]):
-            dial.position = None  # it may be turned while Code does not see it
+        self.forget_dials()
         self._sample_at = None
         for note in list(self.jam.held):
             self.jam.handle(Key(note, 0), self.now)
-        self.focus.leave()
         for session in self.sessions.pads.values():
             session.unseen = False  # the player leaves Code, and saw it there
+
+    def forget_dials(self) -> None:
+        """They may be turned while Code does not see it."""
+        for dial in (self.set, self.alert, self.brightness, self.jam.dials[JAM_KEYS]):
+            dial.position = None
+        self.focus.leave()
 
     def _tidy(self, now: float) -> None:
         self.now = now
