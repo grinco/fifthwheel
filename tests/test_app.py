@@ -191,6 +191,16 @@ def cards(state):
     return {p["number"]: p["colour"] for p in state["pads"]}
 
 
+async def test_the_synth_may_rest_only_while_every_card_stays_open(desk):
+    app, _, desktop = desk
+    assert not app.synth.may_rest  # no card is known here yet
+    stays = "device.id=1 session.suspend-timeout-seconds=0"
+    desktop.add("card", "Audio/Sink", f'"{stays}"')
+    await until(lambda: app.synth.may_rest)
+    desktop.add("headphones", "Audio/Sink", "device.id=2")
+    await until(lambda: not app.synth.may_rest)
+
+
 async def test_lights_match_cards(rig):
     app, fake = rig
     async with aiohttp.ClientSession() as session:

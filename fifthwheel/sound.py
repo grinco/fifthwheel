@@ -1,8 +1,10 @@
 """Sound, made by FluidSynth. Its own sequencer times the beat and the strum."""
 
+import contextlib
 import ctypes
 import ctypes.util
 import os
+import time
 from array import array
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -17,6 +19,7 @@ from .instruments import INSTRUMENTS
 from .loop_sound import LOOP_CHANNELS, Ask, LoopPlayer
 from .setup import SOUNDFONT
 from .tape import Call, Tape
+from .waker import Waker, passive, works
 
 USUAL_BREW = "/home/linuxbrew/.linuxbrew"
 if system.MAC:  # Apple's own chips, or Intel
@@ -45,6 +48,7 @@ _lib.fluid_sequencer_remove_events.argtypes = [
     ctypes.c_void_p, ctypes.c_short, ctypes.c_short, ctypes.c_int,
 ]  # fmt: skip
 _lib.fluid_sequencer_remove_events.restype = None
+_lib.fluid_version_str.restype = ctypes.c_char_p
 _lib.fluid_synth_set_gen.argtypes = [
     ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_float,
 ]  # fmt: skip
@@ -88,6 +92,7 @@ VOICES = 512
 FILE_GAIN = 1.02  # of a recording, so that a usual jam is as loud as other music files
 TOO_LATE_MS = 5  # before it sounds, a chord can no longer be taken back safely
 ANY = ALL = -1  # event types, and channels
+REST_SECONDS = 5.0  # of silence, and then the sound card may change its rate
 EARLY_MS = 100  # a chord played this little before a beat or bass note was meant for it
 
 # Says which chord starts on a beat, if any: its notes, strum in ms and velocity.
@@ -204,11 +209,30 @@ class Step:
     sounds: tuple[int, int] | None = None  # from here on
 
 
+@contextlib.contextmanager
+def _stream_settings(settings: str | None) -> Iterator[None]:
+    """PipeWire reads them when FluidSynth opens its stream. FluidSynth has no way to pass them."""
+    if settings is None:
+        yield
+        return
+    before = os.environ.get("PIPEWIRE_PROPS")
+    os.environ["PIPEWIRE_PROPS"] = settings
+    try:
+        yield
+    finally:
+        del os.environ["PIPEWIRE_PROPS"]
+        if before is not None:
+            os.environ["PIPEWIRE_PROPS"] = before
+
+
 class Synth:
     def __init__(self, soundfont: Path = SOUNDFONT, driver: str | None = DRIVER) -> None:
         if not soundfont.exists():
             raise FileNotFoundError(f"No sounds at {soundfont}. Run `fifthwheel --setup`.")
         self._heard = driver is not None
+        self._waker: Waker | None = None
+        self.may_rest = False  # whether the sound card is ready at once after a rest
+        self._last_sound = time.monotonic()
         self._synth = Player(gain=0.4)
         self.tape = self._synth.tape
         self.soundfont = soundfont
@@ -216,13 +240,18 @@ class Synth:
             # FluidSynth expects its caller to have started the PipeWire library. By this name,
             # it is the copy that came with FluidSynth, from Homebrew or from the system.
             ctypes.CDLL("libpipewire-0.3.so.0").pw_init(None, None)
+            with contextlib.suppress(OSError):  # then the stream is always open
+                self._waker = Waker() if works() else None
         if driver:
             # On a Mac their product is only the most that CoreAudio may ask for at once. It asks
             # for 512 or more, and when that is over the limit there is no sound at all.
             size, count = (512, 8) if driver == "coreaudio" else (128, 2)
             self._synth.setting("audio.period-size", size)
             self._synth.setting("audio.periods", count)
-            self._synth.start(driver=driver)
+            version = [int(part) for part in _lib.fluid_version_str().split(b".")[:2]]
+            buffer = size * count if version >= [2, 6] else size  # what FluidSynth itself asks for
+            with _stream_settings(passive(buffer) if self._waker else None):
+                self._synth.start(driver=driver)
         self._font = self._synth.sfload(str(soundfont))
         for channel, program in (
             (CHORDS, ELECTRIC_PIANO), (CHORD_PAD, WARM_PAD), (CHIME, VIBRAPHONE),
@@ -265,9 +294,26 @@ class Synth:
         self.instrument(0)
         self._mix()
 
+    # The sound card
+
+    def _wake(self) -> None:
+        """Before every sound."""
+        self._last_sound = time.monotonic()
+        if self._waker:
+            self._waker.set(True)
+
+    def _rest(self) -> None:
+        """Lets the card go after some silence. While it rests, the sequencer's clock may stand."""
+        busy = self._next_step is not None or self.tape.running
+        if busy or not self.may_rest or self._synth.get_active_voice_count():
+            self._wake()
+        elif self._waker and time.monotonic() - self._last_sound > REST_SECONDS:
+            self._waker.set(False)
+
     # Keys
 
     def key_on(self, note: int, velocity: int) -> None:
+        self._wake()
         velocity = max(1, round(velocity * self._balance))
         self._synth.noteon(KEYS, note, velocity)
         now = self._sequencer.get_tick()
@@ -362,6 +408,7 @@ class Synth:
     # Chords
 
     def chord_on(self, notes: list[int], strum_ms: int, velocity: int) -> None:
+        self._wake()
         self.chord_off()
         self._chord = list(notes)
         start = self._sequencer.get_tick()
@@ -489,6 +536,7 @@ class Synth:
 
     def beat_start(self, pattern: int, bpm: int, count_in: int = 0) -> None:
         """Starts the drums, after this many beats of clicks."""
+        self._wake()
         self._pattern, self._bpm = pattern, bpm
         self._step, self._fill_asked, self._filling = -2 * count_in, False, False
         self._next_step = self._sequencer.get_tick() + LEAD_SECONDS * 1000
@@ -537,6 +585,7 @@ class Synth:
 
     def pump(self) -> None:
         """Schedules the beat a little ahead. Call it every 25 ms or so."""
+        self._rest()
         self.tape.beat()
         if self._next_step is None:
             return
@@ -674,6 +723,7 @@ class Synth:
 
     def chime(self, rising: bool) -> None:
         """Two soft notes on a channel of their own, so they touch nothing that sounds."""
+        self._wake()
         start = self._sequencer.get_tick()
         for i, note in enumerate(sorted(CHIME_NOTES, reverse=not rising)):
             self._sequencer.note(
@@ -684,6 +734,7 @@ class Synth:
 
     def alert(self, volume: float) -> None:
         """One short note of wood, unlike the two of the focus timer, on its own channel."""
+        self._wake()
         self._synth.cc(ALERT, 7, round(127 * volume))
         now = self._sequencer.get_tick()
         self._sequencer.note(now, ALERT, ALERT_NOTE, ALERT_HIT, ALERT_MS, dest=self._to_synth)
@@ -702,6 +753,8 @@ class Synth:
         self.silence()
         self._sequencer.delete()  # must go before the synth it plays
         self._synth.delete()
+        if self._waker:
+            self._waker.close()
 
     def _cancel(self, source: int) -> None:
         self._sequencer.cancel(source, self._to_synth)
