@@ -935,6 +935,7 @@ Less noise at the high rates needs another kind of filter. That is [issue 134](h
 - **It needs** PipeWire 1.4 and WirePlumber 0.5. Otherwise the page says so, pad 1 says "Does not work", the sound stays normal, and Fifthwheel tries again after 5 s.
 - **Tests** run on a private PipeWire with made-up devices. The equaliser's own (`tests/test_chain.py`) need Fedora in CI, because Ubuntu 24.04 is too old.
 - **It cannot work on a device that is itself an effect,** such as virtual surround: WirePlumber leads the sound past it. The page says so, also when the player changes to one.
+- **While dial 1 changes the device, the filter stays as it is** and is started for the new one afterwards. Taken down earlier, an app that was put on the old device by hand could stay behind. That was seen once, in CI.
 - **An error in it never stops Fifthwheel.** It is logged once, shown, and tried again.
 - **Echo cancelling in calls** should go on working: an app compares the microphone with what it plays, and an equaliser changes that evenly, as a
   room or a speaker does. This is reasoning and was not measured.

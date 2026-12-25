@@ -265,8 +265,10 @@ async def test_turning_a_band_neither_clicks_nor_gets_louder(desk):
         assert high.max() / 600 < 0.9 * 10 ** (-60 / 20)
 
 
-async def test_it_follows_to_another_device_and_no_dial_sees_it(desk):
+async def test_it_follows_to_another_device_and_no_dial_sees_it(desk, monkeypatch):
     audio = Audio()
+    stop, during = Chain.stop, []
+    monkeypatch.setattr(Chain, "stop", lambda c: during.append(audio.switching) or stop(c))
     async with following(audio) as effects:
         switch(effects)
         await until(lambda: effects.equaliser.state == "On" and audio.equalised == "speakers")
@@ -279,6 +281,7 @@ async def test_it_follows_to_another_device_and_no_dial_sees_it(desk):
         assert [s.id for s in audio.outputs.devices] == ["speakers", "headset"]
         assert await audio.use_output("headset") == ""
         await until(lambda: effects.equaliser.state == "On" and audio.equalised == "headset")
+        assert during == [False]  # after all had moved, or an app could stay behind
         assert audio.outputs.current.id == "headset"
         await until(lambda: f"{EQUALISER}:playback_FL\n  |<- Music:" in desk.path())
         assert "speakers:playback_FL\n" not in desk.path()

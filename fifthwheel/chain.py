@@ -177,6 +177,10 @@ async def follow_effects(effects: Effects, audio: Audio, changed: Callable[[], N
     try:
         while True:
             await asyncio.sleep(LOOK_SECONDS)
+            if audio.switching:
+                # Without the filter, what plays is on no device for a moment, and would seem to
+                # have moved along.
+                continue
             wanted = effects.active(equaliser.name)
             device = audio.speakers or before  # no answer at all may last only a moment
             problem = ""

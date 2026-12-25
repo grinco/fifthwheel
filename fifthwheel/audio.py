@@ -67,6 +67,7 @@ class Audio:
         # The default output and the places of its speakers. None also while nobody answers.
         self.speakers: tuple[str, list[str]] | None = None
         self.equalised: str | None = None  # the output that the equaliser plays on
+        self.switching = False  # to another output. The equaliser waits for the end of it
         self.is_effect = False  # the default output is itself a filter, such as virtual surround
         self.env = {**os.environ, "LC_ALL": "C.UTF-8"}
         if server:
@@ -107,6 +108,13 @@ class Audio:
         """Makes this device the default. What plays on the one before moves along, and nothing
         else is changed. Returns what went wrong, in words for the page, or nothing.
         """
+        self.switching = True
+        try:
+            return await self._use_output(name)
+        finally:
+            self.switching = False
+
+    async def _use_output(self, name: str) -> str:
         found = await self._look()
         there = {d.id: d.name for d in self.outputs.devices} if self.outputs else {}
         if not found or name not in there:
