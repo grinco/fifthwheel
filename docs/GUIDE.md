@@ -352,13 +352,30 @@ Shows your Claude Code sessions, once you have [set it up](../README.md#claude-c
 | Pads 9-16 | Send a ready-made prompt to the selected session: press once to check, again within 3 seconds to send |
 | Dial 1 | Select a session |
 | Dials 2 and 3 | [Focus timer](#focus-timer): minutes of focus and of the break |
+| Dial 4 | Volume of the [sound when a session needs you](#the-sound-when-claude-needs-you), down to "Off" |
 | Dial 5 | Choose the set of prompts. There are two, and you can [add your own](#add-your-own-prompts) |
+| Dial 6 | Volume of the keys, the same as dial 5 in Jam |
+| Dial 7 | Brightness of the page, in every mode: 80% to 100%. The page for a guitarist stays bright |
+| Keys | Play the safe notes of the key and style you chose in Jam |
 
 A prompt is sent only when the session is done and nothing is typed there. If not, the page says why.
 On a Mac no prompt is ever sent, and no window is shown.
 
 Showing the window and sending prompts work for sessions that run in tmux or GNU screen 5. In tmux,
 leave copy mode first (press `q`).
+
+### The sound when Claude needs you
+
+When a session has waited 5 seconds for your answer, you hear one soft, short note, in every mode. Answer sooner,
+and there is no sound. The page says which session it is.
+
+- **To change the volume,** turn dial 4 in Code and let go: you hear the note once. For no sound, turn it all the way
+  down, to "Off". It stays off after the next start, too.
+- **There is no sound** while something plays in Jam or Lessons, while Fifthwheel is muted (hold dial 9 and press
+  pad 8), in the break of the focus timer, or in a Meet call. Fifthwheel knows about Meet calls only with the
+  [Chrome extension](../fifthwheel/extension/README.md), and not about other calls: mute it there.
+- **You approved a command and still hear the note?** Claude does not tell Fifthwheel about the approval. A
+  command that runs longer than 5 seconds sounds once.
 
 ### Add your own prompts
 
@@ -402,7 +419,7 @@ another set, add another `[[set]]` part below it.
 4. A yellow box there says "Claude needs you: website" or "Claude is done: website". Finish what you are
    playing, then hold dial 1 and press pad 4 to go back to Code. The box is gone once you have been there.
 
-Nothing makes a sound or stops your music. In a Meet call the line is hidden, if you use the
+No sound comes while you play, and nothing stops your music. In a Meet call the line is hidden, if you use the
 [Chrome extension](../fifthwheel/extension/README.md).
 
 ### Focus timer
