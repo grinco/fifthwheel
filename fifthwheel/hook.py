@@ -52,11 +52,15 @@ def _process_on_a_mac(pid: int) -> Process | None:
     )  # fmt: skip
     system.devname.argtypes = (ctypes.c_int32, ctypes.c_uint16)
     system.devname.restype = ctypes.c_char_p
-    # struct proc_bsdinfo in <sys/proc_info.h>, which flavour 3, PROC_PIDTBSDINFO, asks for
-    layout = struct.Struct("=16xI80xI4xiI4x2Q")
+    # From <sys/proc_info.h>: proc_bsdinfo is flavour 3, and proc_bsdshortinfo flavour 13
+    layout, short = struct.Struct("=16xI80xI4xiI4x2Q"), struct.Struct("=4xI56x")
     answer = ctypes.create_string_buffer(layout.size)
     if system.proc_pidinfo(pid, 3, 0, answer, layout.size) != layout.size:
-        return None
+        # Of another user's process macOS tells only the parent. Apple's GNU screen starts each
+        # window with one, `login`. Without a start time or terminal it never counts as Claude.
+        if system.proc_pidinfo(pid, 13, 0, answer, short.size) != short.size:
+            return None
+        return Process(short.unpack_from(answer)[0], 0, "", False)
     parent, group, tty, front, seconds, micros = layout.unpack(answer.raw)
     name = (system.devname(tty, stat.S_IFCHR) or b"").decode(errors="replace")
     name = f"/dev/{name}" if name.startswith("ttys") else ""

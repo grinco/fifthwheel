@@ -97,7 +97,8 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
     after a crash, at once if it ran for 10 s, and leaves it off after Quit. It never gives up, and
     has no step after a stop as systemd has.
   - For Code, `hook.py` asks macOS about a process with `proc_pidinfo`, in place of `/proc`. The start
-    time is in microseconds. Every check before typing (section 5) is the same as on Linux.
+    time is in microseconds. Of another user's process macOS tells only the parent, which is enough
+    to look further up: Apple's GNU screen starts each window with `login`, as root. Every check before typing (section 5) is the same as on Linux.
   - `system.MAC` is the switch for all of this, except the tray icon, which asks for
     Linux.
   - CoreAudio asks for 512 or more samples at once. FluidSynth gives no sound at all if its

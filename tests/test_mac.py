@@ -9,6 +9,7 @@ import signal
 import socket
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import aiohttp
@@ -30,6 +31,7 @@ from fifthwheel import sound, terminal
 from fifthwheel.audio import MIC, SPEAKERS
 from fifthwheel.audio_mac import INPUT, OUTPUT, MacAudio
 from fifthwheel.coreaudio import CoreAudio
+from fifthwheel.hook import Process, process
 from fifthwheel.service_mac import LABEL, agent_file
 
 PROGRAM = Path(sys.executable).with_name("fifthwheel")
@@ -176,6 +178,26 @@ async def test_the_real_microphone_and_speakers():
     assert await audio.mute_microphones()
     assert (await audio.read())[MIC][0].muted
     await audio.set_muted(found[MIC][0], False)
+
+
+# Code: what macOS says about a process
+
+
+def test_a_process_has_its_real_start_time_and_parent():
+    before = time.time()
+    child = subprocess.Popen(["sleep", "60"])
+    try:
+        found = process(child.pid)
+        assert before <= found.started / 1_000_000 <= time.time()
+        assert found.parent == os.getpid()
+    finally:
+        child.kill()
+        child.wait()
+    assert process(child.pid) is None
+
+
+def test_of_another_users_process_only_the_parent_is_known():
+    assert process(1) == Process(0, 0, "", False)
 
 
 # Code: which of the two GNU screens to ask. test_terminal.py has everything else.
