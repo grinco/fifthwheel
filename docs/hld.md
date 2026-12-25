@@ -847,3 +847,7 @@ where it is code.
 | Chrome Web Store: an install command could copy the whole disk if the one before it failed | Fixed: it first copies one file that must be there |
 | Chrome Web Store: no test holds the key and the id together | Not so: `tests/test_meet.py` works out the id from the key |
 | Chrome Web Store: the icons are missing | Not so: they are in the repository, and only the review did not get them |
+| Tray: a missing picture ended the icon without a line in the log | Fixed, with a test |
+| Tray: the page's icons are not in the change | Not so: they are, and only the review did not get them. CI has Chrome, so the test for them runs there |
+| Tray: no second try without a session bus, and no time limit for a panel that hangs | Declined: systemd gives a user service the address of the bus, and the bus answers for a panel that is gone |
+| Tray: a browser starter that has ended is not cleaned up | Declined: Python does it at the next click, so there is at most one |

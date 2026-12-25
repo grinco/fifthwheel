@@ -196,8 +196,8 @@ async def show_icon(port: int, connected: Callable[[], bool], quit: Callable[[],
     if not address:
         log.info("No icon in the tray: there is no D-Bus session")
         return
-    item = Item(lambda token: open_window(f"http://127.0.0.1:{port}/", token))
     try:
+        item = Item(lambda token: open_window(f"http://127.0.0.1:{port}/", token))
         bus = MessageBus(bus_address=address)
         try:
             await asyncio.wait_for(bus.connect(), CONNECT_SECONDS)

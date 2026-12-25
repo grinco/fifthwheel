@@ -172,3 +172,9 @@ async def test_without_a_bus_it_says_so_and_ends(monkeypatch, caplog, address):
         monkeypatch.delenv("DBUS_SESSION_BUS_ADDRESS")
     await asyncio.wait_for(tray.show_icon(1234, lambda: False, lambda: None), 5)
     assert [r.message.split(":")[0] for r in caplog.records] == ["No icon in the tray"]
+
+
+async def test_without_its_pictures_it_says_so_and_ends(monkeypatch, caplog, tmp_path):
+    monkeypatch.setattr(tray, "STATIC", tmp_path)
+    await asyncio.wait_for(tray.show_icon(1234, lambda: False, lambda: None), 5)
+    assert [r.message.split(":")[0] for r in caplog.records] == ["No icon in the tray"]
