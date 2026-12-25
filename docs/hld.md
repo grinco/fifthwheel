@@ -517,9 +517,14 @@ It is built and tested on a made-up page only. It has never been tried on a real
 - **More apps later:** each site is one file that answers the same questions: in a call, mute,
   camera, hand, leave. A site may answer "not supported", and that pad stays off. Teams, Slack
   and Zoom would need their browser versions; an extension cannot reach desktop apps.
-- It is installed by hand with Chrome's developer mode, not from the Chrome Web Store. It comes with
-  the package, and `fifthwheel --extension` prints its folder. Its manifest pins a `key`, so its id
-  is the same on every install. It asks for no permissions beyond running on `meet.google.com`.
+- It is installed by hand with Chrome's developer mode. It comes with the package, and
+  `fifthwheel --extension` prints its folder. Its manifest pins a `key`, so its id is the same on
+  every install. It asks for no permissions beyond running on `meet.google.com`.
+- **It is ready for the Chrome Web Store, but not in it.** `tools/pack_extension.py` makes the
+  package, and [its page](CHROME-STORE.md) has the texts, the privacy policy and the owner's steps.
+  The store gives its own key at the first upload. That key then replaces the pinned one, so that
+  the folder and the store version have one id. Two ids could be installed side by side: every
+  call would count twice, and both would press the mute button.
 
 ## 7. Safety and privacy
 

@@ -8,7 +8,8 @@ from collections.abc import Callable
 from aiohttp import WSMsgType, web
 
 PATH = "/extension"
-# Follows from the "key" in extension/manifest.json, so it is the same on every install.
+# Follows from the "key" in extension/manifest.json, so it is the same on every install. The Chrome
+# Web Store gives another key: change both together, as docs/CHROME-STORE.md says. Never accept two.
 ORIGIN = "chrome-extension://jphjjoehlmdeiimngkaokbaaaglidhbk"
 HEARTBEAT_SECONDS = 5.0
 SILENCE_SECONDS = 45.0  # the extension speaks every 20 s
