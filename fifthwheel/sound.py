@@ -565,7 +565,7 @@ class Synth:
         for channel in DRUM_CHANNELS.values():
             self._synth.cc(channel, 7, round(127 * drums))
         bass_on = self._bass_is_on or self._bass_song is not None
-        plays = self._bass_is_on and self._next_step is not None and LINES[self._pattern]
+        plays = bass_on and self._next_step is not None and LINES[self._pattern]
         bass = min(1, self._volumes["drums"] * self._volumes["bass"] * 2) * BASS_SHARE
         bass = bass if bass_on else 0
         for channel in BASS_CHANNELS.values():

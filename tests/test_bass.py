@@ -321,8 +321,13 @@ def test_in_practice_the_bass_plays_the_song_whatever_the_player_plays(jam):
             lessons.handle(Pad(1 + i // 70 % len(song.chords), True, 80), 0)
         if i % 70 == 40:
             jam.sound.chord_off()
+        if i == 1000:
+            lessons.handle(DialAt(2, 0), jam.sound._sequencer.get_tick() / 1000)
+            lessons.handle(DialAt(2, 100), jam.sound._sequencer.get_tick() / 1000)
         place = jam.sound.beat_place()
         change = None if place is None or place < 0 else int(place / song.beats)
+        if change is not None and 0.2 < place % song.beats < 3.8:  # the page says the same
+            assert lessons._place_in_song() == change
         if change is not None and change < len(heard) and 0.2 < place % song.beats < 3.8:
             heard[change] |= {note % 12 for _, note in jam.sound.basses()}
     assert all(heard)
