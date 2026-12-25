@@ -34,7 +34,7 @@ def backbeats(style, beat, busier):
 
 def strong(style, beat, busier, *names, bars=2):
     """When these drums are hit with some strength, without the soft ghost notes."""
-    pattern = replace(BEATS[pattern_number(style, beat, busier)], gain=1)
+    pattern = replace(BEATS[pattern_number(style, beat, busier)], gain=1, deep=1)
     drums = {DRUMS[name] for name in names}
     return {at for at, drum, loud in heard(pattern, bars) if drum in drums and loud >= LOUD["x"]}
 
@@ -65,9 +65,9 @@ EXPECTED = {
     ("Funk", "Late snare"): (twice({2, 4.5}), twice({1, 1.5, 3})),
     ("Funk", "Disco"): (twice({2, 4}), twice(FOUR)),
     ("Funk", "Half shuffle"): (twice({3}), twice({1, 2.67})),
-    ("Jazz", "Swing"): (set(), set()),  # the kick is only felt
-    ("Jazz", "Ballad"): (set(), set()),
-    ("Jazz", "Bossa"): (BOSSA, twice({1, 3})),
+    ("Jazz", "Swing"): (set(), twice(FOUR)),
+    ("Jazz", "Ballad"): (set(), twice({1, 3})),
+    ("Jazz", "Bossa"): (BOSSA, twice({1, 2.5, 3, 4.5})),
     ("Jazz", "Two-feel"): (set(), twice({1, 3})),
 }
 
@@ -84,7 +84,9 @@ def test_every_style_has_four_beats_of_its_own():
 def test_the_backbeat_and_kick_are_those_of_the_genre(style, beat):
     backbeat, kick = EXPECTED[style, STYLE_BEATS[style][beat].name]
     assert backbeats(style, beat, False) == backbeat
-    assert strong(style, beat, False, "kick") == kick
+    simple = heard(BEATS[pattern_number(style, beat, False)], 2)
+    kicks = {at for at, drum, _ in simple if drum == DRUMS["kick"]}
+    assert kicks == kick
 
 
 @pytest.mark.parametrize(("style", "beat"), ALL)

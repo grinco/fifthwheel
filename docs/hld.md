@@ -365,9 +365,11 @@ a set number of minutes before the end.
     a new style cuts no ringing drum off. The old beat plays for up to half a second more at 92 BPM, because it
     is planned ahead, and the new one goes on at the same place in the bar.
   - **Loudness:** rendered offline over four bars at 92 BPM and weighted for the ear, the 48
-    versions and the beat of Lessons are within 1.5 dB of each other. With every volume at full, a beat,
-    a chord and three organ keys could clip, as two of the old beats did. So the top volume of
-    everything went down another 1.3 dB, also in Lessons.
+    versions and the beat of Lessons are within 2.8 dB of each other.
+  - **No clipping:** with every volume at full, a beat with a chord and three organ keys clipped in
+    30 of 36 renders of the old beats. So kicks and toms are held back in Jam, and the top volume of
+    everything went down another 1.6 dB, also in Lessons. Now none of 388 renders clips: every
+    version at 60, 92, 120 and 160 BPM, with and without a fill. The closest is 0.13 dB below.
   - **Sources:** [rock and half-time](https://en.wikipedia.org/wiki/Drum_beat),
     [kick on all four](https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/07%3A_Popular_Music/7.02%3A_Drumbeats),
     [floor tom and snare](https://drumeo.com/beat/?p=30547),

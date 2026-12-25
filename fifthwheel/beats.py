@@ -15,8 +15,9 @@ DRUMS = {
     "hi tom": 50, "low tom": 45, "floor": 41, "crash": 49, "ride": 51, "tamb": 54, "shaker": 82,
     "tap": 38, "slap": 39, "sweep": 40,  # only the brush kit has these three
 }  # fmt: skip
-# Raising these adds little for the ear but a lot to the peaks, which could then clip.
+# These add little for the ear but a lot to the peaks, so in Jam they never get louder than this.
 DEEP = {DRUMS[name] for name in ("kick", "hi tom", "low tom", "floor")}
+DEEP_GAIN = 0.9
 LOUD = {"X": 105, "x": 88, "o": 70, ",": 50}  # a dot is a rest
 
 
@@ -55,6 +56,7 @@ class Pattern:
     turn: Grid | None  # instead of the end of every fourth bar
     fill: Grid  # one bar, and the first beat after it, which is added to the beat
     gain: float
+    deep: float  # the gain of the kick and the toms
 
     def hits(self, half: int, filling: bool, landing: bool) -> list[tuple[float, int, int]]:
         """What to play in this half beat, counted from the first bar."""
@@ -66,13 +68,13 @@ class Pattern:
             start = 2 * BAR - _halves(self.turn)
             if place >= start:
                 now, at = self.turn, place - start
-        found = [
-            (when, drum, loud * (min(1, gain) if drum in DEEP else gain))
-            for when, drum, loud in now.hits(at)
-        ]
+        found = [(hit, gain) for hit in now.hits(at)]
         if landing:
-            found += self.fill.hits(2 * BAR)
-        return [(when, drum, min(127, round(loud))) for when, drum, loud in found]
+            found += [(hit, min(1, self.gain)) for hit in self.fill.hits(2 * BAR)]
+        return [
+            (when, drum, min(127, round(loud * (self.deep if drum in DEEP else gain))))
+            for (when, drum, loud), gain in found
+        ]
 
 
 def _halves(some: Grid) -> int:
@@ -90,49 +92,50 @@ class Beat:
     gain: tuple[float, float]  # makes all beats and versions about equally loud (measured)
 
     def patterns(self) -> tuple[Pattern, Pattern]:
-        turn = grid(self.turn)
+        turn, (first, second) = grid(self.turn), self.gain
+        deep = [min(DEEP_GAIN, gain) for gain in self.gain]
         return (
-            Pattern(self.kit, grid(self.simple), turn, self.fill, self.gain[0]),
-            Pattern(self.kit, grid(self.busier), turn, self.fill, self.gain[1]),
+            Pattern(self.kit, grid(self.simple), turn, self.fill, first, deep[0]),
+            Pattern(self.kit, grid(self.busier), turn, self.fill, second, deep[1]),
         )
 
 
 FOLK_FILL = grid("""
-    kick:    X... .... X... .... | ....
+    kick:    o... .... o... .... | ....
     snare:   x.o. x.oo o.o. .... | ....
     hi tom:  .... .... ..oo .... | ....
     floor:   .... .... .... x.xx | ....
     crash:   .... .... .... .... | o...
 """)
 ROCK_FILL = grid("""
-    kick:    X... X... X... X... | ....
+    kick:    o... o... o... o... | ....
     snare:   X.X. XxXx .... .... | ....
     hi tom:  .... .... XxXx .... | ....
     floor:   .... .... .... XxXx | ....
     crash:   .... .... .... .... | X...
 """)
 SHUFFLE_FILL = grid("""
-    kick:    X.. X.. X.. X.. | ...
-    snare:   X.x X.x ... ... | ...
+    kick:    o.. o.. o.. o.. | ...
+    snare:   x.o x.o ... ... | ...
     hi tom:  ... ... XxX ... | ...
     floor:   ... ... ... XxX | ...
     crash:   ... ... ... ... | x..
 """)
 RUMBA_FILL = grid("""
-    kick:    X... .... X... .... | ....
+    kick:    o... .... o... .... | ....
     rim:     x..x ..x. .... .... | ....
     hi tom:  .... .... x.xx .... | ....
     floor:   .... .... .... X.X. | ....
     crash:   .... .... .... .... | x...
 """)
 TRAIN_FILL = grid("""
-    kick:    X... X... X... X... | ....
+    kick:    o... o... o... o... | ....
     snare:   ,,X, ,,X, xxXx xx.. | ....
     floor:   .... .... .... ..XX | ....
     crash:   .... .... .... .... | x...
 """)
 FUNK_FILL = grid("""
-    kick:    X... ..X. ...X ..X. | ....
+    kick:    o... ..o. ...o ..o. | ....
     snare:   ..X, .X., X.X. XX.. | ....
     floor:   .... .... .... ...X | ....
     hat:     x... x... x... .... | ....
@@ -177,7 +180,7 @@ FOLK = (
     ),
     Beat(
         "Shaker", STANDARD, FOLK_FILL,
-        gain=(0.99, 0.95),
+        gain=(0.92, 0.9),
         simple="""
             shaker:  x.o. x.o. x.o. x.o.
             rim:     .... X... .... X...
@@ -199,12 +202,12 @@ FOLK = (
         "Stomp", STANDARD, FOLK_FILL,
         gain=(0.95, 0.82),
         simple="""
-            kick:    X... X... X... X...
+            kick:    X... x... X... x...
             tamb:    .... x... .... x...
             clap:    .... x... .... x...
         """,
         busier="""
-            kick:    X... X... X... X.x.
+            kick:    X... x... X... x.x.
             tamb:    o,o, x,o, o,o, x,o,
             clap:    .... x... .... x...
             floor:   X... .... X... ..o.
@@ -267,12 +270,12 @@ ROCK = (
         simple="""
             hat:     X.o. X.o. X.o. X.o.
             snare:   .... X... .... X...
-            kick:    X... X... X... X...
+            kick:    X... x... X... x...
         """,
         busier="""
             open:    x.o. x.o. x.o. x.o.
             snare:   .... X... .... X...
-            kick:    X.x. X.x. X.x. X.x.
+            kick:    X.x. x.x. X.x. x.x.
         """,
         turn="""
             hat:     x...
@@ -282,7 +285,7 @@ ROCK = (
     ),
     Beat(
         "Half-time", POWER, ROCK_FILL,
-        gain=(0.95, 0.89),
+        gain=(0.87, 0.85),
         simple="""
             hat:     X... x... X... x...
             snare:   .... .... X... ....
@@ -306,13 +309,13 @@ ROCK = (
         simple="""
             floor:   x.x. ..x. x.x. ..x.
             snare:   .... X... .... X...
-            kick:    X... X... X... X...
+            kick:    X... x... X... x...
         """,
         busier="""
             floor:   X.xo ..xo X.xo ..xo | X.xo ..xo X.xo ....
             hi tom:  .... .... .... .... | .... .... .... ..xx
             snare:   .... X... .... X... | .... X... .... X...
-            kick:    X... X... X... X... | X... X... X... X...
+            kick:    X... x... X... x... | X... x... X... x...
         """,
         turn="""
             snare:   X..X
@@ -370,12 +373,12 @@ BLUES = (
         simple="""
             hat:     x.o x.o x.o x.o
             snare:   ..o X.o ..o X.o
-            kick:    X.. X.. X.. X..
+            kick:    X.. x.. X.. x..
         """,
         busier="""
             ride:    X.x X.x X.x X.x
             snare:   x.o X.o x.o X.o
-            kick:    X.. X.. X.. X.x
+            kick:    X.. x.. X.. x.x
             pedal:   ... x.. ... x..
         """,
         turn="""
@@ -416,7 +419,7 @@ COUNTRY = (
         gain=(0.8, 0.78),
         simple="""
             snare:   ooXo ooXo ooXo ooXo
-            kick:    X... X... X... X...
+            kick:    X... x... X... x...
         """,
         busier="""
             snare:   ooXo ooXo ooXo xoXo | ooXo xoXo ooXx ooXx
@@ -452,7 +455,7 @@ COUNTRY = (
     ),
     Beat(
         "Shuffle", STANDARD, SHUFFLE_FILL,
-        gain=(1.09, 0.91),
+        gain=(1.09, 0.86),
         simple="""
             hat:     x.o x.o x.o x.o
             rim:     ... X.. ... X..
@@ -536,20 +539,20 @@ FUNK = (
     ),
     Beat(
         "Disco", STANDARD, FUNK_FILL,
-        gain=(0.91, 0.89),
+        gain=(0.95, 0.89),
         simple="""
             hat:     x... x... x... x...
             open:    ..o. ..o. ..o. ..o.
-            snare:   .... X... .... X...
-            kick:    X... X... X... X...
+            snare:   .... x... .... x...
+            kick:    x... o... x... o...
         """,
         busier="""
             hat:     xo.. xo.. xo.. xo..
             open:    ..o. ..o. ..o. ..o.
             tamb:    ..,, ..,, ..,, ..,,
-            snare:   .... X... .... X..o
+            snare:   .... x... .... x..o
             clap:    .... o... .... o...
-            kick:    X... X... X... X...
+            kick:    x... o... x... o...
         """,
         turn="""
             hat:     x...
@@ -559,7 +562,7 @@ FUNK = (
     ),
     Beat(
         "Half shuffle", STANDARD, SHUFFLE_FILL,
-        gain=(1.06, 0.98),
+        gain=(1.0, 0.95),
         simple="""
             hat:     x.o x.o x.o x.o
             snare:   ... .o. X.. .o.
@@ -681,7 +684,7 @@ POP = Pattern(
         kick:    X. .. X. ..
         snare:   .. X. .. X.
     """),
-    None, ROCK_FILL, 1,
+    None, ROCK_FILL, 1, 1,
 )  # fmt: skip
 
 # Every pattern by its number, which is how the sound is told what to play.

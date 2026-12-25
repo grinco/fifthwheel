@@ -51,7 +51,7 @@ TONE_DOWN, TONE_UP = 3000, 2400  # cents at either end of the tone dial
 # Each drum kit has its own channel, so that a change of kit cuts no drum off.
 DRUM_CHANNELS = {kit: DRUMS + i for i, kit in enumerate(KITS)}
 CLICK = 37  # the side of a drum stick, for counting in
-TOP_GAIN = 0.6  # with every volume at full, the loudest beat, chord and keys still do not clip
+TOP_GAIN = 0.58  # with every volume at full, the loudest beat, chord and keys still do not clip
 AHEAD_MS = 150
 TOO_LATE_MS = 5  # before it sounds, a chord can no longer be taken back safely
 ANY = -1

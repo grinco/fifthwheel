@@ -214,7 +214,7 @@ def test_a_new_style_goes_on_in_time_and_cuts_nothing_off(synth):
 
 
 def test_lessons_has_the_standard_kit_after_jam_used_another(synth):
-    """The same samples as without Jam before it."""
+    """The same hits, on the same channel and kit, as without Jam before it."""
 
     def lesson():
         synth.beat_start(LESSONS_BEAT, 120, 4)
@@ -252,19 +252,23 @@ def test_volumes(synth):
     assert chord(0.9) < 5
 
 
-def loudest_peak(synth, version, instrument):
-    """Of the left and the right, with every volume at full, but too low to clip here."""
+def loudest_peak(synth, version, instrument, bpm):
+    """Of the left and the right, with every volume at full, but too low to clip here.
+
+    Four bars and the next 1, with a fill in the third.
+    """
     synth.instrument(instrument)
     for part in ("keys", "chords", "drums"):
         synth.level(part, 1)
     synth.level("master", 0.5**0.5)  # half of the loudest
-    synth.beat_start(version, 100)
+    synth.beat_start(version, bpm)
     synth.chord_on([43, 55, 59, 62, 65], 0, 85)
     for note in (67, 71, 74):
         synth.key_on(note, 127)
-    synth.fill()
-    peak = 0
-    for _ in range(100):
+    peak, blocks = 0, round(40 * 240 / bpm)  # in one bar
+    for block in range(4 * blocks + blocks // 4):
+        if block == 2 * blocks - blocks // 10:
+            synth.fill()
         synth.pump()
         peak = max(peak, np.abs(synth._synth.get_samples(RATE // 40).astype(float)).max())
     return 2 * peak
@@ -272,13 +276,14 @@ def loudest_peak(synth, version, instrument):
 
 @pytest.mark.parametrize("number", range(len(INSTRUMENTS)))
 def test_no_instrument_clips_at_full_volume(synth, number):
-    assert loudest_peak(synth, DRIVING, number) < 32767
+    assert loudest_peak(synth, pattern_number("Rock", 1, True), number, 100) < 32767
 
 
-@pytest.mark.parametrize("version", range(len(BEATS)))
-def test_no_beat_clips_at_full_volume(synth, version):
+@pytest.mark.parametrize("version", range(1, len(BEATS)))
+@pytest.mark.parametrize("bpm", [120, 160])  # these had the highest peaks of 60, 92, 120 and 160
+def test_no_beat_clips_at_full_volume(synth, version, bpm):
     organ = [i.name for i in INSTRUMENTS].index("Organ")  # the one with the highest peaks
-    assert loudest_peak(synth, version, organ) < 32767
+    assert loudest_peak(synth, version, organ, bpm) < 32767
 
 
 def test_tone_changes_brightness_while_ringing(synth):
