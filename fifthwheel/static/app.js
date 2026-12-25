@@ -64,6 +64,7 @@ function draw(state) {
   $("lacks").hidden = !state.lacks;
   $("network").hidden = !state.network;
   $("network").firstChild.textContent = state.network;
+  if (state.network) $("network").firstChild.href = "tablet"; // only then there is such a page
   for (const hint of document.querySelectorAll("#hints .mixer")) hint.hidden = Boolean(state.lacks);
   // A view that lies over the mode, such as Effects, has a section and a script like a mode.
   const name = state.over?.name ?? state.mode;

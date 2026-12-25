@@ -139,7 +139,7 @@ async def test_every_file_of_the_pages_is_there(open_app):
         for page in ("", "guitar"):
             async with session.get(f"{base}/{secret}/{page}") as answer:
                 files = re.findall(r'(?:src|href)="([^"]+)"', await answer.text())
-            for file in set(files) - {"app.webmanifest", "tablet"}:  # only for this computer
+            for file in set(files) - {"app.webmanifest"}:  # only for this computer
                 assert await status(session, f"{base}/{secret}/{file}") == 200, file
 
 
@@ -248,6 +248,11 @@ async def test_the_pages_work_in_a_browser_from_there(open_app, tmp_path):
         assert await shows("", 'document.querySelectorAll("#pads .pad.white").length === 1')
         assert await tab.run('document.getElementById("mic").textContent') == ""
         assert await tab.run('document.getElementById("call-time").textContent') == ""
+        link = 'document.querySelector("#network a").getAttribute("href")'
+        assert await tab.run(link) is None  # the address is only on this computer
+        await chrome.ask("Page.navigate", tab.session, url=f"http://127.0.0.1:{app.display.port}/")
+        await asyncio.sleep(1)
+        assert await tab.run(link) == "tablet"
         app.modes.change(app.call)
         app._refresh()
         away = 'document.getElementById("message-title").textContent === "Not in Jam or Lessons"'
