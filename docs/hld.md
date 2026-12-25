@@ -524,7 +524,7 @@ The state is then unknown until a new answer comes, for at most 1.5 s in Meet.
 
 It is built and tested on made-up pages only. It has never been tried on a real Meet call or huddle.
 
-- It runs only on `meet.google.com` and `app.slack.com`. It finds the mute, camera, hand and leave buttons,
+- It runs only on `meet.google.com`, on `app.slack.com` and in empty windows that Slack opens. It finds the mute, camera, hand and leave buttons,
   presses one only when its state differs from what was asked, and reports the state it reads
   back. No confirmed state within 1 s means unknown. It never guesses.
 - **Two parts:** a background worker holds the WebSocket and sends a message every 20 s,
@@ -898,3 +898,7 @@ where it is code.
 | Mac: the README says that the microphone is always unknown, but Google Meet can confirm a mute | Fixed |
 | Mac: the page did not say that Code cannot show windows | Fixed |
 | Mac: without the extension, the page said that mute acts on the system microphone | Fixed, with a test |
+| Slack: closing the huddle window, or a slow timer in it, leaves the microphone live but shown as muted | Not so: without the window, the page shows the system microphone. A mute that Slack does not confirm in 1.5 s mutes the system microphone, and a test holds that |
+| Slack: a camera button in the Slack tab would make one huddle two calls | Declined: Fifthwheel could then only mute, which is safe. It is on the list for the first real huddle |
+| Slack: a call without a site name is taken for Google Meet | Declined: only the version before Slack leaves the name out, and it knew only Meet |
+| Slack: the short description leaves out that the site is sent | Fixed |

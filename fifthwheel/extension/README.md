@@ -6,7 +6,7 @@ reports the state of those buttons back.
 **It has never been tried on a real Meet call or a real huddle.** The tests use made-up pages with
 the same button markings.
 
-It runs only on `meet.google.com` and `app.slack.com`, talks only to Fifthwheel on this computer (port 8765), and
+It runs only on `meet.google.com`, on `app.slack.com` and in empty windows that Slack opens. It talks only to Fifthwheel on this computer (port 8765), and
 sends only button states and the name of the site, one set for each open call. It never reads names, titles, chat or links.
 
 ## Install
