@@ -81,9 +81,10 @@ It shows the chord, its shape and the capo, large enough to read from a distance
 
 ![Lessons: the song Riptide, its four steps, the chords in a row, and a counter that says C in 2](images/lessons.png)
 
-Eight popular songs, as simplified chords. The song waits for you, so take your time.
+Eighteen popular songs, as simplified chords. The song waits for you, so take your time.
 
-1. Choose a song with pads 7 and 8. The easiest come first.
+1. Choose a song with pads 7 and 8. The easiest come first, and the page says which one you are on,
+   such as "Song 3 of 18". From the first song, pad 7 goes straight to the last.
 2. If you do not know it, press Listen, pad 13 (the bank button brings pads 9-16). You hear one
    round, with the drums. Any chord pad, key, or press of pad 13 or 14 stops it, and you start the
    round from its first chord.
@@ -96,7 +97,10 @@ Eight popular songs, as simplified chords. The song waits for you, so take your 
 | Pads, pad 9 | The chords, one pad each, at your own speed |
 | Beat, pad 10 | The same, in time with the drums |
 | Root, pad 11 | The lowest note of each chord, on the keys |
-| Chords, pad 12 | All three notes of each chord, on the keys |
+| Chords, pad 12 | All the notes of each chord, on the keys |
+
+Enter Sandman and Smells Like Teen Spirit use power chords, such as F5. These have only two notes.
+Enter Sandman is mostly a riff, so you play its chorus.
 
 **When to press, in the Beat step:**
 

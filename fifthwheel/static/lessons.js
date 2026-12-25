@@ -40,7 +40,7 @@ function drawLessons(root, state) {
   const say = make("h2", "", state.say);
   say.setAttribute("aria-live", "polite");
   root.replaceChildren(
-    make("div", "lesson-song", make("h1", "", song.title), make("span", "", `${song.artist}. Key of ${song.key}, simplified`)),
+    make("div", "lesson-song", make("h1", "", song.title), make("span", "", `${song.artist}. Key of ${song.key}, simplified. Song ${song.place}`)),
     make("ol", "lesson-steps", ...steps),
     make("ol", `lesson-chords${chords.length > 8 ? " many" : ""}`, ...chords),
     make("div", `lesson-now${count ? " counting" : ""}`,

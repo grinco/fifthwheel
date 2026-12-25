@@ -7,7 +7,8 @@ from fifthwheel.beats import LEAD_SECONDS
 from fifthwheel.device import LIGHT_VALUES, DialAt, DialTurn, Key, Pad
 from fifthwheel.jam import Jam
 from fifthwheel.lessons import STEPS, Lessons, tones
-from fifthwheel.songs import SONGS
+from fifthwheel.music import KINDS
+from fifthwheel.songs import SONGS, chord
 
 
 @pytest.fixture
@@ -87,8 +88,8 @@ def test_every_song_can_be_learned_by_following_the_page(lessons, song):
 
 def test_songs_fit_the_pads():
     for song in SONGS:
-        assert 3 <= len(song.chords) <= 4
-        assert song.key in {c.name for c in song.chords}
+        assert 2 <= len(song.chords) <= 6
+        assert song.home in {c.root for c in song.chords}
         assert len(song.round) * song.beats % 16 == 0  # whole lines of four bars
         assert 40 <= song.bpm <= 160
 
@@ -253,6 +254,13 @@ def test_stop_ends_every_sound_and_keeps_the_place(lessons):
     assert lessons.bpm == before
 
 
+def test_a_dial_never_passes_its_end(lessons):
+    lessons.dials[2].set(80)
+    lessons.handle(DialAt(2, 100), 0)
+    lessons.handle(DialAt(2, 127), 0)
+    assert lessons.view()["dials"][0]["value"] == 1
+
+
 def test_volumes_are_shared_with_jam():
     sound = FakeSound()
     jam = Jam(sound)
@@ -265,14 +273,76 @@ def test_volumes_are_shared_with_jam():
 
 
 def test_chord_tones_are_spelled_right():
-    assert {s.title: [" ".join(tones(c).values()) for c in s.chords] for s in SONGS[-3:]} == {
+    spelled = {s.title: [" ".join(tones(c).values()) for c in s.chords] for s in SONGS}
+    expected = {
         "With or Without You": ["D F♯ A", "A C♯ E", "B D F♯", "G B D"],
-        "Sweet Home Alabama": ["D F♯ A", "C E G", "G B D"],
         "Let It Be": ["C E G", "G B D", "A C E", "F A C"],
+        "Three Little Birds": ["A C♯ E", "E G♯ B", "D F♯ A"],
+        "Creep": ["G B D", "B D♯ F♯", "C E G", "C E♭ G"],
+        "Enter Sandman": ["F♯ C♯", "B F♯", "E B"],
+        "Smells Like Teen Spirit": ["F C", "B♭ F", "A♭ E♭", "D♭ A♭"],
     }
+    assert {title: spelled[title] for title in expected} == expected
     for song in SONGS:
-        for chord in song.chords:
-            assert list(tones(chord)) == chord.pitch_classes()
+        for c in song.chords:
+            assert list(tones(c)) == c.pitch_classes()
+
+
+def test_chord_names_are_read_with_sharps_and_flats():
+    names = ["G", "Am", "F#5", "Bb5", "Bbm7", "C#"]
+    assert [chord(n).name for n in names] == ["G", "Am", "F♯5", "B♭5", "B♭m7", "C♯"]
+    assert all(c.kind in KINDS for s in SONGS for c in s.round)
+
+
+def test_a_power_chord_is_two_keys(lessons):
+    choose(lessons, "Smells Like Teen Spirit", 4)
+    view = lessons.view()
+    assert view["say"] == "Play F and C together"
+    assert view["hint"].startswith("A power chord has only two notes. Hold both.")
+    assert [k["name"] for k in view["keys"] if k["name"]] == ["F", "C"]
+    lessons.handle(Key(57, 80), 0)  # the third
+    assert lessons.view()["feedback"] == "Not that key. Look for F and C."
+    lessons.handle(Key(53, 80), 0)
+    assert lessons.view()["hint"] == "You hold F. Add C."
+    lessons.handle(Key(60, 80), 0)
+    assert cards(lessons) == ["Found it"]
+    assert lessons.view()["say"] == "Play B♭ and F together"
+
+
+def test_power_chords_have_their_own_word_and_a_home(lessons):
+    choose(lessons, "Smells Like Teen Spirit")
+    pads = lessons.pads()
+    assert [(pads[n].label, pads[n].colour) for n in range(1, 5)] == [
+        ("F5", "magenta"),
+        ("B♭5", "yellow"),
+        ("A♭5", "yellow"),
+        ("D♭5", "yellow"),
+    ]
+    assert (pads[1].role, pads[2].role) == ("Press now", "Power")
+
+
+def test_the_page_says_which_song_it_is(lessons):
+    places = []
+    for _ in SONGS:
+        places.append(lessons.view()["song"]["place"])
+        press(lessons, 8)
+    assert places == [f"{n} of {len(SONGS)}" for n in range(1, len(SONGS) + 1)]
+    assert lessons.song is SONGS[0]  # round again
+
+
+@pytest.mark.parametrize("song", SONGS, ids=lambda s: s.title)
+def test_every_song_has_a_whole_page_at_every_step(lessons, song):
+    for step in range(1, 5):
+        choose(lessons, song.title, step)
+        view = lessons.view()
+        assert (view["song"]["title"], view["song"]["key"]) == (song.title, song.key)
+        assert [c["name"] for c in view["chords"]] == [c.name for c in song.round]
+        assert view["say"] and view["hint"]
+        marks = {k["name"] for k in view["keys"] if k["kind"] == "press"}
+        names = list(tones(song.round[0]).values())
+        assert marks == {1: set(), 2: set(), 3: {names[0]}, 4: set(names)}[step]
+        labels = [lessons.pads()[n].label for n in range(1, 7)]
+        assert [label for label in labels if label] == [c.name for c in song.chords]
 
 
 def test_views_are_always_drawable(lessons):

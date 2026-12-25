@@ -254,7 +254,7 @@ Tested in software only: nobody has learned a song with it yet.
 | Pads, 9 | Press the pad that blinks | It is the pad for this chord |
 | Beat, 10 | The same with drums. The first chord's pad blinks and starts them, after 4 clicks | It is also within 0.35 of a beat of a chord change |
 | Root, 11 | Play the note the chord is named after on the keys | The root is pressed, in any octave. The full chord then sounds too |
-| Chords, 12 | Play the three notes together | All three are held at once, in any octave and order |
+| Chords, 12 | Play all its notes together | All are held at once, in any octave and order |
 
 - **A round with every chord right leads to the next step.** After any mistake the song still goes
   on, and the player is asked to play the round once more. Any step can be chosen at any time.
@@ -289,22 +289,48 @@ Tested in software only: nobody has learned a song with it yet.
   to press blinks, or with drums flashes on the beat. Listen is blue, and white while it plays.
   Steps are white for the current one, green when done and yellow otherwise.
 
-The songs have 3 or 4 chords. The repository holds only titles, artists and chords, never words or
-tunes. Each is one part of the song, simplified, and the tempos are our own choice.
+The 18 songs have 2 to 4 chords, and come easiest first. The page says where you are, such as "Song
+3 of 18". The repository holds only titles, artists and chords, never words or tunes. Each is one part of the song, simplified, and the tempos are our own choice.
 
 | Song | One round | Each lasts | Sources |
 |---|---|---|---|
+| A Horse with No Name, America | Em D, 4 times | 1 bar | [1](https://www.jonmaclennan.com/blog/horse-with-no-name-guitar-lesson), [2](https://www.heartwoodguitar.com/chords/america-a-horse-with-no-name/). They play D6/9 where we play D |
 | Riptide, Vance Joy | Am G C C, twice | 1 bar | [1](https://www.roadiemusic.com/blog/how-to-play-riptide-on-ukulele/), [2](https://ukulelego.com/songs/riptide-ukulele-lesson-vance-joy/). The record sounds a half step higher |
 | When the Saints, traditional | G G G G G G D D, G G C C G D G G | 1 bar | [1](https://en.wikibooks.org/wiki/Guitar/song_examples/Campfire_Diploma/When_the_Saints_Go_Marching_In) in D, [2](https://de.wikibooks.org/wiki/Gitarre:_Oh_When_The_Saints_durch_alle_Tonarten) with more chords |
+| Three Little Birds, Bob Marley | A E A D, A E D A. The verse | 1 bar | [1](https://www.heartwoodguitar.com/chords/bob-marley-three-little-birds/), [2](https://www.hooktheory.com/theorytab/view/bob-marley/three-little-birds) |
 | Knockin' on Heaven's Door, Bob Dylan | G D Am Am, G D C C | 1 bar | [1](https://songnotes.net/lessons/88/), [2](https://tabs.ultimate-guitar.com/tab/bob-dylan/knockin-on-heavens-door-chords-66559) |
 | Stand by Me, Ben E. King | G G Em Em, C D G G | 1 bar | [1](https://www.laurenbateman.com/?p=3924), [2](https://guitarcontrol.com/?p=3180). The record is in A |
+| Zombie, The Cranberries | Em C G D, twice | 1 bar | [1](https://www.heartwoodguitar.com/chords/the-cranberries-zombie/), which counts twice as fast, [2](https://www.hooktheory.com/theorytab/view/the-cranberries/zombie). They add notes to C, G and D |
 | Brown Eyed Girl, Van Morrison | G C G D, twice | 1 bar | [1](https://beginnerguitarhq.com/brown-eyed-girl-chords), [2](https://www.laurenbateman.com/brown-eyed-girl-guitar-chord-chart/) |
+| Take Me Home, Country Roads, John Denver | G D Em C, G D C G. The chorus | 1 bar | [1](https://www.heartwoodguitar.com/chords/john-denver-take-me-home-country-roads/), which counts twice as fast, [2](https://www.hooktheory.com/theorytab/view/john-denver/take-me-home---country-roads). The record is in A |
 | With or Without You, U2 | D A Bm G, twice | 1 bar | [1](https://www.dummies.com/article/how-to-play-with-or-without-you-on-the-guitar-155646), [2](https://en.wikipedia.org/wiki/With_or_Without_You) |
+| Wish You Were Here, Pink Floyd | C D Am G, D C Am G. The verse | 1 bar | [1](https://www.rotosound.com/blog/learn-to-play/song-lesson-wish-you-were-here-by-pink-floyd/), [2](https://www.hooktheory.com/theorytab/view/pink-floyd/wish-you-were-here) |
+| Creep, Radiohead | G G B B, C C Cm Cm | 1 bar, so 2 bars a chord | [1](https://goodguitarist.com/creep-radiohead), [2](https://www.hooktheory.com/theorytab/view/radiohead/creep) |
 | Sweet Home Alabama, Lynyrd Skynyrd | D C G G, twice | 2 beats | [1](https://www.laurenbateman.com/?p=3959), [2](https://songnotes.net/lessons/43), which counts twice as fast |
 | Let It Be, The Beatles | C G Am F, C G F C | 2 beats | [1](https://richterguitar.com/let-it-be-the-beatles/), [2](https://ocw.mit.edu/courses/21m-299-the-beatles-fall-2017/9dcd1d96fd2b49c1fe042d00d2ce7bfe_MIT21M_299F17_Notes18.pdf) |
+| No Woman, No Cry, Bob Marley | C G Am F, C F C G | 2 beats | [1](http://rockcorpus.midside.com/harmonic_analyses/rs200_harmony/no_woman_no_cry_tdc.har), [2](http://rockcorpus.midside.com/harmonic_analyses/rs200_harmony/no_woman_no_cry_dt.har), [3](https://www.hooktheory.com/theorytab/view/bob-marley/no-woman-no-cry), which has quicker changes in the third bar. The second chord is G with B in the bass |
+| Boulevard of Broken Dreams, Green Day | Em G D A, twice. The verse | 2 beats | [1](https://www.laurenbateman.com/boulevard-of-broken-dreams-chord-chart/), [2](https://www.heartwoodguitar.com/chords/green-day-boulevard-of-broken-dreams/). The record sounds a half step higher |
+| Enter Sandman, Metallica | F♯5 B5 three times, E5 E5, F♯5 B5, E5 six times. The end of the last chorus | 2 beats | [1](http://rockcorpus.midside.com/harmonic_analyses/rs200_harmony/enter_sandman_tdc.har), [2](http://rockcorpus.midside.com/harmonic_analyses/rs200_harmony/enter_sandman_dt.har), which has F♯ alone where the first has F♯ and B, [3](https://www.hooktheory.com/theorytab/view/metallica/enter-sandman) with F♯ and B |
+| Smells Like Teen Spirit, Nirvana | F5 B♭5 A♭5 D♭5, twice | 2 beats | [1](http://rockcorpus.midside.com/harmonic_analyses/rs200_harmony/smells_like_teen_spirit_tdc.har), [2](https://www.hooktheory.com/theorytab/view/nirvana/smells-like-teen-spirit) |
 
-Left out, because the length of each chord could not be confirmed: Zombie, Three Little Birds and
-Bad Moon Rising.
+The `.har` files write numerals instead of chord names. They come from
+[a study of rock songs](http://rockcorpus.midside.com/harmonic_analyses.html), in which two
+researchers each wrote down the chords of the same songs, bar by bar. The lengths from Hooktheory were
+read in [a public copy of its data](https://github.com/chrisdonahue/sheetsage-data), because its pages
+do not write them out.
+
+- **Enter Sandman** is mostly a riff on one chord. Only the chorus has chords that change, so that
+  is the part here. The song is in E minor and its chorus leans on F♯. We keep that key: it is the
+  record's, and E5 is the easiest power chord on a guitar.
+- **Smells Like Teen Spirit** stays in F minor, so it fits the record. Dial 2 brings the tempo up to the
+  record's. In E minor it would have only white keys, but no longer fit. The guitar moves one shape
+  along the neck, and on the keys each chord is only two notes.
+- **A power chord** (such as F5) has only a root and a fifth. Its pad says Power and is yellow, or Home
+  and magenta. The Chords step asks for two keys instead of three.
+
+Left out: Seven Nation Army, which is a riff more than chords. Hallelujah, because it counts in 6 and the
+drums count in 4. Hit the Road Jack, because the length of each chord could not be confirmed. The
+lengths of Bad Moon Rising are now confirmed, but it was not needed for this list.
 
 ## 5. Code
 
