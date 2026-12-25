@@ -728,7 +728,8 @@ off, waiting for the bar, recording, playing or silent. Each state has its own w
 | Playing, with 8 layers | Nothing. The card says "Full: undo with pad 16" | |
 
 The cards say "Loop: empty", "Loop: waiting", "Loop: recording", "Loop: finishing", "Loop: playing", "Layer 2: waiting" and "Layer 2: recording", and
-"Loop: silent" while the beat is off. A line on the page says what to do next.
+"Loop: silent" while the beat is off. A line on the page says what to do next. While the card says "Loop: finishing", a press of pad 12 does nothing,
+on purpose: the loop is about to play.
 
 - **Nothing played** makes no loop and no layer: a press then goes back to "Empty" or "Playing". So do 16 empty bars.
 - **Pad 16 at other moments:** it ends a recording or a layer and takes it away, and another press brings it back. In a layer in which nothing was
@@ -1687,6 +1688,7 @@ where it is code.
 | Studio design, second round: dial 1 does nothing in Effects, but chooses the input there | Fixed: a tap does nothing, a turn does |
 | Studio design, second round: moving a take needs sound that is thrown away | True, but at the end and not at the start: the microphone stays open for up to 0.5 s more |
 | Studio design, second round: nobody builds the filter against rumble | Fixed: always on, with stage 6d |
+| Tracks and the loop: 7 findings | None is real. `Dial.value` is always 0 to 1, so the bass dial has one scale. A press while the loop is finishing is ignored on purpose, now written down. A stopped beat leaves no held notes, so place 0 does no harm. `_plan` skips notes whose end was sent. Pads 1-8 never reach `_press_beat_pad`. Dial 8 comes with the voice |
 | Mac login: installing it again shows a command that launchd refuses | Fixed: it first says to unload the old one, with a test |
 | Mac login: the remove command says "stopped" when nothing ran | Fixed, with a test |
 | Mac microphone: a device that does not say how many channels it has is left out, so "muted" could be wrong | Fixed: it counts, and is unknown |
