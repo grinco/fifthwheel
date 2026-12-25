@@ -304,7 +304,7 @@ The meeting timer in Call never makes a sound (section 6.4).
 
 ### 3.1 Views over a mode
 
-Designed, not built. A view opens on top of the current mode and changes only what some controls do. **Opening or
+Built, with Effects as the first view. Tracks is designed only, so pad 5 is still the bass until then. A view opens on top of the current mode and changes only what some controls do. **Opening or
 closing one stops nothing:** the beat, the chords, the keys and a recording go on. That is why Tracks and Effects are not modes:
 changing the mode stops the music, and nobody can set an effect without hearing it.
 
@@ -829,14 +829,14 @@ The filter against rumble and the softer "s" are always on for a voice, except w
 
 ### 4.5 Effects
 
-Reverb, Echo, Even out and Warmth are built, and tested in software only: no player has judged how they sound. Even out and Warmth
-have no effect until section 4.4 is built. A view over any mode (section 3.1).
+The equaliser, Reverb, Echo, Even out and Warmth are built, and tested in software only: no player has judged how they sound. Even out and Warmth
+have no effect until section 4.4 is built. Tuning is designed only. A view over any mode (section 3.1).
 
 | Control | Does |
 |---|---|
 | Pads 1-6 | Choose an effect: Equaliser, Tuning, Reverb, Echo, Even out, Warmth. A press on the chosen one turns it on or off |
-| Pad 7 | All effects on or off. Off keeps every setting |
-| Pad 8 | Dark |
+| Pad 7 | "All effects" on or off. Off keeps every setting |
+| Pad 8 | Dark, because a second press on the menu's pad 8 would hit it |
 | Pads 9-16 | Ready-made settings of the chosen effect, with names for how it sounds: "Small room", "Big hall", "Robot" |
 | Dials 1-8 | The settings of the chosen effect. Those it does not use say "Not used" |
 
@@ -846,7 +846,7 @@ have no effect until section 4.4 is built. A view over any mode (section 3.1).
 |---|---|---|
 | Voice, from the chosen input | Tuning, Even out, Warmth, Reverb, Echo | Yes |
 | Fifthwheel's music | Reverb, Echo | Yes |
-| All that the speakers play, every app | Equaliser (a section of its own, written with its code) | No. It corrects the player's speakers, and would sound wrong on others |
+| All that the speakers play, every app | Equaliser (section 4.6) | No. It corrects the player's speakers, and would sound wrong on others |
 
 | Effect | Dials | How |
 |---|---|---|
@@ -856,6 +856,9 @@ have no effect until section 4.4 is built. A view over any mode (section 3.1).
 | Even out | 1 amount | On the take: loud places down, quiet ones up |
 | Warmth | 1 amount | On the take: soft overdrive, with four times the sample rate inside so that it does not turn harsh |
 
+- **All effects off means nothing of them is left:** no work, no delay and no change to the sound. The switch keeps every setting, so "on" brings the same sound back. It is on at
+  the first start, and remembered. Turning on one effect while all are off changes nothing yet, and its pad says "On, but all are off". Code asks `effects.active(name)` and nothing else.
+- **The top of the page says in every mode** which effects are on, or that one does not work.
 - **Off until chosen.** At the first start Jam sounds as it does today. What the player sets is remembered like the volumes of Jam, and a start is still silent, because an effect makes no sound by itself. The input is not remembered: see section 7.
 - **Nothing gets louder by itself.** Turning an effect on keeps the loudness within 1 dB, measured with the same music. The chorus is louder on purpose, and by a fixed amount (section 4.3).
 - **While somebody sings, the music makes room:** chords and loop go down by 2 dB where the take has a voice. The places come from the untouched take, and the change is
@@ -897,6 +900,77 @@ have no effect until section 4.4 is built. A view over any mode (section 3.1).
 - **Channels:** reverb and echo are set for each MIDI channel. The loop has 16, 17 and 21 to 24, the voice 18, and the echo of the keys 19, 20, 25 and 26. The synth has 32. Before, it had 256, the first
   choice of our FluidSynth library. A test jam sounds the same to the last sample with both.
 - On a Mac, the equaliser and the voice are left out for now. Reverb and echo on Fifthwheel's music need nothing from Linux.
+
+### 4.6 The equaliser
+
+Built, on Linux. It changes what every app plays on the speakers or headset in use. It never touches the microphone, and others in a
+call hear shared sound as it was before the equaliser.
+
+| Control | Does |
+|---|---|
+| Dials 1-8 | One band each: deep bass 60 Hz, bass 130, warmth 280, body 600, middle 1300, clarity 2800, bite 6000, air 13000. From 12 dB softer to 12 dB louder. The middle catches, so 0 is easy to find |
+| Pad 1 | Equaliser on or off |
+| Pads 9-14 | Ready-made curves: Flat, More bass, Less bass, Clear voices, Softer highs, Brighter |
+| Pads 15 and 16 | Two curves of the player: hold to save, tap to use |
+
+**The way in.** `pw-cli` holds one of PipeWire's own filter chains (`chain.py`). It is a WirePlumber *smart filter*, which WirePlumber puts
+before the default device. Both ways were tried on a private PipeWire 1.6.8 with WirePlumber 0.5.12:
+
+| | Smart filter (chosen) | A virtual output as the default |
+|---|---|---|
+| Default device | Stays the real one, so dials 1 and 10 work as before | Becomes the virtual one, and is remembered as the player's choice |
+| Apps that play already, or were put on the device by hand | Go through it at once | Only those that follow the default |
+| Another device | Fifthwheel starts the filter again for the new one | Its output has to be moved by hand. In the test it reached no device by itself |
+| A crash | WirePlumber links the apps to the device again, after about 30 ms | Falls back, but the saved choice stays wrong |
+
+- **The filter names its device.** Without a name WirePlumber follows the default by itself, but then an app that shares the computer's
+  sound may get the equalised sound.
+- **Off means that nothing is there:** no filter and no process. The music then reaches the device bit by bit the same, which a test holds.
+  Turning on or off leaves a gap of 40 to 90 ms in what plays.
+- **No crash leaves it behind.** The kernel ends `pw-cli` with Fifthwheel (`setpriv --pdeathsig`), and PipeWire ends the filter with `pw-cli`.
+- **Never louder.** Everything goes down by the highest point of the whole curve, not of the highest dial, because neighbours add up. It counts
+  for the lowest and an endless sample rate, because the high bands are wider at a high one. No tone gets more than 0.07 dB louder. A sum of tones
+  can still have higher peaks, because each band shifts them in time. **So very loud sound can still clip.** Calculated with noise
+  that was already clipped at full level, the peaks went over it by this much: at -8 dB on average, "Less bass" 1.5 dB, "Softer highs" 0.3 and all bands up not at all; at -5 dB, 2.9, 0.7 and 0.7.
+  Full-level square waves went up to 5 dB over. Real music was not tried.
+- **No clicks.** PipeWire forgets the sound inside a filter when its settings change, which clicks. So there are two equal chains. The silent one gets
+  the new curve, and 50 ms later they fade over in 50 ms. The next change waits 120 ms, because PipeWire may start the fade a block late: with 30 ms there were loud clicks. While a dial turned, all that was added above 3 kHz stayed at least 80 dB below the tone.
+- **No delay is added:** 0 samples at 44.1, 48 and 96 kHz.
+- **It asks for no sample rate.** PipeWire picks the rate of the device for what plays, also with the equaliser on, and the running filter counts its bands anew. Samples stay 32-bit
+  floating point. Files of 44.1, 48, 96, 192, 384 and 768 kHz each ran at their own rate with each band within 0.05 dB. What a real device does with rates above its own is PipeWire's work.
+- **The limit is PipeWire's 32-bit sums.** Low bands at high rates get a little noise. It is all near the tone, where the tone hides it best. Each band is a band-pass
+  that is added or taken away, which is up to 30 dB quieter at 1 kHz than PipeWire's `bq_peaking` with the same curve. With a 60 Hz tone, the noise below the tone, plain and as the ear weighs it (dB):
+
+| Rate | Flat | More bass | All bands 12 dB up | Work for each block |
+|---|---|---|---|---|
+| 48 kHz | -154 | -90, ear -113 | -84, ear -102 | 1% of its time |
+| 96 kHz | -158 | -80, ear -101 | -73, ear -92 | 2% |
+| 192 kHz | -161 | -70, ear -93 | -66, ear -83 | 4% |
+| 384 kHz | -164 | -62, ear -86 | -56, ear -74 | 7% |
+| 768 kHz | -167 | -54, ear -76 | -47, ear -64 | 12% |
+
+With music-like sound (pink noise, a bass and chords that come twice a second), the noise below the music. "Rounding" is how much the curve itself moves, at most:
+
+| Rate | More bass | Clear voices | Rounding |
+|---|---|---|---|
+| 48 kHz | -90, ear -103 | -93, ear -114 | 0.01 dB |
+| 192 kHz | -72, ear -84 | -74, ear -96 | 0.07 dB |
+| 384 kHz | -62, ear -75 | -65, ear -87 | 0.33 dB, at "More bass" |
+
+Less noise at the high rates needs another kind of filter. That is [issue 134](https://github.com/grinco/fifthwheel/issues/134).
+
+- **It needs** PipeWire 1.4 and WirePlumber 0.5, both running. Otherwise the page says so, pad 1 says "Does not work", the sound stays normal, and Fifthwheel tries again after 5 s.
+- **Tests** run on a private PipeWire with made-up devices. The equaliser's own (`tests/test_chain.py`) need Fedora in CI, because Ubuntu 24.04 is too old.
+- **It cannot work on a device that is itself an effect,** such as virtual surround: WirePlumber leads the sound past it. The page says so, also when the player changes to one.
+- **"On" means that the sound goes through it.** When nothing does for 1.5 s, the filter is started again, or the page says what is wrong. That is so while WirePlumber is gone: `pw-cli` lives on, but
+  nothing is linked. A shorter moment, or no answer from the audio system, changes nothing.
+- **The places of the speakers are those of the device,** also `AUX0 AUX1` of a card in its Pro Audio profile: left stays left. A device with a place that Fifthwheel does not know is refused, because
+  stereo in its place would lose some speakers.
+- **While dial 1 changes the device, the filter stays as it is** and is started for the new one afterwards. Taken down earlier, an app that was put on the old device by hand could stay behind. That was seen once, in CI.
+- **An error in it never stops Fifthwheel.** It is logged once, shown, and tried again.
+- **Echo cancelling in calls** should go on working: an app compares the microphone with what it plays, and an equaliser changes that evenly, as a
+  room or a speaker does. This is reasoning and was not measured.
+- **Not tried:** a real sound card, a Bluetooth headset, a real call, PipeWire's real-time priority in the player's session, and how it sounds.
 
 ## 5. Code
 
@@ -1691,6 +1765,9 @@ where it is code.
 | Studio design, second round: moving a take needs sound that is thrown away | True, but at the end and not at the start: the microphone stays open for up to 0.5 s more |
 | Studio design, second round: nobody builds the filter against rumble | Fixed: always on, with stage 6d |
 | Tracks and the loop: 7 findings | None is real. `Dial.value` is always 0 to 1, so the bass dial has one scale. A press while the loop is finishing is ignored on purpose, now written down. A stopped beat leaves no held notes, so place 0 does no harm. `_plan` skips notes whose end was sent. Pads 1-8 never reach `_press_beat_pad`. Dial 8 comes with the voice |
+| Views and the Effects view (#128): 5 findings, none real | Not so: only dials 1 and 9 send relative turns, never 2 to 8. `focus.leave()` only forgets where its dials were, and does not end the timer. No menu pad is used twice with the views of today. The page's header on a Mac is settled with the reverb. `Saved.get` gives None for a missing key |
+| Equaliser: the page says "On" while WirePlumber is gone | Fixed, with tests: it looks whether the sound still goes through the filter. Two smaller ones fixed too: a mark that was kept after a wrong answer, and "On" for a filter that was about to be replaced |
+| Equaliser: an error in `show`, a race of two reads, FL FR for speakers in unknown places | Declined: `_refresh` only sets an event. The fields are cleared and set without an `await` between them. The last was true for surround with speakers in the ceiling, so such a device is refused now, and the known places are complete |
 | Reverb and echo: 7 findings | One real bug, fixed with a test: the third and fourth repeat of a long key ended too early. Two texts fixed. The rest declined: volume and reverb messages do reach the tape, through `Player.cc`; numpy stays a normal dependency, because the app starts the tuning; leaving Jam, Lessons or Code does end the echo; a sentence as the marker for the voice hint is harmless |
 | Mac login: installing it again shows a command that launchd refuses | Fixed: it first says to unload the old one, with a test |
 | Mac login: the remove command says "stopped" when nothing ran | Fixed, with a test |

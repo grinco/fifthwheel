@@ -609,7 +609,8 @@ def menu_lights(current):
     return lights
 
 
-async def test_menu_opens_while_dial_1_is_held_and_changes_the_mode(two_modes):
+async def test_menu_opens_while_dial_1_is_held_and_changes_the_mode(two_modes, monkeypatch):
+    monkeypatch.setattr("fifthwheel.modes.MENU_SECONDS", 60)  # the next test lets it close
     app, fake, other = two_modes
     async with aiohttp.ClientSession() as session:
         page = await open_page(session, app.display.port)
