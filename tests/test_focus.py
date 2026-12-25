@@ -307,8 +307,10 @@ async def test_a_new_start_knows_the_lengths_and_counts_nothing(rig, unused_tcp_
     app.code.focus.restore(Saved({"focus": 45, "break": 15}, []))
     await end_a_focus(app)
     app.code.focus.focus.set(9)
+    app.call.timer.warn.set(9)  # beside the settings of the meeting timer
     await app._write(app._settings())
     async with running(unused_tcp_port_factory(), data=app.data) as (again, _fake):
         focus = again.code.focus
         assert (focus.minutes, focus.break_minutes) == (45, 15)
         assert not (focus.running or focus.over)
+        assert again.call.timer.warn.number == 9

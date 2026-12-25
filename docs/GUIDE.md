@@ -298,7 +298,7 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
 
 ## Code
 
-![Code mode: one session is done, one is working and one needs you. The action Run tests waits for a second press](images/code.png)
+![Code mode: one session is done, one is working and one needs you. The action Run tests waits for a second press, and the focus timer counts down](images/code.png)
 
 Shows your Claude Code sessions, once you have [set it up](../README.md#claude-code-sessions).
 
