@@ -229,7 +229,7 @@ Jam, Lessons, Call and Code are in the menu. It has been tested with a fake Mini
 **Joining a call in Meet or Slack opens Call mode**, and leaving it returns to the mode before. Pads
 ignore presses for half a second after an automatic change, so a press meant for the old mode
 does nothing, not even in a menu that was open. The mixer's pads go on, because they mean the
-same in every mode. It has been tested with a made-up extension, not yet on a real call.
+same in every mode. It has been tested with a made-up extension. In a real Meet call the camera and Leave have worked.
 
 - **Once the user has switched modes during a call**, its end changes nothing.
 - **Losing the extension is not the end of the call.** Call mode stays, because the warnings are
@@ -283,7 +283,7 @@ real call.
 | Dial 1 | Turn the wheel to a new key. Tap: sticky or held chords | Unused | Select session | The device that sound comes out of (section 6.5) |
 | Dial 2 | Tempo | Tempo | Focus timer | Planned length of the call (section 6.4) |
 | Dial 3 | Volume of the drums and the bass | Drum volume | Focus break length | Minutes before the end to warn |
-| Dial 4 | Chord volume | Chord volume | Volume of the "Needs you" sound (section 5.2) | Not built: type of the last mark |
+| Dial 4 | Chord volume | Chord volume | Volume of the "Needs you" sound (section 5.2) | Not used |
 | Dial 5 | Keys volume | Keys volume | Quick action set | Unused |
 | Dial 6 | Tone | Unused | Keys volume | Unused |
 | Dial 7 | Strum speed | Unused | Page brightness (section 5.3) | Not built: page brightness |
@@ -1288,8 +1288,8 @@ colour of the page by it, in every mode.
 
 ## 6. Call
 
-The pads, the mute rule and the marks are built in `fifthwheel/call.py` and tested with made-up
-microphones and a made-up Meet, not on a real call.
+The pads and the mute rule are built in `fifthwheel/call.py` and tested with made-up
+microphones and a made-up Meet. In a real Meet call the camera and Leave have worked.
 
 **Below, "Meet" also stands for a Slack huddle in Chrome**, unless the text names Slack. Section 6.7 has the
 differences.
@@ -1303,7 +1303,6 @@ differences.
 | 3 Camera | Meet's own camera button | Off: Linux has no system camera switch |
 | 4 Raise hand | Raise or lower | Join, from 10 minutes before the start of a meeting until 10 minutes after it (section 6.6). Otherwise off |
 | 5 Leave | Two presses within 3 s | Off |
-| 6-8 Marks | Action item, decision, question | The same |
 
 Mute and camera come first. Raise hand and leave follow once those two are solid.
 
@@ -1312,9 +1311,8 @@ Mute and camera come first. Raise hand and leave follow once those two are solid
   hand that is unknown is dark, because a press would do nothing: so each pad that is lit does something.
 - **Turning the camera on takes a half-second hold**; turning it off is one press. A stray
   touch can hide the user but never show them.
-- **Marks** add a time and a type to `~/.local/share/fifthwheel/marks/`, one Markdown file a day.
-  If it cannot be written, the pad blinks red and the page says the mark was not saved, until
-  one is.
+- **Pads 6-8 are dark.** Until 25 December 2026 they wrote down the time of an action item, a decision or a question. The
+  player found no use for it (issue #153). Files from before stay in `~/.local/share/fifthwheel/marks/`.
 
 ### 6.2 One rule for mute
 
@@ -1358,7 +1356,7 @@ The state is then unknown until a new answer comes, for at most 1.5 s in Meet.
 
 ### 6.3 The extension
 
-It is built and tested on made-up pages only. It has never been tried on a real Meet call or huddle.
+It is tested on made-up pages. In a real Meet call the camera and Leave have worked. A real huddle has never been tried.
 
 - It runs only on `meet.google.com`, on `app.slack.com` and in empty windows that Slack opens. It finds the mute, camera, hand and leave buttons,
   presses one only when its state differs from what was asked, and reports the state it reads
@@ -1604,8 +1602,8 @@ Each stage is usable on its own. The order can change after stage 1.
 |---|---|---|
 | 0. Hardware check | A small test script | The table below is answered on the real device. Done, except the exact delay: the player judged it instant |
 | 1. Jam | Chords, wheel, safe notes, beats, display. Added after the first play: styles, held chords, louder chords for harder hits | Used in a real jam, where a guitarist finds that the styles fit; lights match cards |
-| 2. Mixer and system mute | Second dial row, mute, the mode menu, push-to-talk and marks (built) | Pad and PipeWire agree whichever changes first; a crash or mode change during push-to-talk leaves the mic muted |
-| 3. Meet extension | Mute and camera, then hand and leave (built, not yet tried in a real call) | Used on real calls for one day before stage 4. Pad and Meet agree on mute and camera whichever is pressed first; stopping the extension, the worker or Fifthwheel during push-to-talk leaves the user muted; stopping the extension with the camera on shows the warning |
+| 2. Mixer and system mute | Second dial row, mute, the mode menu, push-to-talk (built) | Pad and PipeWire agree whichever changes first; a crash or mode change during push-to-talk leaves the mic muted |
+| 3. Meet extension | Mute and camera, then hand and leave (built, first tried in a real Meet call on 25 December 2026) | Used on real calls for one day before stage 4. Pad and Meet agree on mute and camera whichever is pressed first; stopping the extension, the worker or Fifthwheel during push-to-talk leaves the user muted; stopping the extension with the camera on shows the warning |
 | 4. Code | Session lights and quick actions (built, not yet tried with real sessions) | Two live sessions show correct states; every refusal rule is tested |
 | 5. Lessons | Eighteen songs, from pads to real chords (built) | A beginner learns one of them start to finish |
 | 6a. Views and the equaliser (built) | Section 3.1, and the equaliser with its own section 4.6 | Bands turn while a jam goes on. Off, nothing is in the path of the sound; after a crash the normal sound is back |

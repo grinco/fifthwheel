@@ -1,5 +1,5 @@
-"""Call mode: mute, push-to-talk, camera, hand, leave and marks. Pure logic, except for two files:
-the marks, and a marker that exists while push-to-talk may have left the microphone open.
+"""Call mode: mute, push-to-talk, camera, hand and leave. Pure logic, except for one file:
+a marker that exists while push-to-talk may have left the microphone open.
 
 `python -m fifthwheel.call` mutes every microphone if that marker is there. The service runs it
 after every stop, so a crash cannot leave the microphone open.
@@ -10,9 +10,6 @@ import contextlib
 import logging
 import signal
 import sys
-from collections import deque
-from collections.abc import Callable
-from datetime import datetime
 from pathlib import Path
 from typing import Protocol
 
@@ -28,8 +25,6 @@ log = logging.getLogger(__name__)
 
 DATA = Path.home() / ".local/share/fifthwheel"
 MUTE, TALK, CAMERA, HAND, LEAVE = range(1, 6)
-MARKS = {6: ("Action item", "yellow"), 7: ("Decision", "magenta"), 8: ("Question", "cyan")}
-MARKS_SHOWN = 6
 CAMERA_SECONDS = 0.5  # to hold pad 3 before the camera turns on
 LEAVE_SECONDS = 3.0  # for the second press of pad 5
 CONFIRM_SECONDS = 1.5  # the call answers within 1 s, or its state is unknown
@@ -110,19 +105,15 @@ class Call:
         mixer: Mixer,
         link: Link | None = None,
         data: Path = DATA,
-        clock: Callable[[], datetime] = datetime.now,
         meeting: NextMeeting | None = None,
     ) -> None:
         self.mixer = mixer
         mixer.rule = self  # dial 9 does what pad 1 does
         self.link: Link = link or NoLink()
         self.data = data
-        self.clock = clock
         self.meeting = meeting or NextMeeting()
         self.now = 0.0
         self.notice = ""  # why the last press did nothing
-        self.marks: deque[dict[str, object]] = deque(maxlen=MARKS_SHOWN)
-        self.unsaved: int | None = None  # the pad of a mark that could not be written
         self.camera_warning = False
         self.timer = Timer()
         self.output = OutputChoice()
@@ -363,8 +354,6 @@ class Call:
             self.toggle()
         elif number == TALK:
             self._talk()
-        elif number in MARKS:
-            self._mark(number)
         elif number == CAMERA and link.calls:
             if self._meet("camera") != "off":
                 link.set_camera(False)
@@ -391,21 +380,6 @@ class Call:
     def _may_join(self) -> bool:
         return not self.link.calls and not self.link.lost  # a lost call may still be open
 
-    def _mark(self, number: int) -> None:
-        kind, at = MARKS[number][0], self.clock()
-        file = self.data / "marks" / f"{at:%Y-%m-%d}.md"
-        self.unsaved = None
-        try:
-            file.parent.mkdir(parents=True, exist_ok=True)
-            with file.open("a", encoding="utf-8") as marks:
-                marks.write(f"- {at:%H:%M} {kind}\n")
-        except OSError as error:
-            log.warning("The mark was not saved: %s", error)
-            self.unsaved = number
-        self.marks.append(
-            {"time": f"{at:%H:%M}", "type": kind, "saved": self.unsaved is None},
-        )
-
     def start(self) -> None: ...
 
     def stop(self) -> None:
@@ -424,7 +398,7 @@ class Call:
     # State
 
     def pads(self) -> dict[int, PadState]:
-        pads = {number: PadState("off", "", "Not used") for number in range(9, 17)}
+        pads = {number: PadState("off", "", "Not used") for number in range(6, 17)}
         pads[MUTE] = {
             "muted": PadState("red", "Muted", "Unmute"),
             "live": PadState("green", "Live", "Mute"),
@@ -438,11 +412,6 @@ class Call:
         elif self.mic == "muted" and self.link.calls < 2:
             pads[TALK] = PadState("blue", "Ready", "Hold to talk")
         pads |= self._meet_pads()
-        for number, (kind, colour) in MARKS.items():
-            pads[number] = PadState(colour, "Mark", kind)
-        if self.unsaved:
-            kind = MARKS[self.unsaved][0]
-            pads[self.unsaved] = PadState("red", "Not saved", kind, blink=True)
         return pads
 
     def _meet_pads(self) -> dict[int, PadState]:
@@ -517,15 +486,12 @@ class Call:
 
     def view(self) -> dict[str, object]:
         warnings = [*self._warnings(), self.notice]
-        if self.unsaved:
-            warnings.append("The last mark was not saved.")
         names = [target.name or target.id for target in self.mixer.channels[MIC].targets]
         return {
             **self.strip(),
             "talking": self.talking,
             "microphones": names,
             "warnings": [text for text in warnings if text],
-            "marks": list(self.marks),
             "meeting": self.timer.view(),
             "output": self.output.view(),
             "next_meeting": self.meeting.lines(),

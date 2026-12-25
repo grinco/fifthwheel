@@ -69,7 +69,7 @@ class Fifthwheel:
         port: int = PORT,
         device_name: str = "MiniLab",
         other_modes: Sequence[Mode] = (),  # after the built-in ones, in the order of the menu
-        data: Path = DATA,  # for the marks, push-to-talk's marker and what is remembered
+        data: Path = DATA,  # for push-to-talk's marker and what is remembered
         auto_call: bool = True,  # a call in Meet or Slack opens Call mode
         quiet: bool = True,  # music and games go down during a call
         songs: Path | None = None,  # the file with the player's own songs for Lessons

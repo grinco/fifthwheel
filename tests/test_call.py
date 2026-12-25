@@ -4,7 +4,6 @@ import asyncio
 import os
 import subprocess
 import sys
-from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -72,8 +71,7 @@ class Desk:
         self.start()
 
     def start(self):
-        clock = lambda: datetime(2026, 1, 2, 14, 6)
-        self.call = Call(self.mixer, self.meet, self.data, clock)
+        self.call = Call(self.mixer, self.meet, self.data)
         self.call.tick(self.now)
 
     def write(self):
@@ -607,8 +605,8 @@ def test_a_huddle_window_that_closes_while_talking_mutes_the_system(desk):
     assert desk.mics == {"mic": True}
 
 
-def test_nothing_but_mute_and_marks_without_a_call(desk):
-    for pad in (3, 4, 5, 9, 16):
+def test_nothing_but_mute_without_a_call(desk):
+    for pad in (3, 4, 5, 6, 7, 8, 9, 16):
         desk.press(pad)
         desk.settle(0.6)
         desk.release(pad)
@@ -617,27 +615,7 @@ def test_nothing_but_mute_and_marks_without_a_call(desk):
     assert desk.meet.take() == []
 
 
-# Marks and views
-
-
-def test_marks(desk):
-    desk.press(7)
-    desk.press(8)
-    file = desk.data / "marks" / "2026-01-02.md"
-    assert file.read_text() == "- 14:06 Decision\n- 14:06 Question\n"
-    assert desk.call.view()["marks"][0] == {"time": "14:06", "type": "Decision", "saved": True}
-
-
-def test_mark_that_is_not_saved(desk):
-    (desk.data / "marks").write_text("in the way")
-    desk.press(6)
-    pad = desk.call.pads()[6]
-    assert (pad.colour, pad.role, pad.blink) == ("red", "Not saved", True)
-    assert desk.call.view()["warnings"] == ["The last mark was not saved."]
-    assert desk.call.view()["marks"][0]["saved"] is False
-    (desk.data / "marks").unlink()
-    desk.press(6)
-    assert not desk.call.pads()[6].blink
+# Views
 
 
 def test_page_and_changes(desk):
