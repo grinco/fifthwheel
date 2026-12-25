@@ -330,6 +330,8 @@ Open <http://127.0.0.1:8765/guitar> on a second monitor or in a second window of
 It shows the chord, its shape and the capo, large enough to read from a distance.
 In Lessons it shows the chords of the song, and the bass line of Practice as a tab.
 
+![The page for guitar and bass during Practice of Riptide: play G now, then C in 3, the guitar shape, the bass tab and the whole round](images/guitar.png)
+
 **On a tablet or a phone** in the same network. This is off until you turn it on:
 
 1. Put this at the top of `~/.config/fifthwheel/config.toml`, above any `[dials...]` section, and start Fifthwheel again:
@@ -346,7 +348,7 @@ instead of the one for guitar and bass, remove `guitar` from the end of the addr
 the QR code in a call, and leave this off in a network of strangers.
 If the tablet finds nothing, a firewall may block port 8766.
 
-With a real bass player, turn off [the bass](#add-a-bass) of Fifthwheel. This page says "with bass" while it is on.
+With a real bass player, turn off [the bass](#add-a-bass) of Fifthwheel, in Practice with pad 16. This page says "with bass" while it is on.
 
 ## Lessons
 
