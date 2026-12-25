@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from .sound import Player, Sequencer
 
 # Each instrument has its own channel, so that no layer cuts off another one. 18 is for the voice,
-# 19 and 20 for the echo of the keys.
+# 19, 20, 25 and 26 for the echo of the keys.
 LOOP_CHANNELS = (16, 17, 21, 22, 23, 24)  # in the order of INSTRUMENTS
 SAME_MS = 10  # the same note twice within this time is one note
 

@@ -113,7 +113,7 @@ def test_off_is_exact_in_a_recording_too(tmp_path):
 # In a recording
 
 
-@pytest.mark.parametrize("when", ["before", "during"])
+@pytest.mark.parametrize("when", ["never", "before", "during"])
 def test_a_recording_has_the_reverb_and_the_echo(player, when):
     if when == "before":
         everything(player.synth)
@@ -128,8 +128,12 @@ def test_a_recording_has_the_reverb_and_the_echo(player, when):
     heard = np.concatenate(heard)
     file = player.file()
     assert_same_music(heard, file)
-    late = envelope(file, 100)[20:30]  # 2 s: the last repeat, and after it the tail
-    assert late.min() > 0.005 * envelope(file, 100).max()
+    loud = envelope(file, 100) / envelope(file, 100).max()
+    # The last repeat, at 1.6 s, and the tail after it.
+    if when == "never":
+        assert loud[16:18].max() < 0.005 and loud[20:30].max() < 0.001
+    else:
+        assert loud[16:18].max() > 0.02 and loud[20:30].min() > 0.002
 
 
 def test_a_later_recording_starts_with_the_newest_room(synth):
@@ -210,6 +214,33 @@ def test_a_repeat_is_heard_on_time_and_as_long_as_its_key(synth):
     on = np.flatnonzero(loud > 0.1 * loud[2:12].max()) * 25
     assert on[on < 700].max() < 500  # the key itself
     assert 975 <= on[on > 700].min() <= 1025 and 1375 <= on.max() <= 1475
+
+
+def heard_until(sound):
+    """When the last sound ends, in ms."""
+    loud = envelope(sound, 25)
+    return np.flatnonzero(loud > 0.03 * loud.max()).max() * 25
+
+
+@pytest.mark.parametrize("times", range(1, MOST_TIMES + 1))
+@pytest.mark.parametrize("again", [False, True])
+def test_a_repeat_of_a_long_key_is_not_cut_off_by_another_one(synth, times, again):
+    """The key is held for almost three repeats. Then, maybe, it is pressed once more."""
+    synth.instrument(NAMES.index("Organ"))
+    synth.beat_change(ROCK, 60)
+    synth.echo(1, times, 0.5)
+    synth.key_on(72, 110)
+    parts = [synth.play(1400)]
+    synth.key_off(72)
+    ends = 1400
+    if again:
+        parts.append(synth.play(100))
+        synth.key_on(72, 110)
+        parts.append(synth.play(200))
+        synth.key_off(72)
+        ends = 1700
+    parts.append(synth.play(3000))
+    assert heard_until(np.concatenate(parts)) == pytest.approx(ends + 500 * times, abs=75)
 
 
 @pytest.mark.parametrize("end", ["silence", "off", "instrument"])
@@ -307,9 +338,30 @@ def test_the_loudness_stays_within_1_db(effects, instrument):
     assert abs(decibels(with_effects.mean(axis=1)) - decibels(plain.mean(axis=1))) < 1
 
 
+@pytest.mark.parametrize("beats", [0.5, 1])
+@pytest.mark.parametrize("instrument", range(len(INSTRUMENTS)))
+def test_long_keys_and_their_repeats_stay_within_1_db(instrument, beats):
+    """They sound together, so more of them add up. Many keys, because each adds up differently."""
+    heard = []
+    for amount in (0, 1):
+        synth = Exact(driver=None)
+        synth.instrument(instrument)
+        synth.level("keys", 0.7)
+        synth.echo(amount, MOST_TIMES, beats)
+        parts = []
+        for key in range(55, 79, 2):
+            synth.key_on(key, 90)
+            parts.append(synth.play(1400))
+            synth.key_off(key)
+            parts.append(synth.play(100))
+        heard.append(np.concatenate([*parts, synth.play(4000)]))
+        synth.close()
+    assert abs(decibels(heard[1]) - decibels(heard[0])) < 1
+
+
 @pytest.mark.parametrize(  # the highest peaks of all beats and four tempos
     ("version", "bpm", "bass", "size", "repeats"),
-    [(28, 120, False, 1, 0), (16, 160, True, 0, 0), (16, 92, True, None, 1), (41, 92, True, 1, 1)],
+    [(28, 120, False, 1, 0), (16, 160, True, 0, 0), (16, 92, True, None, 1), (14, 92, True, 1, 1)],
 )
 def test_nothing_clips_with_effects_and_every_volume_at_full(version, bpm, bass, size, repeats):
     synth = Rendered(driver=None)

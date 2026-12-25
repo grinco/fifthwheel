@@ -194,7 +194,7 @@ Hold dial 1 until the menu shows, then press pad 8, "Effects". What you play goe
 - **Echo** follows the tempo of the beat. It repeats only the keys. After a turn of the tempo, the next key has the new time.
 - **Even out and Warmth,** pads 5 and 6, "Only the voice" and the Voice dial are for a recorded voice. Fifthwheel cannot record one yet, so they change nothing now.
 - **A recording has the reverb and the echo too.**
-- Nothing gets louder: with an effect on, the keys are turned down a little to make up for it.
+- An effect does not make the music noticeably louder: the keys are turned down a little to make up for it.
 
 ### All controls in Jam
 
