@@ -5,6 +5,7 @@ from typing import Protocol
 
 from .device import Click, DialTurn, Event, Key, Pad
 from .dial import Press
+from .jam import Jam
 from .pads import PadState
 
 HOLD_SECONDS = Press.TAP_SECONDS  # a shorter press is a tap, which belongs to the mode
@@ -36,7 +37,7 @@ def control(event: Event) -> tuple[tuple[str, int], bool] | None:
 
 class Modes:
     def __init__(self, modes: Sequence[Mode]) -> None:
-        self.modes = modes  # at most 8, in the order of the pads
+        self.modes = modes  # in the order of the pads, and none on a pad that Jam adds
         self.current = modes[0]
         self._pressed: float | None = None  # when dial 1 went down, if that may open the menu
         self._closes: float | None = None  # when the open menu closes by itself
@@ -70,8 +71,12 @@ class Modes:
             case Pad(_, True) if now < self.ignore_until:
                 return
             case Pad(number, True) if self.open:
-                if (number - 1) % 8 < len(self.modes):
-                    self.change(self.modes[(number - 1) % 8])
+                place = (number - 1) % 8
+                if place < len(self.modes):
+                    self.change(self.modes[place])
+                elif isinstance(self.current, Jam) and place + 1 in self.current.menu_pads():
+                    self.close_menu()
+                    self.current.press_menu(place + 1)
                 return
             case Click(1, True) | DialTurn(1, _) if self.open:
                 return
@@ -127,13 +132,21 @@ class Modes:
         if not self.open:
             return self.current.pads()
         pads = {number: PadState("off", "", "") for number in range(1, 17)}
-        for number, mode in enumerate(self.modes, start=1):
-            here = mode is self.current
-            pads[number] = pads[number + 8] = PadState(
-                "white" if here else "blue", "Now" if here else "Mode", mode.name
-            )
+        for number, pad in self._menu_pads().items():
+            pads[number] = pads[number + 8] = pad
         return pads
 
-    def menu(self) -> list[str] | None:
-        """The names to choose from while the menu is open."""
-        return [mode.name for mode in self.modes] if self.open else None
+    def _menu_pads(self) -> dict[int, PadState]:
+        pads = {}
+        for number, mode in enumerate(self.modes, start=1):
+            here = mode is self.current
+            pads[number] = PadState(
+                "white" if here else "blue", "Now" if here else "Mode", mode.name
+            )
+        return pads | (self.current.menu_pads() if isinstance(self.current, Jam) else {})
+
+    def menu(self) -> list[dict[str, object]] | None:
+        """The pads to choose from while the menu is open."""
+        if not self.open:
+            return None
+        return [{"number": n, **vars(pad)} for n, pad in self._menu_pads().items()]

@@ -1,7 +1,8 @@
 """Jam mode. Pure logic: device events in, sound commands and pad state out."""
 
 import math
-from typing import Protocol
+from collections.abc import Callable
+from typing import NamedTuple, Protocol
 
 from . import music
 from .device import Click, DialAt, DialTurn, Event, Key, Pad
@@ -10,6 +11,7 @@ from .instruments import INSTRUMENTS
 from .memory import QUIET, Saved, is_number
 from .music import Chord
 from .pads import PadState
+from .repeat import Repeat
 from .styles import STYLES, Style
 
 
@@ -26,6 +28,7 @@ class Sound(Protocol):
     def beat_stop(self) -> None: ...
     def beat_place(self) -> float | None: ...
     def fill(self) -> None: ...
+    def follow(self, chords: Callable[[int], tuple[list[int], int, int] | None] | None) -> bool: ...
     def silence(self) -> None: ...
 
 
@@ -40,6 +43,8 @@ TAPS_KEPT = 4
 KEY_COUNT = 25
 KEY_NAMES = [music.name(home) for home in range(music.HOME_MIN, music.HOME_MAX + 1)]
 VOLUMES = (3, 4, 5, 16)
+MENU_REPEAT = 6  # the pad in the menu of dial 1
+REPEAT_HIT = 25  # how hard repeated chords are played, softer than most melodies
 
 
 def loudness(hit: int) -> int:
@@ -47,6 +52,16 @@ def loudness(hit: int) -> int:
     hit = min(HIT_HARDEST, max(HIT_SOFTEST, hit))
     share = math.log(hit / HIT_SOFTEST) / math.log(HIT_HARDEST / HIT_SOFTEST)
     return round(LOUD_SOFTEST + share * (LOUD_HARDEST - LOUD_SOFTEST))
+
+
+class Sounding(NamedTuple):
+    """A chord as it was when it was played."""
+
+    chord: Chord
+    voiced: list[int]
+    shapes: dict[str, object]
+    key: tuple[int, Style]
+    beat: int = 0
 
 
 class Jam:
@@ -71,6 +86,8 @@ class Jam:
         self.playing = False
         self.muted = False
         self.taps: list[float] = []
+        self.repeat = Repeat()
+        self._coming: Sounding | None = None  # asked for by the drums, but not heard yet
         self.ticks = 0
         self.dials = {
             2: Dial("Tempo", 0.32, 60, 160),
@@ -121,6 +138,8 @@ class Jam:
 
     def stop(self) -> None:
         """Ends every sound, for a mode change, a lost device or shutdown."""
+        self._stop_repeating()
+        self.repeat.forget()
         self.sound.silence()
         self.ringing, self.playing = None, False
         self.held.clear()
@@ -135,17 +154,27 @@ class Jam:
         self._apply(16)
 
     def _press_chord(self, number: int, velocity: int) -> None:
+        self._stop_repeating()
         chord = self.chords()[number - 1]
         self.chord_pad = number
         if self.sticky and chord.same_sound(self.ringing):
             self._end_chord()
             return
-        richness = self.dials[8].number
-        self.voiced = music.voicing(chord.notes(richness, self.tonic), self.voiced)
-        self.sound.chord_on(self.voiced, self.dials[7].number, loudness(velocity))
-        self.ringing = self.last = chord
-        self.last_shapes = self._shapes(chord)
-        self.last_key = (self.home, self.style)
+        new = self._chord(number)
+        self.sound.chord_on(new.voiced, self.dials[7].number, loudness(velocity))
+        self._sounds(new)
+        place = self.sound.beat_place()
+        if self.playing and place is not None:
+            self.repeat.note(number, place)
+
+    def _chord(self, number: int, beat: int = 0) -> Sounding:
+        chord = self.chords()[number - 1]
+        voiced = music.voicing(chord.notes(self.dials[8].number, self.tonic), self.voiced)
+        return Sounding(chord, voiced, self._shapes(chord), (self.home, self.style), beat)
+
+    def _sounds(self, new: Sounding) -> None:
+        self.ringing = self.last = new.chord
+        self.voiced, self.last_shapes, self.last_key = new.voiced, new.shapes, new.key
 
     def _end_chord(self) -> None:
         self.sound.chord_off()
@@ -153,8 +182,72 @@ class Jam:
 
     def _toggle_sticky(self) -> None:
         self.sticky = not self.sticky
-        if not self.sticky and self.chord_pad is None and self.ringing:
+        if not self.sticky and self.chord_pad is None and self.ringing and not self.repeat.on:
             self._end_chord()  # no pad is left to let go of
+
+    # Repeating
+
+    def menu_pads(self) -> dict[int, PadState]:
+        """What Jam adds to the menu of dial 1."""
+        on = self.repeat.on
+        label = "Stop repeating" if on else "Repeat"
+        return {MENU_REPEAT: PadState("white" if on else "cyan", "Chords", label)}
+
+    def press_menu(self, number: int) -> None:
+        if number != MENU_REPEAT:
+            return
+        if self.repeat.on:
+            self._stop_repeating()
+            if not self.sticky:
+                self._end_chord()  # no pad is held
+            return
+        place = (self.sound.beat_place() or 0) if self.playing else -1
+        pads = [i for i, c in enumerate(self.chords(), start=1) if c.same_sound(self.ringing)]
+        self.repeat.start(place, self.style.name, pads[0] if pads else None)
+        self.sound.follow(self._next_chord)
+        if not self.playing:
+            self.playing = True
+            self.sound.beat_start(self.style.pattern(self.beat), self.bpm)
+
+    def _next_chord(self, beat: int) -> tuple[list[int], int, int] | None:
+        """For the drums, which ask a little before each beat, and again after a change."""
+        if self._coming and self._coming.beat < beat:
+            self._hear_coming()
+        self._coming = None
+        pad = self.repeat.pad(beat)
+        if pad is None:
+            return None
+        self._coming = self._chord(pad, beat)
+        return self._coming.voiced, self.dials[7].number, loudness(REPEAT_HIT)
+
+    def _hear_coming(self) -> None:
+        if self._coming:
+            self._sounds(self._coming)
+            self.repeat.heard(self._coming.beat)
+        self._coming = None
+
+    def tick(self) -> bool:
+        """Follows the drums. True when a repeated chord has begun to sound."""
+        place = self.sound.beat_place()
+        if not self._coming or place is None or place < self._coming.beat:
+            return False
+        self._hear_coming()
+        return True
+
+    def _stop_repeating(self) -> None:
+        """The chord that sounds goes on."""
+        if not self.repeat.on:
+            return
+        if self.sound.follow(None):
+            self._hear_coming()
+        self._coming = None
+        self.repeat.stop()
+
+    def _repeat_view(self) -> str:
+        if not self.repeat.on:
+            return ""
+        pad = self.repeat.coming()
+        return "Chords repeat" + (f". Next: {self.chords()[pad - 1].name}" if pad else "")
 
     @property
     def tonic(self) -> int:
@@ -169,6 +262,10 @@ class Jam:
     def _change_style(self, step: int) -> None:
         self.style = self._neighbour(step)
         self._choose_beat(0)
+        if self.repeat.on:
+            if self.repeat.round and not self.repeat.round.own:
+                self.repeat.start_ready(self.sound.beat_place() or 0, self.style.name)
+            self.sound.follow(self._next_chord)
 
     def _choose_beat(self, beat: int) -> None:
         self.beat = beat
@@ -181,6 +278,10 @@ class Jam:
             self.sound.fill()
         elif number == PAD_START:
             self.playing = not self.playing
+            if self.repeat.on:  # what plays by itself also ends with the beat
+                self._stop_repeating()
+                self._end_chord()
+            self.repeat.forget()
             if self.playing:
                 self.sound.beat_start(self.style.pattern(self.beat), self.bpm)
             else:
@@ -220,6 +321,8 @@ class Jam:
         steps = int(self.ticks / WHEEL_TICKS)
         self.ticks -= steps * WHEEL_TICKS
         self.home = music.wrap(self.home + steps)
+        if steps and self.repeat.on:
+            self.sound.follow(self._next_chord)  # the next chord may be planned already
 
     def _apply(self, number: int) -> None:
         dial = self.dials[number]
@@ -306,6 +409,7 @@ class Jam:
             "style": self.style.name,
             "wheel": self._wheel(),
             "chord": self.ringing.name if self.ringing else None,
+            "repeat": self._repeat_view(),
             "chord_mode": "Sticky chords" if self.sticky else "Held chords",
             "guitar": {
                 "ringing": in_key,

@@ -527,6 +527,8 @@ def menu_lights(current):
     lights = dict.fromkeys(range(1, 17), "off")
     for pad in (1, 2, 3, 4, 5, 9, 10, 11, 12, 13):
         lights[pad] = "white" if (pad - 1) % 8 + 1 == current else "blue"
+    if current == 1:  # Jam adds Repeat
+        lights[6] = lights[14] = "cyan"
     return lights
 
 
@@ -540,14 +542,10 @@ async def test_menu_opens_while_dial_1_is_held_and_changes_the_mode(two_modes):
         fake.keys.send_message(DIAL_1_DOWN)
         await until(lambda: fake.lights == menu_lights(current=1))  # nothing else was sent
         state = await page.settle()
-        assert (state["mode"], state["menu"]) == (
-            "Jam",
-            ["Jam", "Lessons", "Call", "Code", "Other"],
-        )
+        labels = ["Jam", "Lessons", "Call", "Code", "Other", "Repeat"]
+        assert (state["mode"], [p["label"] for p in state["menu"]]) == ("Jam", labels)
         assert fake.lights == cards(state)
-        assert [p["label"] for p in state["pads"]][:6] == [
-            "Jam", "Lessons", "Call", "Code", "Other", "",
-        ]  # fmt: skip
+        assert [p["label"] for p in state["pads"]][:8] == [*labels, "", ""]
         fake.keys.send_message(DIAL_1_UP)
         fake.pad(13)
         fake.pad(13, down=False)
@@ -1047,3 +1045,67 @@ async def test_linux_says_nothing_about_a_mac(rig):
     app, _fake = rig
     assert app.view()["lacks"] == ""
     assert app.mixer.idle == "Idle"
+
+
+class Heard(sound.Synth):
+    """Renders as time passes, so that the drums and chords go on as with a sound card."""
+
+    def __init__(self, **_options):
+        super().__init__(driver=None)
+        self._heard = True
+        self._rendered = time.monotonic()
+
+    def pump(self):
+        super().pump()
+        samples = int((time.monotonic() - self._rendered) * 48000)
+        self._synth.get_samples(samples)
+        self._rendered += samples / 48000
+
+
+async def test_chords_played_over_the_beat_repeat_until_a_pad_takes_over(
+    unused_tcp_port, monkeypatch
+):
+    monkeypatch.setattr("fifthwheel.sound.Synth", Heard)
+    async with running(unused_tcp_port) as (app, fake), aiohttp.ClientSession() as session:
+        page = await open_page(session, unused_tcp_port)
+        app.jam.dials[2].set(160)
+        fake.pad(14)
+        place = app.synth.beat_place
+
+        async def tap(pad):
+            fake.pad(pad)
+            await asyncio.sleep(0.03)
+            fake.pad(pad, down=False)
+
+        await until(lambda: app.jam.playing)
+        for bar, pad in enumerate((2, 1)):  # G and C, a bar each
+            await until(lambda bar=bar: place() >= bar * 4 - 0.1)
+            await tap(pad)
+        fake.keys.send_message(DIAL_1_DOWN)
+        await until(lambda: app.modes.open)
+        fake.keys.send_message(DIAL_1_UP)
+        await tap(6)
+        await until(lambda: app.jam.repeat.on)
+        assert place() < 8
+
+        for bar, name, pad, after in ((2, "G", 2, "C"), (3, "C", 1, "G"), (4, "G", 2, "C")):
+            await until(lambda bar=bar: place() >= bar * 4 + 0.3)
+            await until(lambda pad=pad: fake.lights[pad] == "white")
+            state = await page.settle()
+            view = state["view"]
+            assert (view["chord"], view["repeat"]) == (name, f"Chords repeat. Next: {after}")
+            assert (view["guitarist"]["chord"], view["guitarist"]["state"]) == (name, "playing")
+            assert fake.lights == cards(state)
+            assert place() < bar * 4 + 4, "the computer is too slow for this test"
+
+        await tap(3)
+        await until(lambda: fake.lights[3] == "white")
+        await until(lambda: place() >= 21)  # past the next change
+        state = await page.settle()
+        assert (state["view"]["chord"], state["view"]["repeat"]) == ("D", "")
+        assert state["view"]["beat"]["playing"]
+        fake.unplug()
+        await until(lambda: not app.minilab.connected)
+        assert app.jam.ringing is None
+        fake.plug_in()
+        await until(lambda: app.minilab.connected)

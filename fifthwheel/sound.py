@@ -3,6 +3,7 @@
 import ctypes
 import ctypes.util
 import os
+from collections.abc import Callable
 from pathlib import Path
 
 from . import system
@@ -56,7 +57,11 @@ HITS = {
 }  # fmt: skip
 TOMS = (50, 47, 45, 43)
 AHEAD_MS = 150
+TOO_LATE_MS = 5  # before it sounds, a chord can no longer be taken back safely
 ANY = -1
+
+# Says which chord starts on a beat, if any: its notes, strum in ms and velocity.
+NextChord = Callable[[int], tuple[list[int], int, int] | None]
 
 
 class Synth:
@@ -87,6 +92,10 @@ class Synth:
         self._strum = self._sequencer.register_client("strum", lambda *_: None)
         self._beat = self._sequencer.register_client("beat", lambda *_: None)
         self._chord: list[int] = []
+        self._strum_ends = 0
+        self._chords: NextChord | None = None
+        self._coming: tuple[int, list[int]] | None = None  # when it starts, and its notes
+        self._last_beat: tuple[int, int] | None = None  # number and time, maybe still to come
         self._pattern, self._bpm = 0, 92
         self._next_step: float | None = None  # sequencer time, None when stopped
         self._step = 0  # half beats since the first bar; below 0 is the count-in
@@ -113,6 +122,7 @@ class Synth:
         self.chord_off()
         self._chord = list(notes)
         start = self._sequencer.get_tick()
+        self._strum_ends = start + strum_ms * (len(notes) - 1)
         for i, note in enumerate(notes):
             for channel, loud in ((CHORDS, velocity), (CHORD_PAD, round(velocity * WARMTH))):
                 if strum_ms == 0 or i == 0:
@@ -126,10 +136,54 @@ class Synth:
     def chord_off(self) -> None:
         # Notes of an unfinished strum must never start after this.
         self._cancel(self._strum)
-        for note in self._chord:
+        for note in {*self._chord, *(self._coming[1] if self._coming else ())}:
             self._synth.noteoff(CHORDS, note)
             self._synth.noteoff(CHORD_PAD, note)
-        self._chord = []
+        self._chord, self._coming = [], None
+
+    # Chords on the beat
+
+    def follow(self, chords: NextChord | None) -> bool:
+        """Plays the chords that this names, on the very beat, until it is None.
+
+        It is asked a little before each beat, and again now for a beat that is still to come.
+        True when a chord named before sounds anyway, because its beat is here.
+        """
+        self._chords = chords
+        soon = self._sequencer.get_tick() + TOO_LATE_MS
+        if self._coming and self._coming[0] > soon:
+            self._cancel(self._strum)
+            self._coming = None
+        sounds = self._coming is not None
+        if self._next_step is not None and self._last_beat and self._last_beat[1] > soon:
+            beat, at = self._last_beat
+            self._chord_at(at, chords and chords(beat))
+        return sounds
+
+    def _chord_at(self, at: int, chord: tuple[list[int], int, int] | None) -> None:
+        """Replaces the chord at this time, or at once if that is over."""
+        if not chord:
+            return
+        notes, strum_ms, velocity = chord
+        at = max(at, self._sequencer.get_tick())
+        if self._coming:
+            self._chord = self._coming[1]
+        if self._strum_ends >= at - 1:
+            self._cancel(self._strum)  # or its last notes would start after their end
+        # The strum is over before the next chord is planned.
+        strum_ms = min(strum_ms, int((60000 / self._bpm - AHEAD_MS) / max(1, len(notes) - 1)))
+        self._strum_ends = at + strum_ms * (len(notes) - 1)
+        for channel, share in ((CHORDS, 1), (CHORD_PAD, WARMTH)):
+            for note in self._chord:  # 1 ms before, because the new chord may have the same note
+                self._sequencer.note_off(
+                    at - 1, channel, note, source=self._strum, dest=self._to_synth
+                )
+            for i, note in enumerate(notes):
+                self._sequencer.note_on(
+                    at + i * strum_ms, channel, note, round(velocity * share),
+                    source=self._strum, dest=self._to_synth,
+                )  # fmt: skip
+        self._coming = at, list(notes)
 
     # Levels
 
@@ -154,6 +208,7 @@ class Synth:
         self._pattern, self._bpm = pattern, bpm
         self._step, self._fill_asked, self._fill_from = -2 * count_in, False, None
         self._next_step = self._sequencer.get_tick() + LEAD_SECONDS * 1000
+        self._last_beat = None
         self.pump()
 
     def beat_change(self, pattern: int, bpm: int) -> None:
@@ -183,11 +238,18 @@ class Synth:
             return
         now = self._sequencer.get_tick()
         half_beat = 30000 / self._bpm
+        chord = None
         while self._next_step < now + AHEAD_MS:
             if self._next_step >= now - half_beat:  # after a stall, skip what was missed
                 self._schedule_step(round(self._next_step), half_beat)
+            if self._step >= 0 and self._step % 2 == 0:
+                self._last_beat = self._step // 2, round(self._next_step)
+                # Also when it was missed, because a chord lasts. The newest one counts.
+                chord = (self._chords and self._chords(self._last_beat[0])) or chord
             self._next_step += half_beat
             self._step += 1
+        if chord and self._last_beat:
+            self._chord_at(self._last_beat[1], chord)
 
     def _schedule_step(self, at: int, half_beat: float) -> None:
         if self._step < 0:

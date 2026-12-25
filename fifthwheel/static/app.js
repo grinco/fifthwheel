@@ -26,9 +26,9 @@ function drawPad(pad) {
   return card;
 }
 
-function drawMenu(names, current) {
-  $("choices").replaceChildren(...names.map((name, i) => el("li", name === current ? "white" : "blue",
-    el("span", "", `Pad ${i + 1}`), el("strong", "", name), el("span", "", name === current ? "Now" : ""))));
+function drawMenu(pads) {
+  $("choices").replaceChildren(...pads.map((pad) => el("li", `${pad.colour}${pad.label.length > 8 ? " long" : ""}`,
+    el("span", "", `Pad ${pad.number}`), el("strong", "", pad.label), el("span", "", pad.role === "Mode" ? "" : pad.role))));
 }
 
 function draw(state) {
@@ -53,7 +53,7 @@ function draw(state) {
   for (const hint of document.querySelectorAll("#hints .mixer")) hint.hidden = Boolean(state.lacks);
   const shown = state.menu ? "menu" : state.mode.toLowerCase();
   for (const section of document.querySelectorAll("main > section")) section.hidden = section.id !== shown;
-  if (state.menu) drawMenu(state.menu, state.mode);
+  if (state.menu) drawMenu(state.menu);
   else window[`draw${state.mode}`]($(shown), state.view);
 }
 

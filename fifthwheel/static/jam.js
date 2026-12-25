@@ -48,6 +48,7 @@ function drawJam(_root, state) {
   $("chord").textContent = state.chord ?? "Pick a chord";
   const length = state.chord?.length ?? 0;
   $("chord").className = !state.chord ? "none" : length > 4 ? "longest" : length > 2 ? "long" : "";
+  $("repeat").textContent = state.repeat;
   drawGuitar(state.guitar, state.bass);
   $("scale").textContent = `${state.home} ${state.scale_name}: ${state.scale.join(" ")}`;
   drawKeys(state.keys);

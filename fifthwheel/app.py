@@ -301,7 +301,7 @@ class Fifthwheel:
         while True:
             self.synth.pump()
             now = time.monotonic()
-            changed = self.modes.tick(now)
+            changed = self.modes.tick(now) | self.jam.tick()
             if self.lessons.tick(now) or changed:
                 self._light_changed.set()
                 self._changed.set()
