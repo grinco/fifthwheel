@@ -12,9 +12,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 # So that no mistake in a test can reach the real volumes or microphone.
 os.environ["PULSE_SERVER"] = os.environ["PIPEWIRE_RUNTIME_DIR"] = "/nonexistent"
-# Nor the user's own GNU screen and Claude Code, which these tests may be running in.
+# Nor the user's own GNU screen, tmux and Claude Code, which these tests may be running in.
 os.environ["SCREENDIR"] = os.environ["CLAUDE_CONFIG_DIR"] = "/nonexistent"
-for name in ("STY", "WINDOW", "CLAUDE_PID", "CLAUDE_PROJECT_DIR"):
+for name in ("STY", "WINDOW", "TMUX", "TMUX_PANE", "CLAUDE_PID", "CLAUDE_PROJECT_DIR"):
     os.environ.pop(name, None)
 
 

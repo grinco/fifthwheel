@@ -33,7 +33,7 @@ One Python program does everything. A browser page shows what it is doing.
 ```
 MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ──> PipeWire ──> sound card
                          │  ^  │
-        display page <───┘  │  └──> pactl (mute, volumes), GNU screen (quick actions)
+        display page <───┘  │  └──> pactl (mute, volumes), GNU screen or tmux (quick actions)
                             │
         Claude Code hooks (HTTP), Chrome extension (WebSocket) ── Google Meet tab
 ```
@@ -45,7 +45,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
 | Music | Styles, chords, safe notes, and guitar and bass shapes. Pure logic |
 | Sound | FluidSynth as a library in the same process. Its own sequencer plays the beat |
 | Sessions | Turns hook events into one state per Claude session |
-| Desktop | Reads and sets system mute and volumes; types quick actions into GNU screen |
+| Desktop | Reads and sets system mute and volumes; types quick actions into GNU screen or tmux |
 | Calls | Talks to the extension, and falls back to system mute when no call can be controlled |
 | Display | Serves two local pages, the main one and `/guitar`, and pushes state to them |
 
@@ -335,7 +335,7 @@ lengths of Bad Moon Rising are now confirmed, but it was not needed for this lis
 ## 5. Code
 
 Claude Code [hooks](https://code.claude.com/docs/en/hooks) report events to Fifthwheel over local
-HTTP. This is built and tested with a made-up Claude in real GNU screen sessions. It has not been
+HTTP. This is built and tested with a made-up Claude in real GNU screen and tmux sessions. It has not been
 tried with a real Claude Code session.
 
 | State | Pad | Hook event |
@@ -362,9 +362,12 @@ tried with a real Claude Code session.
 - **Pads:** a session keeps its pad until it ends, also through `/clear`. A ninth session waits
   for a free pad, and the page says so. After Fifthwheel restarts, a session appears at its next
   event.
-- Dial 1 or a session pad selects. A pad also brings the session's GNU screen window forward, if
-  that screen session is open in a terminal. It uses the window number Claude started with, so
-  after renumbering windows it can show the wrong one. Typing does not rely on that number.
+- Dial 1 or a session pad selects. A pad also brings the session's window forward, if its
+  GNU screen or tmux session is open in a terminal.
+  - **GNU screen:** it uses the window number Claude started with, so after renumbering windows it
+    can show the wrong one. Typing does not rely on that number.
+  - **tmux:** the pane's number never changes. If only another tmux session is open, and in one
+    terminal, that terminal switches to Claude's session.
 
 **Practising while Claude works.** In Jam and Lessons the page header has one line about the
 sessions, for example "Claude: website is working, 3 min". There is no sound, no change of mode
@@ -389,22 +392,31 @@ session or set, a mode change, or the session leaving Done disarms.
 a reason on the page at the first step that fails:
 
 1. The process is the same Claude as when the action was armed, by number and start time. It is in
-   front in its terminal, and below that GNU screen session's own process.
-2. Find its window. Windows can be renumbered, so for a moment Claude's own terminal gets a
-   made-up title, and GNU screen says which window has it. The old title is then put back.
+   front in its terminal.
+2. Find its window, and see that it is wide enough for the text on one line.
+   - **GNU screen:** the process is below that session's own process. Windows can be renumbered, so
+     for a moment Claude's own terminal gets a made-up title, and GNU screen says which window has
+     it. The old title is then put back.
+   - **tmux:** the server is the user's own. It says which terminal the pane has, and that must be
+     Claude's, with Claude below the pane's first process. The pane must not be in copy mode, and
+     its window must not copy what is typed to all panes (`synchronize-panes`).
 3. The window shows Claude's prompt between two lines, and it is empty.
-4. The process is still the same and in front, and the session is Done. Type the text without Enter.
+4. The process is still the same and in front, and the session is Done. In tmux, all of step 2 for
+   the pane still holds. Type the text without Enter.
 5. The prompt now holds exactly that text, and step 4 still holds. Press Enter.
 
-- It needs GNU screen 5. Version 4 leaves Claude's prompt out of the copy, so every action is
-  refused there.
+- It needs tmux, or GNU screen 5. Version 4 of GNU screen leaves Claude's prompt out of the copy, so
+  every action is refused there. Tested with tmux 3.4 and 3.7c and GNU screen 5.
+- **One inside the other:** the hook script reports the inner one, because Claude's keys come from it.
+  That is the first of the two servers above Claude's process. A pad then brings the window forward
+  in the inner one only.
 - If step 5 fails, the text may stay at the prompt without Enter, and the page says so.
 - **A grey suggestion counts as text**, because a copy of the window has no colours. Setting
   `promptSuggestionEnabled` to false in Claude Code avoids those refusals.
 - A gap of some 50 ms between check and typing remains, so saved prompts must be harmless
-  if they land in a shell. They hold only letters, spaces, commas and full stops, because GNU
+  if they land in a shell. The same holds if tmux starts to copy typing to all panes in that gap. They hold only letters, spaces, commas and full stops, because GNU
   screen and Claude give other characters a meaning.
-- Where the screen session is open in a terminal, sending takes about 3 s. GNU screen shows each
+- Where a GNU screen session is open in a terminal, sending takes about 3 s. GNU screen shows each
   answer on its message line and reads nothing from the window meanwhile.
 
 ## 6. Call
@@ -524,13 +536,15 @@ It is built and tested on a made-up page only. It has never been tried on a real
   unmute it. This assumes other programs run by the same user are trusted.
 - The extension sends button states and the number of open calls. It never reads or sends
   names, chat, meeting titles or links.
-- From hooks it keeps only session id, folder name, state, tool name and window, in memory. To
+- From hooks it keeps only session id, folder name, state, tool name and window, in memory. For
+  tmux the window includes the path of its socket. To
   tell sessions apart it also keeps Claude's process number and start time, and which subagent
   is asking. The hook script drops prompts and code before sending. Nothing is logged. Text is
   displayed as plain text.
 - To check a prompt, Fifthwheel has GNU screen copy that window to a private temporary folder, and
   deletes the copy at once. To tell when GNU screen is ready it does the same with the window in
-  front.
+  front. tmux hands over its copy without a file.
+- Fifthwheel connects only to a tmux socket that the user owns, whatever a hook request says.
 - A hook request with any `Origin` is refused, even the page's own.
 - Setup (`uv run fifthwheel-hooks`) shows the change to `~/.claude/settings.json`, asks first, and
   keeps a backup.
@@ -801,3 +815,7 @@ where it is code.
 | More songs: the test for a dial's end may look at another dial | Not so: the first dial in Lessons is dial 2, and the test failed without the fix |
 | Practice breaks: news is lost when the session's terminal closes | As meant: nothing is left to answer. The design says so now |
 | Practice breaks: "until the session moves on" was not clear | Fixed: until its state changes |
+| tmux: a server that has gone gives an error and no refusal | Not so: the page says that the terminal could not be reached, and nothing is typed |
+| tmux: typing could be copied to other panes in the last 50 ms | True, and checked again before Enter. The design says so now |
+| tmux: a terminal without a name could not be switched | Not so: tmux names each one after its terminal |
+| tmux: a very long socket path loses the session's window | Cannot happen: Linux allows at most 107 characters |

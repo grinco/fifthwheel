@@ -160,7 +160,7 @@ uv run fifthwheel-hooks
 
 This shows what it would add to `~/.claude/settings.json`, asks first and keeps a backup. Claude Code
 then tells Fifthwheel when a session works, needs you or is done, but never your prompts or code.
-Quick actions need the session to run in GNU screen 5. They refuse when Claude's prompt is not
+Quick actions need the session to run in tmux or GNU screen 5. They refuse when Claude's prompt is not
 empty, and its grey suggestions count as text: turn off "Prompt suggestions" in Claude Code's
 `/config` to avoid that. Code mode has not been tried with real sessions yet.
 
@@ -174,8 +174,8 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy
 The tests use a fake MiniLab and play nothing aloud. Those for the mixer
 start a private audio system, so they cannot change your volumes. Those for the
 [Chrome extension](https://github.com/grinco/fifthwheel/blob/main/fifthwheel/extension/README.md) use a headless Chrome with a made-up Meet page. Those for
-Code start their own GNU screen sessions with a made-up Claude. Without the sounds, a MIDI system,
-PipeWire, Chrome or GNU screen some are skipped, but not in CI.
+Code start their own GNU screen and tmux sessions with a made-up Claude. Without the sounds, a MIDI system,
+PipeWire, Chrome, GNU screen or tmux some are skipped, but not in CI.
 
 Changes go through pull requests. The [engineering tenets](https://github.com/grinco/fifthwheel/blob/main/docs/ENGINEERING-TENETS.md) say how
 we work.

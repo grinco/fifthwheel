@@ -154,6 +154,8 @@ def test_reads_a_report():
     assert report == Report("Stop", "a", "shop", place=Place(7, 70, "5.pts-0.desk", 2))
     assert read_report({**RAW, "place": None}).place is None
     assert read_report({**RAW, "place": {"pid": 7, "started": 70}}).place == Place(7, 70)
+    tmux = {"pid": 7, "started": 70, "tmux": "/tmp/tmux-1000/a, b", "number": 2}
+    assert read_report({**RAW, "place": tmux}).place == Place(7, 70, "", 2, "/tmp/tmux-1000/a, b")
     assert not hasattr(read_report({**RAW, "prompt": "secret"}), "prompt")
 
 
@@ -163,6 +165,9 @@ def test_reads_a_report():
         {"session": ""}, {"session": "a b"}, {"session": 5}, {"event": "Stop\n"}, {"tool": "x" * 101},
         {"folder": "a\nb"}, {"place": 5}, {"place": {}}, {"place": {**RAW["place"], "pid": "7"}},
         {"place": {**RAW["place"], "sty": "5.x -X quit"}}, {"place": {**RAW["place"], "sty": "-X"}},
+        *({"place": {"pid": 7, "started": 70, "tmux": bad}}
+          for bad in ("relative", "-L", "/a\nb", "/a\x1b", "/a\0", "/" + "x" * 107, 5, None)),
+        {"place": {**RAW["place"], "tmux": "/both"}},
         {"place": {**RAW["place"], "number": -1}}, {"place": {**RAW["place"], "pid": 0}},
     ],
 )  # fmt: skip

@@ -1,4 +1,4 @@
-"""Finds a Claude in GNU screen, brings its window forward and types into it.
+"""Finds a Claude in GNU screen or tmux, brings its window forward and types into it.
 
 This is the only code that types into a terminal. When anything cannot be confirmed, it refuses.
 """
@@ -12,7 +12,7 @@ from collections.abc import Callable
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .hook import process
+from .hook import Process, process
 from .sessions import Place
 
 # A systemd service does not have Homebrew's programs on its PATH.
@@ -23,6 +23,7 @@ BETWEEN = "/|/"  # two titles; a line end would not always come through
 FIND_SECONDS = (0.1, 0.3, 0.6)  # to wait before each look for the made-up title
 RULE = "─" * 10  # the prompt is between two lines like this, only longer
 MARK = "❯"
+BESIDE = 4  # columns the prompt needs next to its text: the mark, a space, the cursor, one spare
 # GNU screen gives $, ^ and \ a meaning of their own, and Claude gives one to /, !, @ and #.
 SAFE_TEXT = re.compile(r"[A-Z][A-Za-z ,.]{0,58}[A-Za-z.]")
 
@@ -36,40 +37,124 @@ def running(place: Place) -> bool:
     return found is not None and found.started == place.started
 
 
-def _tty(place: Place) -> str:
-    """The terminal of the same Claude, as long as keys typed there go to it."""
-    if not place.sty:
-        raise Refused("It is not in a GNU screen window")
+def _claude(place: Place) -> Process:
+    """The same Claude, as long as keys typed in its terminal go to it."""
     found = process(place.pid)
     if found is None or found.started != place.started:
         raise Refused("That Claude is no longer running")
     if not found.in_front:
         raise Refused("Claude is not in front in its window")
-    parent, server = found.parent, int(place.sty.partition(".")[0])
-    while parent != server:
-        above = process(parent)
-        if above is None or parent <= 1:
-            raise Refused("It is not in the GNU screen session it reported")
-        parent = above.parent
-    return found.tty
+    return found
 
 
-async def _screen(place: Place, *command: str) -> str:
+def _is_below(number: int, above: int) -> bool:
+    """Whether `above` is this process, or started it, directly or not."""
+    while number != above:
+        found = process(number)
+        if found is None or number <= 1:
+            return False
+        number = found.parent
+    return True
+
+
+async def _run(name: str, *command: str) -> str:
+    """What GNU screen or tmux answers."""
     running = await asyncio.create_subprocess_exec(
-        shutil.which("screen") or BREW / "screen", "-S", place.sty, *command,
+        shutil.which(command[0]) or BREW / command[0], *command[1:],
         stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.DEVNULL,
     )  # fmt: skip
     try:
         output, _ = await asyncio.wait_for(running.communicate(), COMMAND_SECONDS)
     except TimeoutError:
-        raise Refused("GNU screen did not answer") from None
+        raise Refused(f"{name} did not answer") from None
     finally:
         if running.returncode is None:
             running.kill()
     if running.returncode:
-        raise Refused("GNU screen could not find the window")
+        raise Refused(f"{name} could not find the window")
     return output.decode(errors="replace")
+
+
+class Screen:
+    """Claude's window in GNU screen."""
+
+    def __init__(self, place: Place) -> None:
+        self.place = place
+        self.number = str(place.number)
+
+    async def find(self) -> None:
+        """Finds the number of Claude's window now.
+
+        The number Claude started with is no proof, because windows can be renumbered. So Claude's
+        own terminal gets a made-up title for a moment, and GNU screen says which window has it.
+        """
+        tty = self._tty()
+        before = await self._titles()
+        mark = f"fifthwheel-{secrets.token_hex(4)}"
+        _set_title(tty, mark)
+        try:
+            for seconds in FIND_SECONDS:
+                await asyncio.sleep(seconds)
+                for window, title in (await self._titles()).items():
+                    if title == mark:
+                        self.number = window
+                        return
+        finally:
+            _set_title(tty, before.get(self.number, ""))
+        raise Refused("Its GNU screen window could not be confirmed")
+
+    async def confirm(self) -> None:
+        self._tty()
+
+    async def picture(self) -> str:
+        return await self._copy("-p", self.number)
+
+    async def type(self, text: str) -> None:
+        await self._do("-p", self.number, "-X", "stuff", text)
+
+    async def enter(self) -> None:
+        await self._do("-p", self.number, "-X", "stuff", "^M")
+
+    async def show(self) -> None:
+        """Trusts the number Claude started with, because finding it takes over a second."""
+        self._tty()
+        listed = (await self._do("-ls")).splitlines()
+        sty = self.place.sty
+        if not any(sty in line.split() and "attached)" in line.lower() for line in listed):
+            raise Refused("Its GNU screen session is not open in a terminal")
+        await self._do("-X", "select", str(self.place.number))
+
+    def _tty(self) -> str:
+        found = _claude(self.place)
+        if not _is_below(found.parent, int(self.place.sty.partition(".")[0])):
+            raise Refused("It is not in the GNU screen session it reported")
+        return found.tty
+
+    async def _do(self, *command: str) -> str:
+        return await _run("GNU screen", "screen", "-S", self.place.sty, *command)
+
+    async def _copy(self, *window: str) -> str:
+        """The text in a window, or in the current one."""
+        with TemporaryDirectory(prefix="fifthwheel-") as folder:  # only this user can read it
+            picture, second = Path(folder) / "one", Path(folder) / "two"
+            await self._do(*window, "-X", "hardcopy", str(picture))
+            await self._do(*window, "-X", "hardcopy", str(second))
+            for _ in range(LOOKS):
+                if second.exists():  # so the first one is complete
+                    return picture.read_text(errors="replace")
+                await asyncio.sleep(LOOK_SECONDS)
+        raise Refused("GNU screen did not say what is in the window")
+
+    async def _titles(self) -> dict[str, str]:
+        """The title of each window, by number."""
+        listed = await self._do("-Q", "windows", f"%n %t{BETWEEN}")
+        # Where the session is open in a terminal, the answer also shows on its message line, and
+        # nothing is read from the window there for 5 s. Drawing it again ends that after 1 s, and
+        # the picture is only there to tell when it has.
+        await self._do("-X", "redisplay")
+        await self._copy()
+        return dict(line.split(" ", 1) for line in listed.split(BETWEEN) if " " in line)
 
 
 def _set_title(tty: str, title: str) -> None:
@@ -82,51 +167,68 @@ def _set_title(tty: str, title: str) -> None:
         os.close(terminal)
 
 
-async def _picture(place: Place, *window: str) -> str:
-    """The text in a window, or in the current one."""
-    with TemporaryDirectory(prefix="fifthwheel-") as folder:  # only this user can read it
-        picture, second = Path(folder) / "one", Path(folder) / "two"
-        await _screen(place, *window, "-X", "hardcopy", str(picture))
-        await _screen(place, *window, "-X", "hardcopy", str(second))
-        for _ in range(LOOKS):
-            if second.exists():  # so the first one is complete
-                return picture.read_text(errors="replace")
-            await asyncio.sleep(LOOK_SECONDS)
-    raise Refused("GNU screen did not say what is in the window")
+class Tmux:
+    """Claude's pane in tmux. Its number stays the same wherever the user moves it."""
+
+    def __init__(self, place: Place) -> None:
+        self.place = place
+        self.pane = f"%{place.number}"
+
+    async def find(self) -> None:
+        await self.confirm()
+
+    async def confirm(self) -> None:
+        mode, synchronized = await self._ask("pane_in_mode", "pane_synchronized")
+        if mode != "0":
+            raise Refused("Its tmux pane is in copy mode, or another mode of tmux")
+        if synchronized != "0":  # what is typed into one pane goes to all of them
+            raise Refused("Its tmux window sends what is typed to all panes")
+
+    async def picture(self) -> str:
+        return await self._do("capture-pane", "-p", "-t", self.pane)
+
+    async def type(self, text: str) -> None:
+        await self._do("send-keys", "-t", self.pane, "-l", text)
+
+    async def enter(self) -> None:
+        await self._do("send-keys", "-t", self.pane, "Enter")
+
+    async def show(self) -> None:
+        (attached,) = await self._ask("session_attached")
+        if attached == "0":  # but another session may be open, and can make way for this one
+            clients = (await self._do("list-clients", "-F", "#{client_name}")).splitlines()
+            if len(clients) != 1:
+                raise Refused("Its tmux session is not open in a terminal")
+            await self._do("switch-client", "-c", clients[0], "-t", self.pane)
+        await self._do("select-window", "-t", self.pane, ";", "select-pane", "-t", self.pane)
+
+    async def _ask(self, *names: str) -> list[str]:
+        """What tmux says about the pane, once it is certain that Claude is in it."""
+        _claude(self.place)  # first, because it knows best why the pane may be gone
+        if os.stat(self.place.tmux).st_uid != os.getuid():
+            raise Refused("Its tmux belongs to another user")
+        names = ("pane_pid", "pane_tty", *names)
+        wanted = " ".join(f"#{{{name}}}" for name in names)
+        answer = (await self._do("display-message", "-p", "-t", self.pane, wanted)).split()
+        if len(answer) != len(names):  # tmux reports no error for a pane that is gone
+            raise Refused("Its tmux pane is gone")
+        claude = _claude(self.place)
+        # A container can have a terminal with the same name, so the name alone is no proof.
+        if answer[1] != claude.tty or not _is_below(self.place.pid, int(answer[0])):
+            raise Refused("It is not in the tmux pane it reported")
+        return answer[2:]
+
+    async def _do(self, *command: str) -> str:
+        # -u: the prompt is not plain ASCII, and a service may have no language set.
+        return await _run("tmux", "tmux", "-u", "-S", self.place.tmux, *command)
 
 
-async def _titles(place: Place) -> dict[str, str]:
-    """The title of each window, by number."""
-    listed = await _screen(place, "-Q", "windows", f"%n %t{BETWEEN}")
-    # Where the session is open in a terminal, the answer also shows on its message line, and
-    # nothing is read from the window there for 5 s. Drawing it again ends that after 1 s, and
-    # the picture is only there to tell when it has.
-    await _screen(place, "-X", "redisplay")
-    await _picture(place)
-    return dict(line.split(" ", 1) for line in listed.split(BETWEEN) if " " in line)
-
-
-async def _find(place: Place) -> str:
-    """The number of Claude's window now.
-
-    The number Claude started with is no proof, because windows can be renumbered. So Claude's
-    own terminal gets a made-up title for a moment, and GNU screen says which window has it.
-    """
-    tty = _tty(place)
-    before = await _titles(place)
-    mark = f"fifthwheel-{secrets.token_hex(4)}"
-    number = str(place.number)
-    _set_title(tty, mark)
-    try:
-        for seconds in FIND_SECONDS:
-            await asyncio.sleep(seconds)
-            for window, title in (await _titles(place)).items():
-                if title == mark:
-                    number = window
-                    return number
-    finally:
-        _set_title(tty, before.get(number, ""))
-    raise Refused("Its GNU screen window could not be confirmed")
+def _window(place: Place) -> Screen | Tmux:
+    if place.tmux:
+        return Tmux(place)
+    if place.sty:
+        return Screen(place)
+    raise Refused("It is not in GNU screen or tmux")
 
 
 def prompt_text(picture: str) -> str | None:
@@ -141,40 +243,44 @@ def prompt_text(picture: str) -> str | None:
     return lines[here].removeprefix(MARK).strip()
 
 
-async def show(place: Place) -> None:
-    """Brings the window forward where its GNU screen session is open.
+def _columns(tty: str) -> int:
+    terminal = os.open(tty, os.O_RDONLY | os.O_NOCTTY | os.O_NONBLOCK)
+    try:
+        return os.get_terminal_size(terminal).columns
+    finally:
+        os.close(terminal)
 
-    It trusts the number Claude started with, because finding the window takes over a second.
-    """
-    _tty(place)
-    listed = (await _screen(place, "-ls")).splitlines()
-    if not any(place.sty in line.split() and "attached)" in line.lower() for line in listed):
-        raise Refused("Its GNU screen session is not open in a terminal")
-    await _screen(place, "-X", "select", str(place.number))
+
+async def show(place: Place) -> None:
+    """Brings the window forward where its GNU screen or tmux session is open."""
+    await _window(place).show()
 
 
 async def send(place: Place, text: str, check: Callable[[], None]) -> None:
     """Types a saved prompt and presses Enter. `check` raises Refused when it no longer may."""
     if not SAFE_TEXT.fullmatch(text):
         raise Refused("The saved prompt has characters that are not safe to type")
-    number = await _find(place)
-    before = prompt_text(await _picture(place, "-p", number))
+    window = _window(place)
+    await window.find()
+    if _columns(_claude(place).tty) < len(text) + BESIDE:
+        raise Refused("Its window is too narrow for the prompt")
+    before = prompt_text(await window.picture())
     if before is None:
         raise Refused("Its prompt could not be found on the screen")
     if before:
         raise Refused("Its prompt is not empty. A grey suggestion counts too")
-    _tty(place)
+    await window.confirm()
     check()
-    await _screen(place, "-p", number, "-X", "stuff", text)
+    await window.type(text)
     try:
         for _ in range(LOOKS):
             await asyncio.sleep(LOOK_SECONDS)
-            if prompt_text(await _picture(place, "-p", number)) == text:
+            if prompt_text(await window.picture()) == text:
                 break
         else:
             raise Refused("The text did not show up at its prompt")
-        _tty(place)
+        await window.confirm()
         check()
     except Refused as why:
         raise Refused(f"{why}. Enter was not pressed, but the text may still be there") from None
-    await _screen(place, "-p", number, "-X", "stuff", "^M")
+    await window.enter()
