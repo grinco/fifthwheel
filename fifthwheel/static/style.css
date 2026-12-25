@@ -70,6 +70,8 @@ footer { padding: 14px 40px 20px; background: var(--deep); display: grid; gap: 1
 .red { background: var(--red); } .green { background: var(--green); } .yellow { background: var(--yellow); }
 .blue { background: var(--blue); } .magenta { background: var(--magenta); } .cyan { background: var(--cyan); }
 .white { background: var(--white); } .off { background: var(--off); color: var(--soft); }
+#hints { display: flex; flex-wrap: wrap; gap: 4px 32px; margin: 0; padding: 0; list-style: none; font-size: 15px; color: var(--soft); }
+#hints b { color: var(--text); }
 /* 0.25 s on and 0.25 s off, as the lights do. */
 .blink { animation: blink 0.5s steps(1) infinite; }
 @keyframes blink { 50% { background: var(--off); color: var(--soft); } }
@@ -97,6 +99,12 @@ footer { padding: 14px 40px 20px; background: var(--deep); display: grid; gap: 1
   .pad { min-height: 76px; padding-block: 8px; }
   .pad strong { font-size: 30px; } .pad.long strong { font-size: 22px; }
   .small .pad { min-height: 46px; }
+}
+@media (min-width: 1100px) and (max-height: 850px) {
+  .now { padding-block: 8px; gap: 6px; }
+  #chord { min-height: 104px; font-size: 104px; }
+  .guitar svg { height: 100px; }
+  #keys { height: 84px; }
 }
 /* Lessons */
 #lessons { display: flex; flex-direction: column; }

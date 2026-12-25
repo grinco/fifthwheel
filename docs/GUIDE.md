@@ -13,7 +13,8 @@ what is happening: clicking on it does nothing. To start Fifthwheel, see the
 | **Mute the microphone** | Tap dial 9, in any mode |
 | **Mute anything else** | Hold dial 9 down and press a pad |
 
-Only dials 1 and 9 can be pressed. They are the first dials of the two rows.
+Only dials 1 and 9 can be pressed. They are the first dials of the two rows. The last line of the page
+repeats what dials 1 and 9 and the bank button do, and the last line of the Jam panel says what a tap on dial 1 does.
 
 **Lights and cards match.** The 16 cards at the bottom of the page are the 16 pads. The MiniLab
 has only 8 real pads. **For pads 9-16, press the bank button first**, labelled "Pad 1-8 / 9-16". Then

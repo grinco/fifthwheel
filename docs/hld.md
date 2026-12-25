@@ -112,7 +112,8 @@ when a mode is chosen.
   but not in step. Every 0.25 s the app also asks the mode for its pads and page again,
   so a mode can change them by time passing.
 - **On the page** each mode has its own section and script. The header, dials and pads are shared.
-  Dial 16 is there in every mode.
+  Dial 16 is there in every mode. The last line, the same in every mode, names the controls that
+  nothing else shows: hold dial 1, tap or hold dial 9, and the bank button.
 
 Jam, Lessons, Call and Code are in the menu. It has been tested with a fake MiniLab, not yet on the real one.
 
@@ -727,3 +728,5 @@ where it is code.
 | A Meet call opens Call mode: push-to-talk held while the call starts could stay open | Cannot happen: push-to-talk works only in Call mode, which is open already then |
 | Guide: "press pad 14" does not say how, with 8 real pads | Fixed: it explains the bank button first |
 | Guide: when the menu closes, a mistake in Lessons, and what works only in Meet were unclear | Fixed |
+| Hints on the page: holding dial 9 does nothing until a pad is pressed, and dial 1 is similar | Fixed: both hints name the pad |
+| Hints on the page: a rule for short screens changed the pads of every mode | Fixed: removed, it was not needed |
