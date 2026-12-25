@@ -1,4 +1,4 @@
-# The Chrome extension for Google Meet
+# The Chrome extension for calls in Google Meet
 
 It lets Fifthwheel mute you, switch the camera, raise your hand and leave, and it reports the
 state of those buttons back.
@@ -11,11 +11,29 @@ sends only button states, one set for each open call. It never reads names, titl
 
 ## Install
 
-1. Open `chrome://extensions` and switch on **Developer mode**.
-2. Press **Load unpacked** and choose this folder. `fifthwheel --extension` prints where it is;
-   from the repository, that is `uv run fifthwheel --extension`.
-3. Check that the id is `jphjjoehlmdeiimngkaokbaaaglidhbk`.
-4. Reload every open Meet tab. Do this again whenever you reload the extension.
+It is not in the Chrome Web Store yet, so Chrome loads it from a folder.
+
+1. In the `fifthwheel` folder, copy the extension to your Documents:
+
+   ```sh
+   from="$(uv run fifthwheel --extension)"
+   mkdir -p ~/Documents/fifthwheel-extension
+   cp "$from/manifest.json" ~/Documents/fifthwheel-extension && cp -R "$from/." ~/Documents/fifthwheel-extension
+   ```
+
+2. In Chrome, open `chrome://extensions` and switch on **Developer mode**, at the top right.
+3. Press **Load unpacked** and choose `fifthwheel-extension` in Documents.
+4. Check that the id is `jphjjoehlmdeiimngkaokbaaaglidhbk`. Fifthwheel accepts no other.
+5. Reload every open Meet tab.
+
+Keep the folder: Chrome reads it at every start.
+
+**After an update of Fifthwheel,** do step 1 again, press the round arrow on the extension's card, and
+reload the Meet tabs.
+
+**Why a copy?** Chrome as a Flatpak sees Documents and Downloads, but not the rest of your home
+folder. `flatpak info --show-permissions com.google.Chrome` lists what it sees. Any other Chrome can
+load the folder that `uv run fifthwheel --extension` prints, without a copy.
 
 ## First real test
 

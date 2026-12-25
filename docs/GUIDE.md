@@ -153,8 +153,9 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
 | Pads 6, 7 and 8 | Write down the time of an action item, a decision or a question |
 
 - **Pads 3, 4 and 5 work only in Google Meet**, and need the
-  [Chrome extension](../fifthwheel/extension/README.md). With it, pads 1 and 2 also press the mute
-  button in Meet, so you see in the call that you are muted. It has not been tried in a real call yet.
+  Chrome extension: [install it](../fifthwheel/extension/README.md#install) in five steps.
+  With it, pads 1 and 2 also press the mute button in Meet, so you see in the call that you are muted.
+  It has not been tried in a real call yet.
 - **With the extension, a Meet call opens Call mode by itself.** The mode before comes back after the
   call. To choose modes only by hand, put this at the top of `~/.config/fifthwheel/config.toml`, above
   any `[dials...]` section, and start Fifthwheel again:
