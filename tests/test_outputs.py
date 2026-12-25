@@ -68,6 +68,7 @@ class Desk:
             "taken_over": ["", ""],  # when another device becomes the default, and which
             "put_there": [],  # streams that do not follow the default
             "stuck": [],  # streams that cannot be moved
+            "volumes": False,  # whether the volume of a stream may be changed
         }  # fmt: skip
         self.save()
 
@@ -414,6 +415,35 @@ async def test_dials_1_2_and_3_together_in_a_call(desk, unused_tcp_port):
         assert app.call.timer.warn.number > WARN
         assert view["output"]["devices"][1]["state"] == "In use"
         assert desk.commands() == ["set-default-sink headset"]
+
+
+async def test_music_stays_turned_down_when_the_device_changes(desk, unused_tcp_port, monkeypatch):
+    monkeypatch.setattr("fifthwheel.quiet.GRACE_SECONDS", 0.5)
+    desk.state["volumes"] = True
+    desk.play(stream(10, 1, "Spotify"), stream(11, 1, "Spotify"), put_there=[11])
+    full, low = 65536, round(65536 * 0.2)
+
+    def volumes():
+        streams = desk.now()["list"]["sink_inputs"]
+        return [s["volume"]["front-left"]["value"] for s in streams]
+
+    async with (
+        running(unused_tcp_port, Audio()) as (app, fake),
+        aiohttp.ClientSession() as session,
+        session.ws_connect(f"http://127.0.0.1:{unused_tcp_port}/extension", origin=ORIGIN) as meet,
+    ):
+        await until(lambda: app.audio.outputs)
+        await meet.send_json({"calls": [{"mic": "off", "camera": "off", "hand": "off"}]})
+        await until(lambda: volumes() == [low, low])
+        fake.keys.send_message(STEP)
+        await until(lambda: desk.places() == {10: 4, 11: 4})
+        await until(lambda: app.call.output.switching is None)
+        assert volumes() == [low, low]
+        assert app.view()["quiet"] == "Turned down for the call: Spotify."
+        await meet.send_json({"calls": []})
+        await until(lambda: volumes() == [full, full])
+        changes = [c for c in desk.commands() if "volume" in c]
+        assert len(changes) == 4  # each stream once down and once up
 
 
 def test_turning_never_opens_the_menu(tmp_path):

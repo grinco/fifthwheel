@@ -46,6 +46,8 @@ function draw(state) {
   $("claude-rest").textContent = state.claude?.rest ?? "";
   $("warnings").textContent = warnings.join(" ");
   $("warnings").hidden = !warnings.length || state.mode === "Call"; // Call shows them itself
+  $("quiet").textContent = state.quiet;
+  $("quiet").hidden = !state.quiet;
   $("dials").style.setProperty("--count", state.dials.length);
   $("dials").replaceChildren(...state.dials.map(drawDial));
   $("pads").replaceChildren(...state.pads.slice(0, 8).map(drawPad));

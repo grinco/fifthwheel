@@ -67,6 +67,7 @@ h1, h2 { margin: 0; font-size: 20px; font-weight: 500; color: var(--soft); }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 16px; }
 .legend li::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 6px; border-radius: 4px; }
 footer { padding: 14px 40px 20px; background: var(--deep); display: grid; gap: 14px; }
+#quiet { margin: 0; font-weight: 700; }
 #dials { display: grid; grid-template-columns: repeat(var(--count, 9), minmax(0, 1fr)); gap: 14px; }
 .dial { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .dial svg { flex: none; width: 56px; height: 56px; }
