@@ -112,6 +112,9 @@ footer { padding: 14px 40px 20px; background: var(--deep); display: grid; gap: 1
   #chord { min-height: 104px; font-size: 104px; }
   .guitar svg { height: 100px; }
   #keys { height: 84px; }
+  #choices { gap: 14px; }
+  #choices li { width: 220px; height: 130px; padding: 12px 18px; font-size: 17px; }
+  #choices strong { font-size: 42px; } #choices .long strong { font-size: 28px; }
 }
 /* Lessons */
 #lessons { display: flex; flex-direction: column; }

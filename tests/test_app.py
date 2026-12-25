@@ -1068,7 +1068,7 @@ async def test_chords_played_over_the_beat_repeat_until_a_pad_takes_over(
     monkeypatch.setattr("fifthwheel.sound.Synth", Heard)
     async with running(unused_tcp_port) as (app, fake), aiohttp.ClientSession() as session:
         page = await open_page(session, unused_tcp_port)
-        app.jam.dials[2].set(160)
+        app.jam.dials[2].set(120)
         fake.pad(14)
         place = app.synth.beat_place
 
@@ -1089,14 +1089,14 @@ async def test_chords_played_over_the_beat_repeat_until_a_pad_takes_over(
         assert place() < 8
 
         for bar, name, pad, after in ((2, "G", 2, "C"), (3, "C", 1, "G"), (4, "G", 2, "C")):
-            await until(lambda bar=bar: place() >= bar * 4 + 0.3)
+            await until(lambda bar=bar: place() >= bar * 4)
             await until(lambda pad=pad: fake.lights[pad] == "white")
+            assert place() < bar * 4 + 0.6, "the light is late"
             state = await page.settle()
             view = state["view"]
             assert (view["chord"], view["repeat"]) == (name, f"Chords repeat. Next: {after}")
             assert (view["guitarist"]["chord"], view["guitarist"]["state"]) == (name, "playing")
             assert fake.lights == cards(state)
-            assert place() < bar * 4 + 4, "the computer is too slow for this test"
 
         await tap(3)
         await until(lambda: fake.lights[3] == "white")
