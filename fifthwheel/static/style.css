@@ -64,6 +64,7 @@ footer { padding: 14px 40px 20px; background: var(--deep); display: grid; gap: 1
 .pad span { font-size: 15px; font-weight: 500; }
 .pad strong { font-size: 36px; line-height: 1; }
 .pad.long strong { font-size: 22px; }
+.pad.longest strong { font-size: 17px; line-height: 1.1; }
 .small .pad { min-height: 56px; justify-content: center; }
 .small .pad span { display: none; }
 .small .pad strong, .small .pad.long strong { font-size: 17px; }
@@ -97,7 +98,7 @@ footer { padding: 14px 40px 20px; background: var(--deep); display: grid; gap: 1
   #keys { height: 120px; }
   footer { padding-block: 10px 12px; gap: 10px; }
   .pad { min-height: 76px; padding-block: 8px; }
-  .pad strong { font-size: 30px; } .pad.long strong { font-size: 22px; }
+  .pad strong { font-size: 30px; } .pad.long strong { font-size: 22px; } .pad.longest strong { font-size: 17px; }
   .small .pad { min-height: 46px; }
 }
 @media (min-width: 1100px) and (max-height: 850px) {

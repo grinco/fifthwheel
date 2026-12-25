@@ -20,7 +20,7 @@ function drawDial(dial) {
 }
 
 function drawPad(pad) {
-  const card = el("div", `pad ${pad.colour}${pad.label.length > 4 ? " long" : ""}${pad.blink ? " blink" : ""}`, el("span", "", pad.role), el("strong", "", pad.label));
+  const card = el("div", `pad ${pad.colour}${pad.label.length > 4 ? " long" : ""}${pad.label.length > 14 ? " longest" : ""}${pad.blink ? " blink" : ""}`, el("span", "", pad.role), el("strong", "", pad.label));
   // Cards are made anew each time, so join the blinking where it is instead of starting over.
   if (pad.blink) card.style.animationDelay = `-${performance.now() % 500}ms`;
   return card;
