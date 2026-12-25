@@ -27,9 +27,10 @@ TRIES = 3  # to change one volume
 TALKING = (
     APPS[CHROME].names
     | APPS[SLACK].names
-    | {"chromium", "org.chromium.chromium", "brave", "com.brave.browser"}
+    | {"org.chromium.chromium", "brave", "com.brave.browser"}
     | {"msedge", "microsoft edge", "com.microsoft.edge"}
 )
+CHROMIUM = {"chromium", "chromium-browser"}  # some music players add one of these to their own name
 
 
 def quiet_dials(apps: Apps) -> dict[int, str]:
@@ -39,6 +40,10 @@ def quiet_dials(apps: Apps) -> dict[int, str]:
         for number, app in apps.items()
         if number in (SPOTIFY, GAMES) or app.steam_games or app.names & APPS[SPOTIFY].names
     }
+
+
+def _is_talking(sound: Target) -> bool:
+    return bool(sound.names & TALKING) or (bool(sound.names) and sound.names <= CHROMIUM)
 
 
 def _same(one: float, other: float) -> bool:
@@ -107,6 +112,7 @@ class Quiet:
 
     def end(self) -> None:
         """Fifthwheel stops, and nothing else would turn the apps up again."""
+        self.on = False  # or news from the call would turn them down once more
         self._call = self._waiting = False
         self._tries.clear()
 
@@ -133,7 +139,8 @@ class Quiet:
         low: set[str] = set()  # apps with a sound that is still turned down, or may be
         changes = []
         for number, sound in sounds:
-            mine = number in self.dials and not sound.names & TALKING
+            talking = _is_talking(sound)
+            mine = number in self.dials and not talking
             if now - self._first[sound.id] < SETTLE_SECONDS:
                 due = self._first[sound.id] + SETTLE_SECONDS
                 self._look_at = min(due, self._look_at or due)
@@ -148,7 +155,8 @@ class Quiet:
                 # Another app with the same place in PipeWire's memory: it got the low volume too.
                 if sound.id not in self._seen:
                     self._seen.add(sound.id)
-                    changes += self._change(sound, before) if before else []
+                    if before and not talking:
+                        changes += self._change(sound, before)
                 continue
             heard.add(sound.app)
             if sound.id in self._left:

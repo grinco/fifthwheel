@@ -211,8 +211,9 @@ real call.
 
 - **What:** the apps of the Spotify dial and the games dial, as the player chose them, go to 20% of
   the volume they had. On that scale 20% is 42 dB softer: close to silent.
-- **Never touched:** the other dials, the microphone, every mute, and Chrome and Slack, also when
-  the player put one of them on dial 12 or 13. The common browsers related to Chrome count as Chrome.
+- **Never touched:** the microphone, every mute, and Chrome and Slack, also when
+  the player put one of them on dial 12 or 13. Chromium, Brave and Edge count as Chrome. Other dials
+  are left alone, with one exception below.
 - **The player's choice wins.** After a turn of the dial or a change in the desktop, the volume stays,
   also after the call and for the app's next sound. Two volumes within 0.3% count as the same.
 - **An app that starts to play** goes down after half a second. PipeWire's session manager,
@@ -222,7 +223,8 @@ real call.
   and the app gets it back when it next plays after the call at just that low volume. Until
   Fifthwheel runs again it stays low.
 - WirePlumber's memory goes by kind of sound first ("music", "game"), then by app, and so does the
-  file. An app on another dial that gets the low volume that way is turned up again at once.
+  file. **The exception:** an app on another dial that gets the low volume that way is turned up again
+  after half a second. Chrome and Slack are not, so they would stay low if they shared a kind.
 - **No pumping:** after a call nothing goes up for 15 s, for a page that is loaded again or the next
   call. Without the extension it waits 60 s, because the call may go on.
 - **A stop** turns everything up again. **After a crash** the next start waits 15 s for the call to

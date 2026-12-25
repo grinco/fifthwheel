@@ -26,14 +26,15 @@ class PipeWire:
         self.apps = APPS
         self.sounds, self.memory, self.writes = {}, {}, []
         self.next, self.answers, self.obeys = 100, True, True
-        self.late = []
+        self.late, self.names = [], {}
 
-    def play(self, app, dial=SPOTIFY, level=None):
+    def play(self, app, dial=SPOTIFY, level=None, names=None):
         self.next += 1
         id = str(self.next)
         if level is not None:
             self.memory[app] = level
         self.sounds[id] = [dial, app, 1.0]
+        self.names[id] = frozenset(names or {app.lower()})
         self.late.append((id, self.memory.setdefault(app, 1.0)))
         return id
 
@@ -56,8 +57,9 @@ class PipeWire:
         found[MIC] = [Target("source", "mic", 0.8, False)]
         found[SPEAKERS] = [Target("sink", "speakers", 0.5, False)]
         for id, (dial, app, level) in self.sounds.items():
-            names = frozenset({app.lower()})
-            found[dial].append(Target("sink-input", id, level, False, id, names, f"name:{app}"))
+            found[dial].append(
+                Target("sink-input", id, level, False, id, self.names[id], f"name:{app}")
+            )
         return found
 
     async def set_level(self, target, level):
@@ -395,6 +397,35 @@ async def test_the_browser_of_the_call_stays_even_on_the_spotify_dial():
     call = desk.pipewire.play("Chrome", SPOTIFY)
     await desk.run(2, calls=1)
     assert desk.pipewire.level(call) == 1.0
+
+
+@pytest.mark.parametrize(
+    ("names", "level"),
+    [
+        ({"chromium"}, 1.0),
+        ({"chromium-browser", "chromium"}, 1.0),
+        ({"com.brave.browser", "brave"}, 1.0),
+        ({"some-player", "chromium"}, 0.2),  # built with Chromium, but not a browser
+    ],
+)
+async def test_a_browser_and_a_player_built_with_one(desk, names, level):
+    sound = desk.pipewire.play("Other", names=names)
+    await desk.run(2, calls=1)
+    assert desk.pipewire.level(sound) == level
+
+
+async def test_chrome_is_not_even_turned_up(desk):
+    await desk.run(2, calls=1)
+    chrome = desk.pipewire.play("Spotify", CHROME, names={"chrome"})
+    await desk.run(2)
+    assert desk.pipewire.level(chrome) == 0.16
+
+
+async def test_news_from_the_call_during_a_stop(desk):
+    await desk.run(2, calls=1)
+    desk.quiet.end()
+    await desk.run(2)  # the call goes on
+    assert (desk.pipewire.level(desk.song), desk.pipewire.level(desk.game)) == (0.8, 0.5)
 
 
 def test_the_dials_the_player_moved_them_to():
