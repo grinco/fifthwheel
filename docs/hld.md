@@ -25,7 +25,7 @@ useful for detail but is no longer the plan.
 6. A stray touch never does harm.
 
 **Not in this version:** volumes of single apps on a Mac, SSH, call apps other than Google Meet and
-Slack in Chrome, desktop call apps, recording anything but Fifthwheel's own sound. See section 9.
+Slack in Chrome, desktop call apps, recording anything but Fifthwheel's own sound and, once section 4.4 is built, a voice that the player chose to record. See section 9.
 
 ## 2. Shape
 
@@ -125,7 +125,8 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   - Call: how many minutes before the end the meeting timer warns, not the length of a call.
   - Focus timer: the two lengths. Never that it counts, so nothing starts by itself.
   - Code: the volume of its sound and the brightness of the page.
-  - Not remembered: that anything played or was recorded, the mode, any mute, and the microphone, calls, other apps
+  - Effects (section 4.5, not built): which are on, their settings, and the correction for the start of a take. Never the input.
+  - Not remembered: that anything played or was recorded, the loop, a take, the mode, any mute, and the microphone, calls, other apps
     and Claude sessions. A start is silent and opens Jam.
   - A song goes by title and artist, in small letters, so the list may change. Steps done stay in the file even when
     their song is gone, because it may come back.
@@ -307,14 +308,17 @@ Designed, not built. A view opens on top of the current mode and changes only wh
 closing one stops nothing:** the beat, the chords, the keys and a recording go on. That is why Tracks and Effects are not modes:
 changing the mode stops the music, and nobody can set an effect without hearing it.
 
-| Menu pad | From Jam | From Lessons, Call and Code |
+The menu of dial 1, whether a view is open or not. While a call is open, pads 5 and 8 are dark; all else, also the choice of modes, stays:
+
+| Menu pad | In Jam | In Lessons, Call and Code |
 |---|---|---|
 | 1-4 or 9-12 | The modes, as before | The same |
 | 5 or 13 | Tracks (section 4.3) | Dark |
-| 6 or 14 | Dark. Repeat moves to Tracks, and so does the bass from pad 5 | Dark |
+| 6 or 14 | "Repeat" or "Stop repeating", as before (section 4). Pad 11 in Tracks does the same | Dark |
 | 7 or 15 | Record, as before | Dark |
 | 8 or 16 | Effects (section 4.5) | Effects |
 
+- **The bass moves** from pad 5 of the menu to pad 10 of Tracks. It ends with the beat or the chord, so nothing in Jam is left without a way to stop it.
 - **Back:** the pad of the view says "Back to Jam" while the view is open, and the pad of the current mode does the same.
   The page shows both names at the top, "Jam: Tracks". Only one view is open at a time.
 - **The keys, dial 16 and the mixer** never belong to a view. A tap on dial 1 still goes to the mode in Tracks, and does
@@ -323,7 +327,7 @@ changing the mode stops the music, and nobody can set an effect without hearing 
 - **Dials never jump.** After a view opens or closes, the first reading of a dial only shows where it is.
 - **Changing the mode or losing the MiniLab closes the view.**
 - **A call closes it too, and none opens during one.** The menu pad is dark then. So the call pads are always where they
-  belong, and push-to-talk cannot get stuck behind a view.
+  belong, the modes stay one menu away, and push-to-talk cannot get stuck behind a view.
 - A start opens Jam without a view.
 
 ## 4. Jam
@@ -694,27 +698,38 @@ every step gives something that sounds finished.
 | Pad 13 | Voice: record, play, record again (section 4.4) |
 | Pad 14 | Start or stop, as in Jam |
 | Pad 15 | Verse or chorus. Hold: play the whole song |
-| Pad 16 | Undo the last layer of the loop. Hold: clear the loop and the voice of this part |
+| Pad 16 | Undo the last layer of the loop. Another press brings it back. Hold for 2 s, while the card counts: clear the loop and the voice of this part. A press then brings those back too, until something new is recorded |
 | Dials 1-5 | As in Jam: key, tempo, drums with bass, chords, keys |
 | Dial 6 | Bass, compared with the drums |
 | Dials 7 and 8 | Volume of the loop and of the voice |
 
-**Hold** is half a second, and acts at once when that time is up, so the player sees it happen. Beats, fill, tap tempo and the
-instrument stay in Jam, one step away. The card and light of a pad say what the track does now:
+**Hold** is half a second, except for pad 16, and acts at once when that time is up, so the player sees it happen. Beats, fill, tap tempo and the
+instrument stay in Jam. Closing the view brings them back. The card and light of a pad say what the track does now:
 off, waiting for the bar, recording, playing or silent. Each state has its own word, and waiting blinks.
 
 **The loop** works like a guitarist's loop pedal.
 
-- **Pad 12** goes from "Empty" to "Recording" to "Playing". While it plays, a press records another layer on top, and the next
-  press ends that. At most 8 layers.
+
+| The card says | A press of pad 12 | By itself |
+|---|---|---|
+| Empty | Waiting | |
+| Waiting | Empty | Recording, at the next bar |
+| Recording | Closing | Playing, when 16 bars are full |
+| Closing | Nothing | Playing, at the end of the last bar of the loop |
+| Playing | Waiting for a layer | |
+| Waiting for a layer | Playing | Layer, at the next bar |
+| Layer | Playing, at once. What was played is kept | A layer goes on, round after round, until the press. All of it lands on the one loop |
+| Playing, with 8 layers | Nothing. The card says "Full: undo with pad 16" | |
+
 - **It starts and ends on a bar.** A press makes it wait for the next bar. If the beat is off, the press starts it, and one bar
-  counts in. The first layer is 1, 2, 4, 8 or 16 bars long: the end is moved to the nearest of these, never past what was
-  played by more than half. When 16 bars are full, it plays by itself.
+  counts in. The first layer sets the length: 1, 2, 4, 8 or 16 bars, the smallest of these that holds all bars in which a note was
+  played, counting the bar of the press only if a note began in it. The rest of the last bars stays empty. Later layers do not change the length.
+- **To silence the loop** without losing it, turn dial 7 down.
 - **It keeps notes, not sound:** when, which key, how hard, how long, and which instrument. So it follows the tempo, and there is
   no loss with more layers.
 - **Timing is tidied:** each note moves half of the way to the nearest step of the beat, so a beginner sounds tighter and it still
   feels played. This amount is our guess, for a player to judge.
-- **It follows the wheel.** In another key, the loop moves by as many semitones as the home note, up or down by at most 6. In another style, a note
+- **It follows the wheel.** In another key, the loop moves by as many semitones as the home note, up or down, whichever is shorter, so by at most 6. Notes can do that; a sung take can not (section 4.4). In another style, a note
   that is not safe there goes to the nearest one that is. The original stays, so going back changes nothing.
 - **It has its own MIDI channel,** so playing the keys never cuts off a note of the loop. It plays through the same sequencer as the beat and the bass.
 - **It ends** with the beat, and starts from its first bar with the next one. Another mode stops the sound and keeps the loop. A stop of the app
@@ -723,8 +738,9 @@ off, waiting for the bar, recording, playing or silent. Each state has its own w
 **Verse and chorus.** Each part has its own round of chords, loop, voice and version of the beat.
 
 - Pad 15 goes to the other part when the round is over, with a drum fill before it. The first time, the chorus is ready-made for the style:
-  another round of chords and the busier beat. Its chords, bass and drums are 2 dB louder and have more reverb, because
-  a chorus that is no bigger than its verse does not feel like one.
+  another round of chords and the busier beat. Its chords and drums are 2 dB louder, because
+  a chorus that is no bigger than its verse does not feel like one. If reverb is on, the chords get more of it, the bass and drums do not. The top volume of everything
+  leaves room for this, measured like the bass: nothing clips with every volume at full.
 - **Hold pad 15** for a backing track: verse, verse, chorus, verse, verse, chorus, chorus, and then it stops on the home chord. The page shows
   all parts and where the song is. A press of pad 15 leaves the song and stays in the part.
 - The ready-made rounds of the chorus get a source each, like those of the verse in section 4.
@@ -740,10 +756,15 @@ live version stays an open question in issue #123.
 
 **The steps**
 
-1. In Effects, choose the microphone or the guitar input once (section 4.5). Without one, pad 13 is dark and says where to choose.
-2. In Tracks, press pad 13. It waits for the next bar and records while the music plays. Another press ends the take on the nearest bar. A take is at most 16 bars and 60 s.
+1. Hold dial 1, press pad 8 for Effects, then pad 2 for Tuning, and turn dial 1 to an input. It starts at "Off", and each input has the name that the desktop gives it.
+   Without an input, pad 13 of Tracks is dark and its card says "Choose an input in Effects".
+2. In Tracks, press pad 13. It waits for the next bar and records while the music plays. Another press ends the take on the nearest bar. A take is at most 16 bars, or as many whole bars as fit in 60 s.
 3. The page says "Tuning", and the take plays from the next time the round begins.
-4. Pad 13 then turns it silent or on. Hold it to record a new take in its place.
+4. Pad 13 then turns it silent or on. Hold it to record a new take in its place. The old one stays until the new one is tuned.
+
+**What ends a take early:** another mode, a lost MiniLab, the end of the beat, a call, another program that opens a microphone, a stop of the app,
+or the input going away. The microphone closes at once, and what was sung is dropped, because a take without its last bars does not fit the round. The card says why. Closing the view does not end it:
+the page's line about the microphone is there in every view.
 
 **How the take stays in time.** The tuned take becomes a small sound font with one sample in it, and the synth plays it as one long
 note. So the voice has the same clock as the drums, goes through the same sequencer and onto the same tape, and is in a recording
@@ -751,10 +772,10 @@ without further work. Tried without a sound card: a take of 60 s loads in 5 ms, 
 to a hundredth of a millisecond. The alternative, a second player next to the synth, has its own clock and would drift.
 
 - **The start:** what a singer hears comes out of the speakers late, and what they sing goes in late. Both delays are asked from PipeWire
-  at each take, and the take is moved earlier by their sum. The player can correct what is left with a dial, 0 to 200 ms.
+  at each take, and the take is moved earlier by their sum. The player can correct what is left with dial 4 of Tuning, 100 ms earlier to 100 ms later. That correction is remembered.
 - **The two clocks** of microphone and speakers may differ when they are two devices. In 60 s that is a few milliseconds. Not corrected.
 - **Another tempo:** the take cannot stretch. It falls silent, and the card says "Sung at 92 BPM". Back at that tempo, it plays again.
-- **Another key or style:** the take is tuned again to the new notes, from the original. More than 3 semitones away from the key it was
+- **Another key or style** (this differs from the loop, which is notes): the take is tuned again to the new notes, from the original. More than 3 semitones away from the key it was
   sung in, it falls silent instead and the card says the key, because a voice moved that far sounds like a cartoon.
 
 **Which notes it is pulled to,** chosen in Effects:
@@ -790,7 +811,7 @@ Designed, not built. A view over any mode (section 3.1).
 |---|---|---|
 | Voice, from the chosen input | Tuning, Even out, Warmth, Reverb, Echo | Yes |
 | Fifthwheel's music | Reverb, Echo | Yes |
-| All that the speakers play, every app | Equaliser (its own section) | No. It corrects the player's speakers, and would sound wrong on others |
+| All that the speakers play, every app | Equaliser (a section of its own, written with its code) | No. It corrects the player's speakers, and would sound wrong on others |
 
 | Effect | Dials | How |
 |---|---|---|
@@ -800,10 +821,12 @@ Designed, not built. A view over any mode (section 3.1).
 | Even out | 1 amount | On the take: loud places down, quiet ones up |
 | Warmth | 1 amount | On the take: soft overdrive, at least twice the sample rate inside so that it does not turn harsh |
 
-- **Off until chosen.** At the first start Jam sounds as it does today. What the player sets is remembered, except the input: see section 7.
-- **Nothing gets louder by itself.** Turning an effect on keeps the loudness within 1 dB, measured with the same take.
-- **While somebody sings, the music makes room:** chords and loop go down by 2 dB where the take has a voice.
-- **Not for the other apps:** reverb and the rest on finished music do harm more often than good, and tuning cannot work there. Only the equaliser is for them.
+- **Off until chosen.** At the first start Jam sounds as it does today. What the player sets is remembered like the volumes of Jam, and a start is still silent, because an effect makes no sound by itself. The input is not remembered: see section 7.
+- **Nothing gets louder by itself.** Turning an effect on keeps the loudness within 1 dB, measured with the same music. The chorus is louder on purpose, and by a fixed amount (section 4.3).
+- **While somebody sings, the music makes room:** chords and loop go down by 2 dB where the take has a voice. The places come from the untouched take, and the change is
+  planned as volume messages on their channels, so it is on the tape and in a recording.
+- **Only the equaliser works on other apps.** Reverb and the rest do finished music more harm than good, and tuning cannot work on it.
+- **Channels:** reverb and echo are set for each MIDI channel. Loop and voice need channels of their own, more than the 16 of today, so the synth gets 32.
 - On a Mac, the equaliser and the voice are left out for now. Reverb and echo on Fifthwheel's music need nothing from Linux.
 
 ## 5. Code
@@ -1242,11 +1265,12 @@ rules, timer and code as for Meet apply (`call.js`); only `slack.js` knows Slack
   - No call is open, as far as the extension or Slack's page says, and no other program is using a microphone. A call that Fifthwheel cannot see
     may be going on there. If either begins during a take, the take ends and is thrown away.
   - The system microphone is not muted. Fifthwheel never unmutes it for a take, but says "Microphone muted. Tap dial 9".
-- **It is open only during a take,** with one exception: it opens while the take waits for its bar, at most one bar earlier, and that part is thrown away. While it is open, every mode's page and `/guitar` say
+- **It is open only during a take,** with one exception: it opens while the take waits for its bar, at most one bar earlier. That part stays in memory and is dropped before anything else is done with it. While it is open, every mode's page and `/guitar` say
   "Recording your voice", and the pad is lit.
 - **The take is in memory** and, for the synth, in a private folder that is emptied at a stop and at the next start. A file in the player's music folder is made only
-  when a recording runs (section 4.2): the jam with the voice in it, and the untouched voice next to it.
-- The server never gives a take out. The log has no names of files or devices from it.
+  when a recording runs (section 4.2): the jam with the voice in it, and each untouched take that played in it, under the same name with "voice 1", "voice 2" at the end. The page names
+  how many. They are the player's files: Fifthwheel never deletes them. A take that was dropped is never written.
+- The server never gives a take out. For each take the log says only that the microphone opened, for how long, and whether the take was kept or why not.
 - What the player set stays in one file on this computer (section 2). It holds song titles, and
   nothing about the microphone, calls or Claude. A second one, `quiet.json` (section 3), holds names
   of apps and their volumes from before a call.
@@ -1275,7 +1299,11 @@ Each stage is usable on its own. The order can change after stage 1.
 | 3. Meet extension | Mute and camera, then hand and leave | Used on real calls for one day before stage 4. Pad and Meet agree on mute and camera whichever is pressed first; stopping the extension, the worker or Fifthwheel during push-to-talk leaves the user muted; stopping the extension with the camera on shows the warning |
 | 4. Code | Session lights and quick actions (built, not yet tried with real sessions) | Two live sessions show correct states; every refusal rule is tested |
 | 5. Lessons | Eighteen songs, from pads to real chords (built) | A beginner learns one of them start to finish |
-| 6. Studio | In this order: views and the equaliser; Tracks with the loop; the voice and its tuning; reverb, echo and the rest; verse and chorus | The player builds a song of two parts with a loop and a tuned voice, and the recording sounds like what was heard |
+| 6a. Views and the equaliser | Sections 3.1 and 4.6 | Bands turn while a jam goes on. Off, nothing is in the path of the sound; after a crash the normal sound is back |
+| 6b. Tracks and the loop | Section 4.3 without the voice and the parts | A loop of two layers stays in time for 10 minutes and follows the wheel |
+| 6c. Voice and tuning | Section 4.4 | A sung line lands on the notes and on the beat, and the microphone is open only during a take |
+| 6d. Reverb, echo, even out, warmth | The rest of section 4.5 | A recording has the same effects as were heard |
+| 6e. Verse and chorus | The rest of section 4.3 | A song of two parts plays from start to end by itself |
 
 | Stage 0 question | If the answer is bad |
 |---|---|
@@ -1574,6 +1602,18 @@ where it is code.
 | Recording: the guide does not say how big an hour is | Fixed |
 | Recording: a message is put together from half words | Fixed |
 | Recording: it asks for the free space 20 times a second | True, and left: it is one quick call |
+| Studio design: when a loop stops recording and plays is not said | Fixed: a table with every state |
+| Studio design: Repeat cannot be stopped from the menu | Fixed: it stays on pad 6. The bass can wait for Tracks, because it ends with the beat |
+| Studio design: effects are remembered, but section 2 does not say so | Fixed |
+| Studio design: the voice file contradicts sections 1 and 4.2 | Fixed: the exception is named, and so are the files |
+| Studio design: during a call the menu is dark, so no mode can be chosen | Not meant: only the pads of the views are dark. Now said |
+| Studio design: holding pad 16 for half a second loses a song | Fixed: 2 s with a count, and a press brings it back |
+| Studio design: how to choose the input is hidden | Fixed: the steps are written out |
+| Studio design: the quieter music under a voice would not be in a recording | Fixed: it is planned as messages and so on the tape |
+| Studio design: the louder chorus breaks the rule for loudness | Fixed: a fixed amount, with room left for it, and no more reverb on bass and drums |
+| Studio design: what ends a take is not said | Fixed |
+| Studio design: stage 6 is too big, and the equaliser has no section | Fixed: five stages. The equaliser's section comes with its code, which is being measured first |
+| Studio design: what is heard before a take begins, and the log | Fixed: only in memory, and one line in the log for each take |
 | Mac login: installing it again shows a command that launchd refuses | Fixed: it first says to unload the old one, with a test |
 | Mac login: the remove command says "stopped" when nothing ran | Fixed, with a test |
 | Mac microphone: a device that does not say how many channels it has is left out, so "muted" could be wrong | Fixed: it counts, and is unknown |
