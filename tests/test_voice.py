@@ -263,7 +263,9 @@ async def test_without_its_input_the_microphone_hears_nothing_else(studio):
         os.killpg(studio.apps[-1].pid, signal.SIGKILL)
 
 
-@pytest.mark.parametrize("why", ["call", "program", "mute", "mode", "beat", "tempo", "input"])
+@pytest.mark.parametrize(
+    "why", ["call", "program", "mute", "mode", "beat", "stop", "tempo", "input"]
+)
 async def test_what_ends_a_take(studio, unused_tcp_port, tmp_path, why):
     async with singing(unused_tcp_port, studio, tmp_path) as (app, fake):
         await choose(app)
@@ -280,6 +282,8 @@ async def test_what_ends_a_take(studio, unused_tcp_port, tmp_path, why):
             await menu(app, fake, 2)
         elif why == "beat":
             app.jam.handle(Pad(14, True, 100), 0)
+        elif why == "stop":
+            app.jam.stop()  # everything stops
         elif why == "tempo":
             app.jam.dials[2].set(100)
         elif why == "input":
@@ -289,7 +293,7 @@ async def test_what_ends_a_take(studio, unused_tcp_port, tmp_path, why):
         assert not voice.microphone.is_open and not voice.microphone.heard
         await until(lambda: not recorders(studio), 1)
         texts = {"call": "A call", "program": "Phone", "mute": "Tap dial 9", "mode": "mode",
-                 "beat": "beat", "tempo": "tempo", "input": "input"}  # fmt: skip
+                 "beat": "beat", "stop": "beat", "tempo": "tempo", "input": "input"}  # fmt: skip
         assert texts[why] in voice.why.text
         assert (
             studio.pactl("get-source-mute", "mic")
@@ -354,6 +358,11 @@ async def test_a_voice_over_a_loop_with_effects_in_a_recording(studio, unused_tc
         await until(lambda: not app.recorder.busy)
         (copy,) = (tmp_path / "Music").rglob("*voice 1.wav")
         assert np.array_equal(read_wav(copy), original)
+        await until(lambda: player.voice_sounds, 8)
+        jam.stop()
+        assert not player.voice_sounds
+        await asyncio.sleep(0.2)
+        assert not player.voice_sounds and not app.voice.microphone.is_open
         # Clearing takes the voice away too, and the next press brings it back.
         app.voice.clear()
         assert app.voice.take is None and app.voice.can_bring_back

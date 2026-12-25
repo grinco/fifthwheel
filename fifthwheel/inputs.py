@@ -9,6 +9,7 @@ from typing import Any
 
 OWN_NAME = "fifthwheel-voice"  # how our own recording is called in PipeWire
 # The names of channels in pactl, and in pw-record. "aux3" is AUX3.
+NO_SOURCE = 0xFFFFFFFF  # what pactl says of a recording that is not linked yet
 CHANNELS = {
     "mono": "MONO", "front-left": "FL", "front-right": "FR", "front-center": "FC", "lfe": "LFE",
     "rear-left": "RL", "rear-right": "RR", "rear-center": "RC", "side-left": "SL",
@@ -69,8 +70,9 @@ def others(everything: dict[str, Any]) -> list[str]:
 
 
 def linked(everything: dict[str, Any]) -> int | None:
-    """The index of the source that our own recording gets its sound from."""
-    return next((s["source"] for s, about in _listening(everything) if is_own(about)), None)
+    """The index of the source that our own recording gets its sound from. None until it has one."""
+    source = next((s["source"] for s, about in _listening(everything) if is_own(about)), None)
+    return None if source == NO_SOURCE else source
 
 
 def delay_ms(

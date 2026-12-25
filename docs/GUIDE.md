@@ -167,9 +167,9 @@ Linux. It records first and tunes afterwards, so you do not hear yourself change
 
 **Put on headphones.** Without them the microphone also hears the music.
 
-1. Hold dial 1 and press pad 8 for **Effects**. Press pad 2 for **Tuning**.
+1. Tap Shift, then press pad 8 for Effects. Press pad 2 for **Tuning**.
 2. Turn dial 1 to your microphone. It is "Off" after every start.
-3. Hold dial 1 and press pad 5 for **Tracks**. Press the bank button for pads 9-16, then pad 13. If the beat is off, it counts one bar first.
+3. Tap Shift, then press pad 1 for Tracks. Press the bank button for pads 9-16, then pad 13. If the beat is off, it counts one bar first.
 4. Sing when the pad stops blinking. Press pad 13 again in your last bar. A take is at most 16 bars or a minute.
 5. After a second or two it plays with the next round.
 

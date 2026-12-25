@@ -10,7 +10,7 @@ from test_recorder import RATE, player  # noqa: F401 - a fixture
 from fifthwheel import music, sound
 from fifthwheel.device import DialAt, DialTurn, Pad
 from fifthwheel.effects import PAD_ALL, Effects
-from fifthwheel.inputs import Input, delay_ms, inputs, others
+from fifthwheel.inputs import Input, delay_ms, inputs, linked, others
 from fifthwheel.jam import Jam
 from fifthwheel.loop import Loop
 from fifthwheel.memory import Saved
@@ -242,6 +242,9 @@ def test_which_inputs_there_are_and_who_listens():
     ):
         stream = {"client": "7", "source": source, "properties": properties}
         assert others({**SOURCES, "source_outputs": [stream]}) == names
+    own = {"client": "7", "source": 0xFFFFFFFF, "properties": {"node.name": "fifthwheel-voice"}}
+    assert linked({**SOURCES, "source_outputs": [own]}) is None  # not yet
+    assert linked({**SOURCES, "source_outputs": [{**own, "source": 3}]}) == 3
 
 
 TOP = """S   ID  QUANT   RATE    WAIT    BUSY   W/Q   B/Q  ERR FORMAT           NAME
