@@ -46,7 +46,8 @@ what its state is, or that it was not found. It follows every change while it is
 | "No Google Meet or Slack tab has reported" | Reload the tab. A tab from before the installation has no script yet |
 | "Not connected to Fifthwheel" | Start Fifthwheel |
 | "no call found", but you are in one | Reload the tab. If that does not help, the site may have changed its buttons |
-| "Not found", or "not clear if it is on" | The site has changed that button. [Open an issue](https://github.com/grinco/fifthwheel/issues) and name the button |
+| "Not found", "Found 2 times", or "not clear if it is on" | The site has changed that button, and Fifthwheel does not press it. [Open an issue](https://github.com/grinco/fifthwheel/issues) and name the button |
+| "Not in Slack" | Nothing: Slack has no button for raising a hand |
 
 ## First real test in Meet
 
