@@ -242,7 +242,7 @@ class Synth:
         self._mix()
 
     def _mix(self) -> None:
-        """The bass is as loud as the drums. While it plays, chords leave out their lowest note."""
+        """The bass follows the volume of the drums. While it plays, chords leave out their lowest note."""
         plays = self._bass_is_on and self._next_step is not None and LINES[self._pattern]
         bass = self._volumes["drums"] * BASS_SHARE if self._bass_is_on else 0
         for channel in BASS_CHANNELS.values():

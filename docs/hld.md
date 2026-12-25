@@ -1347,6 +1347,12 @@ where it is code.
 | Extension window: "If one is open, reload it" also shows when no tab is open | As meant: without a permission it cannot tell, and the sentence says "if" |
 | Extension window: this design seems to say that Fifthwheel counts the buttons | Fixed |
 | Extension window: its help leaves out "Found 2 times" and "Not in Slack" | Fixed |
+| Bass: setting the volume of the keys would stop the app | Not so: tried |
+| Bass: after a new start of the beat under a ringing chord it is silent for up to a bar | Not so: every line begins with the root, 20 ms after the start |
+| Bass: after a start of the app its volume can differ from dial 3 | Not so: Jam sets every volume when it starts |
+| Bass: a fifth mode would hide its pad in the menu | True, and left: there is no fifth mode |
+| Bass: only the number of lines is tested, not that each belongs to its beat | Declined: both lists are built in the same order of styles, beats and versions |
+| Bass: a comment says that it is as loud as the drums | Fixed |
 | Mac login: installing it again shows a command that launchd refuses | Fixed: it first says to unload the old one, with a test |
 | Mac login: the remove command says "stopped" when nothing ran | Fixed, with a test |
 | Mac microphone: a device that does not say how many channels it has is left out, so "muted" could be wrong | Fixed: it counts, and is unknown |
