@@ -197,6 +197,12 @@ def scenes(app, folder):
     found["lessons counting"] = app.view()
     found["lessons counting"]["view"]["count"] |= {"next": "B♭maj7", "left": 3}
 
+    app.modes.stop()
+    press(app, 15)
+    found["lessons practice"] = app.view()
+    assert found["lessons practice"]["view"]["practising"]
+    app.modes.stop()
+
     menu(app, 3)
     found["call without a call"] = app.view()
     found["call"] = app.view()
@@ -338,7 +344,10 @@ async def test_the_guitar_page_fits_the_window(look, states):
     tab, size = await look("/guitar", "draw")
     for width, height in SIZES:
         await size(width, height)
-        for name in ("jam", "jam, full", "jam, in a call"):
+        for name in (
+            "jam", "jam, full", "jam, in a call",
+            "lessons practice", "lessons practice, full", "lessons practice, in a call",
+        ):  # fmt: skip
             await tab.run(drawing(states[name]))
             seen = await tab.run(LOOK)
             assert (seen["wrong"], seen["smallest"] > 15) == ([], True), (width, height, name, seen)

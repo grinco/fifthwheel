@@ -51,7 +51,7 @@ GOOD = {
         },
     },
     "lessons": {
-        "song": ["riptide", "vance joy"], "step": "Root", "tempo": 63,
+        "song": ["riptide", "vance joy"], "step": "Root", "bass": False, "tempo": 63,
         "done": [["my own song", "me", "Chords"], ["riptide", "vance joy", "Pads"]],
     },
 }  # fmt: skip
@@ -147,7 +147,11 @@ def test_one_wrong_value_loses_only_itself(bad):
         jam.view(), jam.pads(), lessons.view(), lessons.pads()
         now = settings_of(jam, lessons)
         if (part, name) == ("lessons", "song"):  # the step and tempo go with it
-            assert now["lessons"] == {**fresh["lessons"], "done": GOOD["lessons"]["done"]}
+            assert now["lessons"] == {
+                **fresh["lessons"],
+                "done": GOOD["lessons"]["done"],
+                "bass": GOOD["lessons"]["bass"],
+            }
         else:
             for other in GOOD[part]:
                 if other != name and (name, other) not in goes_with:

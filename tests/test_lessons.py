@@ -1,12 +1,16 @@
 import random
+import re
+from pathlib import Path
 
 import pytest
 from helpers import FakeSound
 
+from fifthwheel.bass import LINES, PAUSES
+from fifthwheel.bass import tones as bass_tones
 from fifthwheel.beats import LEAD_SECONDS
 from fifthwheel.device import LIGHT_VALUES, DialAt, DialTurn, Key, Pad
 from fifthwheel.jam import Jam
-from fifthwheel.lessons import STEPS, Lessons, tones
+from fifthwheel.lessons import PRACTICE_BEAT, STEPS, Lessons, tones
 from fifthwheel.music import KINDS
 from fifthwheel.songs import SONGS, chord
 
@@ -118,7 +122,7 @@ def test_a_round_with_a_mistake_is_played_again(lessons):
 
 def test_pads_without_a_chord_do_nothing(lessons):
     choose(lessons, "Riptide")
-    for pad in (4, 5, 6, 16):
+    for pad in (4, 5, 6):
         press(lessons, pad)
     assert lessons.sound.take() == []
     assert lessons.clean
@@ -455,3 +459,68 @@ def test_the_tempo_of_practice_keeps_its_beat(lessons):
     lessons.handle(DialAt(2, 60), 1.0)
     changes = [c for c in lessons.sound.take() if c[0] == "beat_change"]
     assert changes and {c[1] for c in changes} == {start[1]}
+
+
+# The page for a guitar and a bass
+
+
+def test_the_guitar_page_gets_every_value_it_reads(lessons):
+    script = (Path(__file__).parent.parent / "fifthwheel/static/guitar.js").read_text()
+    names = set(re.findall(r"\bstand\.([a-z]+)", script)) - {"notice"}
+    assert {"key", "chord", "frets", "tab", "chords"} <= names
+    for step in range(1, 5):
+        choose(lessons, "Riptide", step)
+        assert names <= set(lessons.view()["stand"])
+
+
+def test_the_guitar_page_follows_practice(lessons):
+    choose(lessons, "Riptide")  # Am G C C
+    practise(lessons)
+    seen = []
+    for beats in (-3, 0, 3, 4, 31, 32):
+        beats_later(lessons, beats)
+        stand = lessons.view()["stand"]
+        seen.append((stand["title"], stand["chord"], stand["frets"], stand["after"]))
+    assert seen == [
+        ("Get ready", "Am", "x02210", "Starts in 3"),
+        ("Play now", "Am", "x02210", "Then G in 4"),
+        ("Play now", "Am", "x02210", "Then G in 1"),
+        ("Play now", "G", "320003", "Then C in 4"),
+        ("Play now", "C", "x32010", "Then Am in 1"),
+        ("Play now", "Am", "x02210", "Then G in 4"),
+    ]
+
+
+@pytest.mark.parametrize("song", SONGS, ids=lambda s: s.title)
+def test_the_tab_is_what_the_bass_of_practice_plays(lessons, song):
+    choose(lessons, song.title)
+    practise(lessons)
+    (plays,) = [c[1] for c in lessons.sound.take() if c[0] == "bass_song" and c[1]]
+    line = LINES[PRACTICE_BEAT]
+    opens = {"G": 43, "D": 38, "A": 33, "E": 28}
+    for i in range(len(song.round)):
+        beats_later(lessons, i * song.beats)
+        tab = lessons.view()["stand"]["tab"]
+        assert [row["string"] for row in tab] == list(opens)
+        for half in range(2 * song.beats):
+            place = 2 * i * song.beats + half
+            notes = bass_tones(plays(place // 2))
+            wanted = [notes[x] for when, x in line.half(place) if x not in PAUSES]
+            assert all(when == 0 for when, _ in line.half(place) if _ not in PAUSES)
+            shown = [opens[r["string"]] + int(r["frets"][half]) for r in tab if r["frets"][half]]
+            assert shown == wanted
+
+
+def test_the_bass_of_practice_can_be_off_for_a_real_one(lessons):
+    choose(lessons, "Riptide")
+    practise(lessons)
+    (plays,) = [c[1] for c in lessons.sound.take() if c[0] == "bass_song" and c[1]]
+    assert plays(0)
+    press(lessons, 16)
+    assert plays(0) == [] and lessons.practising
+    assert (lessons.pads()[16].label, lessons.view()["stand"]["beat"][:12]) == (
+        "Bass: off",
+        "Without bass",
+    )
+    press(lessons, 16)
+    assert plays(0)

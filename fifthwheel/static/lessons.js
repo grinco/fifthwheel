@@ -50,5 +50,18 @@ function drawLessons(root, state) {
     make("ol", `lesson-chords${chords.length > 8 ? " many" : ""}`, ...chords),
     make("div", `lesson-now${count ? " counting" : ""}`,
       make("div", "", ...(count ? [count] : []), say, make("p", "", state.hint), make("strong", "", state.feedback)),
-      make("div", "", keyboard, make("p", "", caption))));
+      make("div", "", keyboard, make("p", "", caption), ...(state.practising ? [band(make, state.stand)] : []))));
+  if (state.practising) {
+    drawFrets("band-guitar", state.stand.frets);
+    drawTab("band-bass", state.stand.tab);
+  }
+}
+
+// In Practice, the same chord for others who play along. Filled once it is on the page.
+function band(make, stand) {
+  const chart = (id, box, label) => {
+    const drawing = svg("svg", { id, viewBox: box, role: "img", "aria-label": label });
+    return make("div", "", make("span", "", label), drawing);
+  };
+  return make("div", "lesson-band", chart("band-guitar", "0 0 180 170", `Guitar now: ${stand.chord}`), chart("band-bass", "0 0 312 162", `Bass now: ${stand.chord}`));
 }

@@ -566,6 +566,7 @@ The menu, whether a view is open or not. While a call is open, pad 8, and pad 1 
 - **Second page, `/guitar`:** the chord, its shapes and the style's chords, to read from two or
   three metres away. The last chord stays after it stops, marked as stopped, until the key or
   style changes. A chord that rings on through such a change keeps the shape it was played with.
+  In Lessons it shows the song (section 4.1).
   It opens only on this computer; showing it on a tablet needs a security design first.
 
 ### 4.1 Lessons
@@ -600,6 +601,15 @@ Tested in software only: nobody has learned a song with it yet.
   marked keys show what comes. Nothing is a mistake and no step gets a tick. The bass follows the song and not
   the player (`Sound.bass_song`), so a wrong chord never moves it. Every key sounds. The marked ones are the chord, as a
   help: silent keys felt like a fault to the player here (issue #159). They stay in Jam and in the steps Root and Chords. Pads 13 and 14, a step, a song or a mode change also end it.
+- **For a guitar and a bass** (issue #160), Lessons sends `stand` with its view: the chord now, the next one and the beats until
+  it, the whole round, the guitar shape, and the line of Practice's bass as a tab. `/guitar` shows it in every step, and
+  the main page shows the shape and the tab during Practice.
+  - The guitar shape is the open one (`SHAPES`), or else one that moves along the neck. There is no capo, so every name on the page is
+    the chord that sounds.
+  - The tab comes from the same line that Fifthwheel plays (`bass.tab`), and a test compares the two for every song. Each note is on the
+    highest string that has it, so nothing is above the fourth fret except on the G string.
+  - They are the simplified chords of Lessons and a plain bass line, not the tab of the original recording.
+  - **Pad 16** turns Fifthwheel's bass off for a real one, and on again. The drums go on. The choice is remembered.
 - **Pads, Root and Chords have no counter while the player plays,** because there the song waits.
 - **The drums** play one plain beat on the standard kit, whatever Jam used before. Practice has the first beat of Rock, because it has a bass line.
 - **Sound and picture:** the drum sequencer plays the clicks and drums, and Lessons keeps the time
