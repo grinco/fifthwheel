@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
+from . import system
 from .apps import auto_call_mode, config_file, describe, load
 from .audio import MIC, Audio, Target
 from .call import DATA, Call, mute_if_left_open, watch_camera
@@ -58,6 +59,8 @@ class Fifthwheel:
         self.audio = audio
         self.jam = Jam(synth)
         self.mixer = Mixer(self.jam, audio.apps) if audio else Mixer(self.jam)
+        if system.MAC:
+            self.mixer.idle = "Linux only"
         self.data = data
         self.link = Link(self._follow_call)
         self.call = Call(self.mixer, self.link, data)
@@ -119,6 +122,7 @@ class Fifthwheel:
             "pads": [{"number": n, **vars(p)} for n, p in sorted(self.pads().items())],
             "call": call,  # for the bar on every mode's page
             "claude": self.code.strip() if practising else None,
+            "lacks": system.MAC_LACKS if system.MAC else "",
             "connected": self.minilab.connected,
         }
 
@@ -153,7 +157,8 @@ class Fifthwheel:
             tasks.create_task(self._light())
             tasks.create_task(self._blink())
             tasks.create_task(self._draw())
-            tasks.create_task(watch_camera(self.call))
+            if not system.MAC:
+                tasks.create_task(watch_camera(self.call))
             tasks.create_task(work(self.code, self._refresh))
             if self.audio:
                 tasks.create_task(self._listen(self.audio))
@@ -294,7 +299,10 @@ async def serve(port: int) -> None:
     from .sound import Synth
 
     file = config_file()
-    app = Fifthwheel(Synth(), Audio(apps=load(file)), port, auto_call=auto_call_mode(file))
+    audio = None if system.MAC else Audio(apps=load(file))
+    if system.MAC:
+        log.info(system.MAC_LACKS)
+    app = Fifthwheel(Synth(), audio, port, auto_call=auto_call_mode(file))
     running = asyncio.create_task(app.run())
     icon = None
     if sys.platform == "linux":
@@ -328,6 +336,10 @@ def main() -> None:
     parser.add_argument("--remove-service", action="store_true", help="undo --install-service")
     options = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    if system.MAC and options.apps:
+        sys.exit("--apps works on Linux only. On a Mac, dials 9-15 do nothing.")
+    if system.MAC and (options.install_service or options.remove_service):
+        sys.exit("The login service works on Linux only. On a Mac, start Fifthwheel in a terminal.")
     if options.apps:
         audio = Audio(apps=load(config_file()))
         print(describe(asyncio.run(audio.playing()), audio.apps))

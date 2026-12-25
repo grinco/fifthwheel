@@ -141,7 +141,8 @@ is the tempo, and dials 3, 4 and 5 are the volumes, as in Jam.
 
 ![The mixer while dial 9 is held: each pad is a channel, and the microphone is muted](images/mixer.png)
 
-The second row of dials controls your computer's sound, whatever the mode:
+The second row of dials controls your computer's sound, whatever the mode. On a Mac only dial 16 works,
+and the microphone is always "unknown": mute it in the call itself.
 
 | Dial | Volume of | To mute it, hold dial 9 and press |
 |---|---|---|
@@ -163,7 +164,8 @@ The top right of the page always says whether the microphone is live, muted or u
 
 ![Call mode with the microphone muted: a large Muted sign and two marks](images/call.png)
 
-This changes your real microphone. Mute and hold to talk work in any call on this computer.
+This changes your real microphone. Mute and hold to talk work in any call on this computer, but
+[not on a Mac](../README.md#on-a-mac).
 
 | Control | Does |
 |---|---|
@@ -203,6 +205,7 @@ Shows your Claude Code sessions, once you have [set it up](../README.md#claude-c
 | Dial 5 | Choose the set of prompts |
 
 A prompt is sent only when the session is done and nothing is typed there. If not, the page says why.
+On a Mac no prompt is ever sent, and no window is shown.
 
 Showing the window and sending prompts work for sessions that run in tmux or GNU screen 5. In tmux,
 leave copy mode first (press `q`).
@@ -228,5 +231,7 @@ Nothing makes a sound or stops your music. In a Meet call the line is hidden, if
 | "Fifthwheel is not running" | [Start it](../README.md#play). The page connects again by itself |
 | A key makes no sound | It is not a safe note, or in Lessons not the note to play. The page shows which keys are |
 | A chord does not stop | Press its pad again. To have chords stop when you let go, tap dial 1 |
-| No sound at all | Turn up dials 16 and 10, and check that neither is muted |
+| No sound at all | Turn up dials 16 and 10, and check that neither is muted. On a Mac, use the Mac's own volume in place of dial 10 |
+| On a Mac, another instrument sounds too | Quit GarageBand. It hears the MiniLab as well |
+| "Linux only" on a dial or pad | That control [does nothing on a Mac](../README.md#on-a-mac) |
 | A dial and its value differ | That is normal after a start or a mode change. They meet again at either end of the dial |
