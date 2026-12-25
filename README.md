@@ -24,26 +24,31 @@ volumes, calls and Claude Code sessions.
   the keys. A counter shows when to play, and Listen plays the round to you first. You can
   [add your own songs](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#add-your-own-songs).
 - **Recording.** Save what you play as a sound file, to listen to later or to open in GarageBand. Only Fifthwheel's own
-  sound is in it.
+  sound is in it, and your voice if you sang in Tracks.
 - **A mixer.** The second row of dials controls your microphone, speakers and app volumes, and
   the page always shows whether the microphone is live, muted or unknown.
 
 ## New: build a whole song
 
-| Tracks | A whole song | Effects |
-|---|---|---|
-| ![Tracks: drums, bass and repeating chords play, and a second layer of a loop of two bars is being recorded](https://raw.githubusercontent.com/grinco/fifthwheel/main/docs/images/tracks.png) | ![Tracks while a whole song plays: seven boxes for its parts, two done, the chorus now, and the next verse after it](https://raw.githubusercontent.com/grinco/fifthwheel/main/docs/images/song.png) | ![The equaliser: eight bands with their curve, and More bass is chosen](https://raw.githubusercontent.com/grinco/fifthwheel/main/docs/images/equaliser.png) |
-| Play a tune on the keys, and it comes round again in time with the drums. Put up to eight layers over each other | One pad goes from the verse to the chorus and back. Hold it, and a backing track plays from start to end | Reverb and echo for what you play. On Linux also an equaliser for all that you hear |
+| Tracks | A whole song |
+|---|---|
+| ![Tracks: drums, bass and repeating chords play, and a second layer of a loop of two bars is being recorded](https://raw.githubusercontent.com/grinco/fifthwheel/main/docs/images/tracks.png) | ![Tracks while a whole song plays: seven boxes for its parts, two done, the chorus now, and the next verse after it](https://raw.githubusercontent.com/grinco/fifthwheel/main/docs/images/song.png) |
+| Play a tune on the keys, and it comes round again in time with the drums. Put up to eight layers over each other | One pad goes from the verse to the chorus and back. Hold it, and a backing track plays from start to end |
+
+| Your voice | Effects |
+|---|---|
+| ![Tracks while the player sings: the page says Recording your voice, and drums, bass, chords and a loop play](https://raw.githubusercontent.com/grinco/fifthwheel/main/docs/images/voice.png) | ![The equaliser: eight bands with their curve, and More bass is chosen](https://raw.githubusercontent.com/grinco/fifthwheel/main/docs/images/equaliser.png) |
+| Sing with headphones on. Fifthwheel pulls each note into tune and plays it round after round. On Linux only | Reverb and echo for what you play. On Linux also an equaliser for all that you hear |
 
 - **Chords that repeat.** Play a round once, or let Fifthwheel choose one. Both hands are then free for a melody.
 - **Tap Shift for the menu,** then press a pad: another mode, Tracks, the bass, a recording or the effects.
 - **Tap Shift twice to stop everything** that Fifthwheel plays.
 - **The page fits its window,** also with a taskbar and window borders on a 1080p screen.
 
-**Start here:** [try the new things](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#try-the-new-things), eight short steps at the MiniLab.
+**Start here:** [try the new things](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#try-the-new-things), ten short steps at the MiniLab.
 
 **Status:** Jam works and has been played on a real MiniLab, though not yet with a guitarist.
-The styles, their drums, the bass, the repeating chords, the loop, the verse and chorus, the effects and the recordings are new. They were tested in software, and no player has judged their sound yet. Nobody has learned a song with Lessons yet.
+The styles, their drums, the bass, the repeating chords, the loop, the verse and chorus, the voice, the effects and the recordings are new. They were tested in software, and no player has judged their sound yet. Nobody has learned a song with Lessons yet.
 The mixer is new: the microphone, speakers and Spotify have been tried for real, games, Chrome
 and Slack have not.
 It runs on a Linux desktop. [On a Mac](#on-a-mac) not everything works, and nobody has tried
@@ -104,7 +109,7 @@ Quit GarageBand while you use Fifthwheel. It hears the MiniLab too, so you would
 | Does not work on a Mac | What you see |
 |---|---|
 | Dials 11-15: the volumes of single apps | "Not on a Mac" |
-| The equaliser | Pad 1 of Effects is dark. Reverb and echo work |
+| The equaliser, and singing in tune | Pads 1, 2, 5 and 6 of Effects are dark, and so is pad 13 of Tracks. Reverb and echo work |
 | Dial 1 in Call: another sound device | The page says that it is not available |
 | Music and games go down during a call | Nothing. They stay as loud as they are |
 | Muting a microphone that macOS itself cannot mute, such as some USB ones | "Unknown". Mute it in the call |

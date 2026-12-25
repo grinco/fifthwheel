@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from .apps import APPS, Apps
+from .inputs import is_own
 from .waker import GROUP
 
 log = logging.getLogger(__name__)
@@ -65,6 +66,7 @@ class Audio:
     def __init__(self, server: str | None = None, apps: Apps = APPS) -> None:
         self.apps = apps
         self.outputs: Outputs | None = None  # as last read
+        self.everything: dict[str, Any] | None = None  # the same, for the sung take
         self.stay_open = False  # the sound cards, also while nothing plays
         # The default output and the places of its speakers. None also while nobody answers.
         self.speakers: tuple[str, list[str]] | None = None
@@ -89,13 +91,14 @@ class Audio:
         texts = await asyncio.gather(
             self._pactl("-f", "json", "info"), self._pactl("-f", "json", "list")
         )
-        self.outputs = self.speakers = self.equalised = None
+        self.outputs = self.everything = self.speakers = self.equalised = None
         self.stay_open = self.is_effect = False
         if texts[0] is None or texts[1] is None:
             return None
         try:
             info, everything = json.loads(texts[0]), json.loads(texts[1])
             self.outputs = outputs(info, everything)
+            self.everything = everything
             self.stay_open = stay_open(everything["sinks"])
             self.speakers = speakers(info, everything)
             self.equalised = equalised(everything)
@@ -273,7 +276,11 @@ def sort(info: dict[str, Any], everything: dict[str, Any], apps: Apps = APPS) ->
     """Gives every stream and device to one dial."""
     found: Snapshot = {number: [] for number in range(MIC, OTHERS + 1)}
     # Every microphone in use counts, so "muted" is never shown while another one is live.
-    in_use = {output["source"] for output in everything["source_outputs"]}
+    in_use = {
+        output["source"]
+        for output in everything["source_outputs"]
+        if not is_own(output["properties"])
+    }  # not a sung take: dial 9 must not mute, and so later open, the input that is only for that
     for source in everything["sources"]:
         wanted = source["name"] == info["default_source_name"] or source["index"] in in_use
         if wanted and not source["monitor_source"]:

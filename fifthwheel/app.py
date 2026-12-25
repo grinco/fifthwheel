@@ -20,12 +20,14 @@ from .audio_mac import MacAudio
 from .call import DATA, Call, mute_if_left_open, watch_camera
 from .chain import follow_effects
 from .code import Code, work
-from .device import BankButton, DialAt, MiniLab, Pad, Shift, decode
+from .device import BankButton, DialAt, Key, MiniLab, Pad, Shift, decode
 from .effects import Effects
 from .focus import BREAK
+from .inputs import inputs, others
 from .jam import Jam
 from .lessons import Lessons
 from .meet import Link
+from .microphone import Microphone
 from .mixer import OWN, SHOW_SECONDS, Mixer
 from .modes import Mode, Modes
 from .next_meeting import NextMeeting, address
@@ -37,6 +39,7 @@ from .server import Display
 from .sessions import Report
 from .setup import cannot_start, setup
 from .tracks import Tracks
+from .voice import Problem, Voice
 
 if TYPE_CHECKING:
     from .sound import Synth  # needs FluidSynth, which may be missing until after --setup
@@ -95,7 +98,13 @@ class Fifthwheel:
         self.quiet = Quiet(apps, quiet and not system.MAC, memory.load(self._owed))
         self.lessons = Lessons(synth, self.jam.dials, songs)
         self.effects = Effects(synth)
-        self.tracks = Tracks(self.jam)
+        self.voice: Voice | None = None  # the sung take, which needs PipeWire
+        if isinstance(audio, Audio):
+            self.voice = Voice(
+                self.jam, synth, Microphone(lambda: synth.tape.clock(), audio.env), self.effects,
+                data / "voice", self.recorder,
+            )  # fmt: skip
+        self.tracks = Tracks(self.jam, self.voice)
         self.modes = Modes(
             [self.jam, self.lessons, self.call, self.code, *other_modes],
             [self.tracks, self.effects],
@@ -128,6 +137,8 @@ class Fifthwheel:
             if isinstance(event, Shift) and self.mixer.held:
                 self.modes.close_menu()  # the pads are the mixer's, so Shift opens no menu
             self.modes.handle(event, now)
+            if isinstance(event, Key) and event.note in self.jam.held:
+                self.effects.tuning.key(event.note)
         if self.mixer.pending:
             self._audio_changed.set()
         self._light_changed.set()
@@ -173,11 +184,7 @@ class Fifthwheel:
             "dials": dials,
             "pads": [{"number": n, **vars(p)} for n, p in sorted(self.pads().items())],
             "call": call,  # for the bar on every mode's page
-            "recording": self.recorder.words(
-                self.modes.current is self.jam, self.jam.muted, time.monotonic()
-            )
-            if self.recorder
-            else "",
+            "recording": self._recording(),
             "quiet": self.quiet.words(),
             "claude": self.code.strip() if practising else None,
             "focus": self.code.focus.view(
@@ -188,6 +195,34 @@ class Fifthwheel:
             "lacks": system.MAC_LACKS if system.MAC else "",
             "connected": self.minilab.connected,
         }
+
+    def _recording(self) -> str:
+        """What is recorded now, for every mode's page and for the page of the guitar."""
+        voice = self.voice.words() if self.voice else ""
+        jam = ""
+        if self.recorder:
+            in_jam = self.modes.current is self.jam
+            jam = self.recorder.words(in_jam, self.jam.muted, time.monotonic())
+        return ". ".join(filter(None, (voice, jam)))
+
+    def _no_take(self) -> Problem | None:
+        """Why no microphone may be open for a sung take now (section 7 of the design)."""
+        if not self.minilab.connected:
+            return Problem("minilab lost", "The MiniLab went away")
+        if self.modes.current is not self.jam:
+            return Problem("another mode", "The mode was changed")
+        if self.link.calls > 0 or self.link.lost:
+            return Problem("a call", "A call is open")
+        everything = self.audio.everything if isinstance(self.audio, Audio) else None
+        if everything is None:
+            return Problem("no answer", "The sound system does not answer")
+        if names := others(everything):
+            return Problem("microphone in use", f"{names[0]} uses a microphone")
+        chosen = self.effects.tuning.input
+        muting = self.mixer.mic != "live" or self.mixer.mic_wanted
+        if muting or (chosen and chosen.muted):
+            return Problem("muted: tap dial 9", "Microphone muted. Tap dial 9")
+        return None
 
     def _light_colour(self, pad: PadState) -> str:
         return "off" if pad.blink and not self._blink_on else pad.colour
@@ -363,6 +398,7 @@ class Fifthwheel:
             snapshot = await audio.read()
             self.synth.may_rest = isinstance(audio, Audio) and audio.stay_open
             mixer.update(snapshot)
+            self._hear_inputs()
             if await self.quiet.apply(audio, snapshot, time.monotonic(), self._save_owed):
                 self._audio_changed.set()
             if snapshot is None:  # maybe only this once, and nothing else would ask again
@@ -373,6 +409,13 @@ class Fifthwheel:
                 self._audio_changed.set()
             await asyncio.sleep(AUDIO_SECONDS)
 
+    def _hear_inputs(self) -> None:
+        if self.voice and isinstance(self.audio, Audio):
+            everything = self.audio.everything
+            self.effects.tuning.found(inputs(everything) if everything else [])
+            self.voice.everything = everything
+            self.voice.looks += 1
+
     async def _pump(self) -> None:
         while True:
             self.synth.pump()
@@ -380,6 +423,10 @@ class Fifthwheel:
             if self.recorder:
                 self.recorder.tick(now)
             changed = self.modes.tick(now) | self.jam.tick()
+            if self.voice:
+                if self.voice.needs_look:
+                    self._audio_changed.set()
+                changed |= self.voice.tick(now, self._no_take())
             if self.lessons.tick(now) or changed:
                 self._light_changed.set()
                 self._changed.set()
@@ -446,6 +493,8 @@ class Fifthwheel:
             await asyncio.sleep(PAGE_SECONDS)
 
     async def close(self) -> None:
+        if self.voice:
+            self.voice.microphone.forget()
         self.modes.stop()
         if self.audio:  # nothing writes what the mixer still wants, so this does
             await mute_if_left_open(self.audio, self.data)
@@ -454,6 +503,8 @@ class Fifthwheel:
         await asyncio.to_thread(self._writer.shutdown)  # waits for the last write
         if self.recorder:
             await asyncio.to_thread(self.recorder.close)
+        if self.voice:
+            await self.voice.close()
         for pad in range(1, 17):
             self.minilab.light(pad, "off")
             await asyncio.sleep(LIGHT_SECONDS)

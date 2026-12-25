@@ -38,6 +38,10 @@ NO_PACTL = (
     "pactl, which reads and sets the volumes and the microphone, is missing. It is in the package\n"
     "pulseaudio-utils on Ubuntu and Fedora."
 )
+NO_PW_RECORD = (
+    "pw-record, which records your voice, is missing. All else works without it. It is in the\n"
+    "package pipewire-bin on Ubuntu and pipewire-utils on Fedora."
+)
 
 
 def setup() -> bool:
@@ -51,6 +55,7 @@ def setup() -> bool:
             None if loads("fifthwheel.sound") else no_fluidsynth,
             None if loads("rtmidi") else no_midi,
             None if system.MAC or shutil.which("pactl") else NO_PACTL,
+            None if system.MAC or shutil.which("pw-record") else NO_PW_RECORD,
         )
         if problem
     ]
