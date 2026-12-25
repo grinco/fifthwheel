@@ -1,5 +1,5 @@
-// Runs in the Meet tab: reads and presses the buttons, and ends push-to-talk by itself.
-// It never reads anything but the buttons named in meet.js.
+// Runs in the page of a call: reads and presses the buttons, and ends push-to-talk by itself.
+// It never reads anything but the buttons named in the site's own file, meet.js or slack.js.
 
 const CONFIRM_MS = 1000; // a press that shows nothing for this long makes the state unknown
 const SETTLE_MS = 3000; // how long a press can still have an effect
@@ -7,7 +7,7 @@ const WATCH_MS = 30_000; // how long an unanswered "on" is watched, to mute agai
 const HOLD_MS = 1000; // push-to-talk ends when it is not renewed for this long
 const RECONNECT_MS = 500;
 
-const inCall = () => document.querySelector(site.leave) !== null;
+const inCall = () => site.inCall.every((button) => document.querySelector(button) !== null);
 
 // The one button that matches, or null when there is none or it is not clear which.
 function only(selector) {
@@ -17,7 +17,7 @@ function only(selector) {
 
 class Control {
   constructor(place) {
-    Object.assign(this, place); // button, attribute, on and off, from meet.js
+    Object.assign(this, place); // button, attribute, on and off, from the site's file
     this.wanted = null; // true, false, or null when nothing is asked for
     this.before = null; // what the button showed when it was pressed, until it changes
     this.pressedAt = 0;
@@ -81,11 +81,9 @@ class Control {
   }
 }
 
-const controls = {
-  mic: new Control(site.controls.mic),
-  camera: new Control(site.controls.camera),
-  hand: new Control(site.controls.hand),
-};
+const controls = Object.fromEntries(
+  Object.entries(site.controls).map(([name, place]) => [name, new Control(place)]),
+);
 
 let port = null;
 let sent = "";
@@ -131,8 +129,9 @@ function obey(message) {
 function update() {
   for (const control of Object.values(controls)) control.step();
   const state = inCall()
-    ? Object.fromEntries(Object.entries(controls).map(([name, c]) => [name, c.report()]))
+    ? { site: site.name, hand: "none" } // "none" stands for a site without that button
     : null;
+  if (state) for (const [name, control] of Object.entries(controls)) state[name] = control.report();
   const text = JSON.stringify(state);
   if (!port || text === sent) return;
   sent = text;
@@ -152,9 +151,10 @@ function connect() {
   update();
 }
 
-new MutationObserver(update).observe(document.documentElement, {
+// The document and not its root element, which a page that fills an empty window can replace.
+new MutationObserver(update).observe(document, {
   childList: true,
   subtree: true,
-  attributeFilter: ["jsname", "data-is-muted", "aria-pressed", "disabled", "aria-disabled"],
+  attributeFilter: [...site.attributes, "disabled", "aria-disabled"],
 });
 connect();

@@ -1,4 +1,4 @@
-"""Google Meet calls, through the Chrome extension in the extension folder."""
+"""Google Meet calls and Slack huddles, through the Chrome extension in the extension folder."""
 
 import asyncio
 import json
@@ -17,11 +17,14 @@ SEND_SECONDS = 1.0  # a command that waits longer could arrive when it is no lon
 CONFIRM_SECONDS = 1.5  # the extension answers within 1 s, even if only with "unknown"
 HOLD_SECONDS = 1.0  # the extension ends push-to-talk when it is not renewed for this long
 
-Call = dict[str, str]  # "mic", "camera" and "hand", each "on", "off" or "unknown"
+# "mic", "camera" and "hand", each "on", "off" or "unknown", and "site". A hand can also be "none",
+# where the site has no button for it.
+Call = dict[str, str]
+SITES = ("Google Meet", "Slack")
 WORDS = {
     "mic": {"on": "live", "off": "muted"},
     "camera": {"on": "on", "off": "off"},
-    "hand": {"on": "up", "off": "down"},
+    "hand": {"on": "up", "off": "down", "none": "none"},
 }
 
 
@@ -32,7 +35,13 @@ def parse(text: str) -> list[Call]:
     if not isinstance(calls, list) or not all(isinstance(call, dict) for call in calls):
         raise ValueError("not a list of calls")
     return [
-        {what: call[what] if call.get(what) in ("on", "off") else "unknown" for what in WORDS}
+        {
+            "site": call["site"] if call.get("site") in SITES else SITES[0],
+            **{
+                what: call[what] if call.get(what) in tuple(WORDS[what]) else "unknown"
+                for what in WORDS
+            },
+        }
         for call in calls
     ]
 
@@ -43,6 +52,7 @@ class Link:
     def __init__(self, on_change: Callable[[], None] = lambda: None) -> None:
         self.calls = 0
         self.lost = False
+        self.site = ""  # of the open call, or "Every call" when they differ
         self.mic = self.camera = self.hand = "unknown"
         self._on_change = on_change
         # One connection for each Chrome profile that has the extension.
@@ -61,7 +71,7 @@ class Link:
         self._set("camera", on)
 
     def set_hand(self, up: bool) -> None:
-        if self.calls == 1:
+        if self.calls == 1 and self.hand != "none":
             self._set("hand", up)
 
     def leave(self) -> None:
@@ -143,7 +153,7 @@ class Link:
         states = {call[what] for calls in self._open.values() for call in calls}
         if not states or "unknown" in states:
             return "unknown"
-        return "on" if "on" in states else "off"
+        return next(state for state in ("on", "off", "none") if state in states)
 
     def _shown(self, what: str) -> str:
         state = self._combined(what)
@@ -155,12 +165,14 @@ class Link:
         return WORDS[what].get(state, "unknown")
 
     def _refresh(self) -> None:
-        old = (self.calls, self.lost, self.mic, self.camera, self.hand)
+        old = (self.calls, self.lost, self.site, self.mic, self.camera, self.hand)
         self.calls = sum(len(calls) for calls in self._open.values())
         if self._renewed is not None and self.calls != 1:
             self.hold_mic(False)
         self.mic, self.camera, self.hand = map(self._shown, ("mic", "camera", "hand"))
-        if old != (self.calls, self.lost, self.mic, self.camera, self.hand):
+        sites = {call["site"] for calls in self._open.values() for call in calls}
+        self.site = "Every call" if len(sites) > 1 else "".join(sites)
+        if old != (self.calls, self.lost, self.site, self.mic, self.camera, self.hand):
             self._on_change()
 
     def _send(self, command: dict[str, object]) -> None:

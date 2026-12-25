@@ -24,8 +24,8 @@ useful for detail but is no longer the plan.
 5. Every pad light matches its card on the screen, and the dials are useful in every mode.
 6. A stray touch never does harm.
 
-**Not in this version:** volumes of single apps on a Mac, SSH, call apps other than Google Meet,
-desktop call apps, recording. See section 9.
+**Not in this version:** volumes of single apps on a Mac, SSH, call apps other than Google Meet and
+Slack in Chrome, desktop call apps, recording. See section 9.
 
 ## 2. Shape
 
@@ -36,7 +36,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
                          │  ^  │
         display page <───┘  │  └──> pactl (mute, volumes), GNU screen or tmux (quick actions)
                             │
-        Claude Code hooks (HTTP), Chrome extension (WebSocket) ── Google Meet tab
+        Claude Code hooks (HTTP), Chrome extension (WebSocket) ── Google Meet, Slack huddle
 ```
 
 | Part | Job |
@@ -191,7 +191,7 @@ when a mode is chosen.
 
 Jam, Lessons, Call and Code are in the menu. It has been tested with a fake MiniLab, not yet on the real one.
 
-**Joining a Meet call opens Call mode**, and leaving it returns to the mode before. Pads
+**Joining a call in Meet or Slack opens Call mode**, and leaving it returns to the mode before. Pads
 ignore presses for half a second after an automatic change, so a press meant for the old mode
 does nothing, not even in a menu that was open. The mixer's pads go on, because they mean the
 same in every mode. It has been tested with a made-up extension, not yet on a real call.
@@ -208,7 +208,7 @@ same in every mode. It has been tested with a made-up extension, not yet on a re
 keep the lights of the mode they are in, so outside Call mode the bar is the place to look. It also
 says how long the call has lasted, and its warnings include the one before the planned end (section 6.4).
 
-**Music and games go down during a Meet call** (`quiet.py`) and come back after it. It is tested
+**Music and games go down during a call in Meet or Slack** (`quiet.py`) and come back after it. It is tested
 with made-up apps, and tried by hand with the real WirePlumber on a private PipeWire, not yet on a
 real call.
 
@@ -260,7 +260,7 @@ real call.
 |---|---|
 | 9 | Microphone level. A tap mutes or unmutes, from any mode |
 | 10 | Speaker volume |
-| 11 | Chrome, including Meet, unless the player chose another app |
+| 11 | Chrome, including Meet and huddles in Chrome, unless the player chose another app |
 | 12 | Spotify, the same |
 | 13 | Games, the same |
 | 14 | Slack, the same |
@@ -597,7 +597,7 @@ and no new control: the menu leads to practice and back. A sound (section 5.2) c
   in the quiet line, and one that is done is not mentioned.
 - Starting a session or pressing Esc in it is no news, because the player did it.
 - Each state names one session and counts the others: "website is working, and 2 more".
-- **In a Meet call the line is hidden.** Without the Chrome extension Fifthwheel does not know about
+- **In a call in Meet or Slack the line is hidden.** Without the Chrome extension Fifthwheel does not know about
   a call, so the line stays.
 - It holds folder names, states and minutes, and nothing else. `/guitar` does not show it.
 
@@ -671,7 +671,7 @@ steps of 5. `focus.py` holds the logic, and Code hands it the two dials.
   their own, so they touch neither held notes nor the beat nor the keys' instrument. Dial 16 is their
   volume. Weighted for the ear, they are 4 dB softer than a chord of Jam at the first volumes. Nobody has
   judged them by ear yet.
-- **No sound** in a known Meet call, after the extension was lost in one, while Fifthwheel is muted,
+- **No sound** in a known call in Meet or Slack, after the extension was lost in one, while Fifthwheel is muted,
   and while a chord, a key or the beat sounds in Jam or Lessons. The page still shows the change.
 
 ### 5.2 The "Needs you" sound
@@ -685,7 +685,7 @@ Nobody has judged it by ear yet.
   command keeps the session at "Needs you", because it may come from another subagent.
 - **No burst:** one note is for every question asked by then, in all sessions. Two notes for questions are at
   least 5 s apart.
-- **Silent by the rules of the focus timer:** in a known Meet call, after the extension was lost in one, while
+- **Silent by the rules of the focus timer:** in a known call in Meet or Slack, after the extension was lost in one, while
   Fifthwheel is muted, and while a chord, a key or the beat sounds. It is then left out, not
   played later. The page shows who waits.
 - **In a focus it sounds,** because a session that waits holds up the work that the focus is for. **In a break
@@ -710,6 +710,9 @@ colour of the page by it, in every mode.
 
 The pads, the mute rule and the marks are built in `fifthwheel/call.py` and tested with made-up
 microphones and a made-up Meet, not on a real call.
+
+**Below, "Meet" also stands for a Slack huddle in Chrome**, unless the text names Slack. Section 6.7 has the
+differences.
 
 ### 6.1 Pads
 
@@ -758,7 +761,7 @@ The state is then unknown until a new answer comes, for at most 1.5 s in Meet.
   control and the page says so. When the extension returns, the rule above applies again.
 - **The camera has no fallback.** If the extension is lost while the camera is on or unknown,
   the camera pad blinks white in Call mode, and the page bar and a desktop notification say
-  "Your camera may be on. Check Meet." They stay until the state is known, or the
+  "Your camera may be on. Check Meet or Slack." They stay until the state is known, or the
   notification's Dismiss button is pressed.
 - **Push-to-talk** works only while muted. It opens whichever of the two is muted, and closes
   the same ones on release. It also mutes if the MiniLab disconnects, the mode menu opens, or a
@@ -774,9 +777,9 @@ The state is then unknown until a new answer comes, for at most 1.5 s in Meet.
 
 ### 6.3 The extension
 
-It is built and tested on a made-up page only. It has never been tried on a real Meet call.
+It is built and tested on made-up pages only. It has never been tried on a real Meet call or huddle.
 
-- It runs only on `meet.google.com`. It finds the mute, camera, hand and leave buttons,
+- It runs only on `meet.google.com`, on `app.slack.com` and in empty windows that Slack opens. It finds the mute, camera, hand and leave buttons,
   presses one only when its state differs from what was asked, and reports the state it reads
   back. No confirmed state within 1 s means unknown. It never guesses.
 - **Two parts:** a background worker holds the WebSocket and sends a message every 20 s,
@@ -802,11 +805,12 @@ It is built and tested on a made-up page only. It has never been tried on a real
   page says "Two calls are open", until only one is left. The mic counts as live and the camera
   as on if either is, and as unknown if either is unknown.
 - **More apps later:** each site is one file that answers the same questions: in a call, mute,
-  camera, hand, leave. A site may answer "not supported", and that pad stays off. Teams, Slack
-  and Zoom would need their browser versions; an extension cannot reach desktop apps.
+  camera, hand, leave. A site may answer "not supported", and that pad stays off. Meet and Slack are
+  built. Teams and Zoom would need their browser versions; an extension cannot reach desktop apps.
 - It is installed by hand with Chrome's developer mode. It comes with the package, and
   `fifthwheel --extension` prints its folder. Its manifest pins a `key`, so its id is the same on
-  every install. It asks for no permissions beyond running on `meet.google.com`.
+  every install. It asks for no permissions beyond running on those two sites and in the empty
+  windows that Slack opens.
 - **It is ready for the Chrome Web Store, but not in it.** `tools/pack_extension.py` makes the
   package, and [its page](CHROME-STORE.md) has the texts, the privacy policy and the owner's steps.
   The store gives its own key at the first upload. That key then replaces the pinned one, so that
@@ -817,14 +821,14 @@ It is built and tested on a made-up page only. It has never been tried on a real
 
 Built in `fifthwheel/meeting.py`, and tested with a made-up clock and a made-up extension.
 
-- **It knows only Google Meet calls**, through the extension. It counts from the first report of a call,
+- **It knows only calls in Google Meet and Slack huddles**, through the extension. It counts from the first report of a call,
   so a restart of Fifthwheel during a call starts again at 0. A second open call changes nothing.
 - **Dial 2 sets the planned length:** off, or 5 to 120 minutes in steps of 5. **Dial 3 sets when to
   warn:** 1 to 15 minutes before the end, 5 at the first start. Without a call dial 2 changes nothing.
 - **The warning is one more line among the warnings of every mode's page:** "5 minutes left.", counting
   down, then "Time is up." and how far over. It makes no sound, because the others in the call could
   hear it, and it changes no light.
-- **A gap of less than 60 seconds does not end the call.** Reloading Meet looks like leaving it, and
+- **A gap of less than 60 seconds does not end the call.** Reloading the page looks like leaving it, and
   joining again takes some seconds. The price: a new call within those 60 seconds goes on with the old
   time and length. Longer would make that more likely when one meeting follows another.
   During the gap the page shows the time only while the extension is lost, because the call may still be
@@ -885,7 +889,7 @@ with made-up calendars only.
 - **Which link:** the first one that is allowed (section 7), looking at the calendar's own fields first:
   `X-GOOGLE-CONFERENCE`, `CONFERENCE`, `X-MICROSOFT-SKYPETEAMSMEETINGURL`, then `URL`,
   `LOCATION`, and the description last, because it often has other links.
-- **Pad 4 is Join** in Call mode, while no Meet call is open and the extension was not lost in one.
+- **Pad 4 is Join** in Call mode, while no call is open and the extension was not lost in one.
   A press opens the link in the default browser and does nothing more. Joining is a click in Meet.
   A second press within 3 s does nothing. For 5 s the page says "Opening the meeting in your browser".
   It does not say that it opened, because the browser gives no answer.
@@ -898,6 +902,37 @@ with made-up calendars only.
   need they take about 8 MB, a third of it time zones. Only the reader loads them. The LGPL
   allows use from a program with another licence; the package does not contain them.
 
+### 6.7 Slack huddles
+
+Built from what other open projects say about Slack's page, and tested on a made-up one. The same
+rules, timer and code as for Meet apply (`call.js`); only `slack.js` knows Slack.
+
+- **A huddle has its own window**, which starts as `about:blank` and is filled by the Slack tab. The
+  manifest's `match_about_blank` lets the script in. It covers only empty windows that Slack
+  itself opens, so it needs no further permission.
+- **One huddle is one call.** The Slack tab shows a leave button for the same huddle, but no
+  microphone or camera. So "in a call" means the leave button and at least one of those two in one
+  window. If Slack ever shows them in two windows, that counts as two calls, and Fifthwheel can only
+  mute.
+- **The timer in the huddle window** may be slower than in Meet when the window is hidden for long.
+  Chrome spares pages in a WebRTC call, but the sound of a huddle is said to run in the Slack tab.
+  Only a real huddle can tell.
+- **Slack must be in English.** Its buttons are found by structure, but their state is only in their
+  label, such as "Unmute microphone". In another language the state is unknown: pad 1 then mutes
+  the system microphone, and nothing in Slack is pressed. The microphone's icons do not help,
+  because two projects read them in opposite ways.
+- **Slack's keyboard shortcuts are not used.** They switch without showing which way.
+- **Raise hand is not supported.** In Slack it is a sticker from a menu. Pad 4 says "Not in Slack".
+- **Closing the huddle window** ends the call for Fifthwheel. If that cuts off push-to-talk, the
+  system microphone is muted. If the huddle goes on in the Slack tab, Fifthwheel does not know: Slack may still hear
+  the player, and pad 1 mutes only the system microphone. Music comes
+  back, the focus timer may sound and pad 4 can be Join. Only a real huddle can tell whether it goes on.
+- **What acts on "in a call" does the same as in Meet:** Call mode opens, the meeting timer counts, music and games
+  go down, and the focus timer is silent. Slack and Chrome are never turned down (section 3), so the huddle itself stays as loud.
+- **Pad 4 is never Join in a huddle,** also shortly before a meeting. That would open a second call beside the first.
+- **A Meet call and a huddle at once** are two calls: mute and camera off act on both, and nothing
+  else works until one is left.
+
 ## 7. Safety and privacy
 
 - The server listens on 127.0.0.1 only and rejects requests with another `Host` or a
@@ -905,7 +940,7 @@ with made-up calendars only.
   without permission from the server.
 - The extension connects by WebSocket to the same address. The server accepts it only with
   the extension's pinned id as `Origin`, which a web page cannot fake. The worker opens the
-  connection, because one opened from the Meet tab would carry Meet's origin. That id opens only
+  connection, because one opened from the call's page would carry that site's origin. That id opens only
   the extension's own address, and nothing else opens that one, not even Fifthwheel's page.
 - The network can report session events and call state, and read the display. Call state can
   open Call mode (unless `auto_call_mode` is off), can cause a mute and can turn music and games
@@ -914,7 +949,7 @@ with made-up calendars only.
   unmute it. This assumes other programs run by the same user are trusted.
 - The tray icon can open the page and quit, and only programs of the same user can reach it, over
   D-Bus. The server has no address for either.
-- The extension sends button states and the number of open calls. It never reads or sends
+- The extension sends button states, the number of open calls and which of the two sites each is on. It never reads or sends
   names, chat, meeting titles or links.
 - **The calendar's address is a secret:** whoever has it can read the whole calendar. It is only in the
   config file and in memory. It is never on the page, in the log, in an error, in a program's arguments or in
@@ -1231,6 +1266,15 @@ where it is code.
 | Mac: the README says that the microphone is always unknown, but Google Meet can confirm a mute | Fixed |
 | Mac: the page did not say that Code cannot show windows | Fixed |
 | Mac: without the extension, the page said that mute acts on the system microphone | Fixed, with a test |
+| Slack: closing the huddle window, or a slow timer in it, leaves the microphone live but shown as muted | Not so: without the window, the page shows the system microphone. A mute that Slack does not confirm in 1.5 s mutes the system microphone, and a test holds that |
+| Slack: a camera button in the Slack tab would make one huddle two calls | Declined: Fifthwheel could then only mute, which is safe. It is on the list for the first real huddle |
+| Slack: a call without a site name is taken for Google Meet | Declined: only the version before Slack leaves the name out, and it knew only Meet |
+| Slack: the short description leaves out that the site is sent | Fixed |
+| Slack: the guide does not say that Slack may still hear the player after its window is closed | Fixed, here too |
+| Slack: a slow timer in a hidden window keeps hold to talk open after the pad is let go | Not so: letting go sends a mute at once, and without an answer in 1.5 s the system microphone is muted, with a test |
+| Slack: this design leaves out the empty windows that the extension runs in | Fixed, and a test holds the manifest to it |
+| Slack: the guide says that pad 4 does nothing in a huddle | Fixed: the page says that it cannot |
+| Slack: a huddle counted twice would also lose pad 5 | True, and accepted: mute still works, and Slack's own button leaves |
 | Mac login: installing it again shows a command that launchd refuses | Fixed: it first says to unload the old one, with a test |
 | Mac login: the remove command says "stopped" when nothing ran | Fixed, with a test |
 | Mac microphone: a device that does not say how many channels it has is left out, so "muted" could be wrong | Fixed: it counts, and is unknown |

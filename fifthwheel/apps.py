@@ -53,12 +53,12 @@ def load(path: Path) -> Apps:
 
 
 def auto_call_mode(path: Path) -> bool:
-    """Whether a Meet call opens Call mode."""
+    """Whether a call in Meet or Slack opens Call mode."""
     return _switch(path, "auto_call_mode", "A call opens Call mode")
 
 
 def quiet_in_calls(path: Path) -> bool:
-    """Whether music and games go down during a Meet call."""
+    """Whether music and games go down during a call in Meet or Slack."""
     return _switch(path, "quiet_in_calls", "A call turns music and games down")
 
 

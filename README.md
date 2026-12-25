@@ -41,16 +41,16 @@ These are the real screens, with made-up sessions, meetings and marks.
 | Call | Code |
 |---|---|
 | ![Call mode: a large Muted sign, the sound devices, the time to the next meeting, a meeting timer and marks from the call](https://raw.githubusercontent.com/grinco/fifthwheel/main/docs/images/call.png) | ![Code mode: one coloured card for each Claude Code session, quick actions and a focus timer](https://raw.githubusercontent.com/grinco/fifthwheel/main/docs/images/code.png) |
-| Mute, push-to-talk and camera in Google Meet, through a small Chrome extension. Without a call, the pad mutes the system microphone. Not used in a real call yet | One pad for each Claude Code session: working, needs you, done or error. Quick actions send common prompts. Not tried with real sessions yet |
+| Mute, push-to-talk and camera in Google Meet and Slack huddles, through a small Chrome extension. Without a call, the pad mutes the system microphone. Not used in a real call yet | One pad for each Claude Code session: working, needs you, done or error. Quick actions send common prompts. Not tried with real sessions yet |
 
 | Also | What it does |
 |---|---|
 | Headset or speakers | In Call mode, dial 1 moves the sound to another device, also during a call |
 | [Meeting timer](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#call) | How long the call has lasted, and a warning before its planned end |
-| Quiet during calls | Spotify and games go down in a Google Meet call and come back after it |
+| Quiet during calls | Spotify and games go down in a call in Google Meet or Slack and come back after it |
 | [Next meeting](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#the-next-meeting) | The minutes until it starts, and a pad that opens its page. Off until you give it your calendar's address |
 | [Focus timer](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#focus-timer) | Minutes of work and then a break, with two soft notes |
-| [A sound when Claude needs you](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#the-sound-when-claude-needs-you) | One soft note after a session has waited 5 seconds for an answer, but not while you play in Jam or Lessons, nor in a Google Meet call if you have the extension |
+| [A sound when Claude needs you](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#the-sound-when-claude-needs-you) | One soft note after a session has waited 5 seconds for an answer, but not while you play in Jam or Lessons, nor in a call in Google Meet or Slack if you have the extension |
 | [Your own prompts](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#add-your-own-prompts) | More sets of quick actions, from a text file |
 
 These are new. They were tested with made-up devices, apps, calls, calendars and sessions, and nobody has
@@ -238,7 +238,7 @@ After a change to `fifthwheel/static/icon.svg`, `uv run tools/icons.py` draws th
 
 The tests use a fake MiniLab and play nothing aloud. Those for the tray icon use a private D-Bus. Those for the mixer
 start a private audio system, so they cannot change your volumes. Those for the
-[Chrome extension](https://github.com/grinco/fifthwheel/blob/main/fifthwheel/extension/README.md) use a headless Chrome with a made-up Meet page. Those for
+[Chrome extension](https://github.com/grinco/fifthwheel/blob/main/fifthwheel/extension/README.md) use a headless Chrome with made-up Meet and Slack pages. Those for
 Code start their own GNU screen and tmux sessions with a made-up Claude. Without the sounds, a MIDI system,
 PipeWire, Chrome, `dbus-daemon`, GNU screen or tmux some are skipped, but not in CI. On a Mac, run
 the files that the `mac` job in [ci.yml](https://github.com/grinco/fifthwheel/blob/main/.github/workflows/ci.yml) names.

@@ -13,7 +13,9 @@ from test_app import running, until
 import fifthwheel.app as program
 from fifthwheel.apps import APPS, App
 from fifthwheel.audio import CHROME, GAMES, MIC, OTHERS, SLACK, SPEAKERS, SPOTIFY, Audio, Target
+from fifthwheel.calendar_reader import Meeting
 from fifthwheel.device import DialAt, decode
+from fifthwheel.focus import BREAK, FOCUS
 from fifthwheel.meet import ORIGIN
 from fifthwheel.quiet import GRACE_SECONDS, LOST_SECONDS, SETTLE_SECONDS, TRIES, Quiet, quiet_dials
 
@@ -437,9 +439,10 @@ async def test_turned_off_it_does_nothing(desk):
     assert not desk.pipewire.writes
 
 
-async def test_the_browser_of_the_call_stays_even_on_the_spotify_dial():
-    desk = Desk(apps=APPS | {SPOTIFY: App("Chrome", frozenset({"chrome"})), CHROME: App("None")})
-    call = desk.pipewire.play("Chrome", SPOTIFY)
+@pytest.mark.parametrize("name", ["Chrome", "Slack"])
+async def test_what_a_call_is_heard_through_stays_even_on_the_spotify_dial(name):
+    desk = Desk(apps=APPS | {SPOTIFY: App(name, frozenset({name.lower()})), CHROME: App("None")})
+    call = desk.pipewire.play(name, SPOTIFY)
     await desk.run(2, calls=1)
     assert desk.pipewire.level(call) == 1.0
 
@@ -543,6 +546,63 @@ async def test_a_call_through_the_whole_app(private, unused_tcp_port, tmp_path):
         assert chosen != ("14%", True)
         assert app.view()["quiet"] == ""
     assert spotify(private) == chosen
+
+
+async def test_a_huddle_in_slack_does_what_a_meet_call_does(
+    private, unused_tcp_port, tmp_path, monkeypatch
+):
+    """Everything that acts on a call, in the running app. The test plays the extension."""
+    monkeypatch.setattr("fifthwheel.modes.IGNORE_SECONDS", 0)
+    opened, chimes = [], []
+    monkeypatch.setattr("fifthwheel.next_meeting.open_link", opened.append)
+    private.play("Chrome", "chrome")
+    private.play("Slack", "slack")
+
+    def volumes():
+        sounds = json.loads(private.pactl("-f", "json", "list", "sink-inputs"))
+        return {
+            s["properties"]["application.name"]: s["volume"]["front-left"]["value_percent"]
+            for s in sounds
+        }
+
+    before = volumes()
+    assert before["Spotify"] == "70%"
+    async with (
+        running(unused_tcp_port, Audio(private.server), data=tmp_path) as (app, fake),
+        aiohttp.ClientSession() as session,
+    ):
+        monkeypatch.setattr(app.synth, "chime", chimes.append)
+        soon = time.time() + 300
+        app.meeting.meetings = [Meeting(soon, soon + 60, "https://meet.google.com/abc-defg-hij")]
+        assert app.call.pads()[4].label == "Join Meet"
+        url = f"http://127.0.0.1:{unused_tcp_port}/extension"
+        chrome = await session.ws_connect(url, origin=ORIGIN)
+        await chrome.send_json({"calls": []})  # Slack is open, without a huddle
+        await until(lambda: app.link._open)
+        await asyncio.sleep(1)
+        assert app.modes.current is app.jam
+        assert (volumes(), app.view()["call"]["timer"]) == (before, "")
+        await chrome.send_json({"calls": [IN_CALL[0] | {"site": "Slack", "hand": "none"}]})
+        await until(lambda: app.modes.current is app.call)
+        await until(lambda: volumes()["Spotify"] == "14%")
+        assert volumes() == before | {"Spotify": "14%"}
+        assert app.view()["call"]["timer"] == "Call: 0 min"
+
+        pad = app.call.pads()[4]
+        assert (pad.colour, pad.role, pad.label) == ("off", "Not in Slack", "Raise hand")
+        fake.pad(4)
+        await until(lambda: "cannot raise a hand in Slack" in app.call.notice)
+        assert not opened
+
+        focus = app.code.focus
+        focus.focus.set(1)
+        focus.running, focus._length, focus._since = FOCUS, 5, -1e9
+        await until(lambda: focus.running == BREAK)
+        assert not chimes
+
+        await chrome.send_json({"calls": []})
+        await until(lambda: app.modes.current is app.jam)
+        await until(lambda: volumes() == before)
 
 
 async def test_stopping_in_a_call_turns_it_up_again(private, unused_tcp_port, tmp_path):
