@@ -29,7 +29,8 @@ function drawLessons(root, state) {
   keyboard.setAttribute("role", "img");
   keyboard.setAttribute("aria-label", named ? `Keyboard, marked keys: ${named}` : "Keyboard");
   const marked = state.keys.find((key) => key.name)?.kind;
-  const caption = { press: "Press the marked keys", sounds: "The notes you hear" }[marked] ?? "";
+  const caption = state.practising ? "All keys sound. The marked ones are the chord"
+    : { press: "Press the marked keys", sounds: "The notes you hear" }[marked] ?? "";
 
   // The count, large. The current beat is filled in and the others are outlines.
   const count = state.count && make("div", "lesson-count",

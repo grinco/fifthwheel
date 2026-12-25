@@ -598,8 +598,8 @@ Tested in software only: nobody has learned a song with it yet.
 - **Practice, pad 15,** plays the drums and the bass of the song round after round, in any step and after the same count-in, until
   it is pressed again. No chord sounds by itself. The player plays them on the pads or the keys, and the counter and the
   marked keys show what comes. Nothing is a mistake and no step gets a tick. The bass follows the song and not
-  the player (`Sound.bass_song`), so a wrong chord never moves it. The keys of the chord now and of the next one sound,
-  so that an early change is heard. Pads 13 and 14, a step, a song or a mode change also end it.
+  the player (`Sound.bass_song`), so a wrong chord never moves it. Every key sounds. The marked ones are the chord, as a
+  help: silent keys felt like a fault to the player here (issue #159). They stay in Jam and in the steps Root and Chords. Pads 13 and 14, a step, a song or a mode change also end it.
 - **Pads, Root and Chords have no counter while the player plays,** because there the song waits.
 - **The drums** play one plain beat on the standard kit, whatever Jam used before. Practice has the first beat of Rock, because it has a bass line.
 - **Sound and picture:** the drum sequencer plays the clicks and drums, and Lessons keeps the time
