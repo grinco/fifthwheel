@@ -246,10 +246,10 @@ real call.
 | Dial 1 | Turn the wheel to a new key. Tap: sticky or held chords | Unused | Select session | The device that sound comes out of (section 6.5) |
 | Dial 2 | Tempo | Tempo | Focus timer | Planned length of the call (section 6.4) |
 | Dial 3 | Drum volume | Drum volume | Focus break length | Minutes before the end to warn |
-| Dial 4 | Chord volume | Chord volume | "Needs you" alert volume | Not built: type of the last mark |
+| Dial 4 | Chord volume | Chord volume | Not built: "Needs you" alert volume | Not built: type of the last mark |
 | Dial 5 | Keys volume | Keys volume | Quick action set | Unused |
-| Dial 6 | Tone | Unused | Keys volume | Unused |
-| Dial 7 | Strum speed | Unused | Page brightness | Not built: page brightness |
+| Dial 6 | Tone | Unused | Not built: keys volume | Unused |
+| Dial 7 | Strum speed | Unused | Not built: page brightness | Not built: page brightness |
 | Dial 8 | Bare, full or seventh chords | Unused | Unused | Unused |
 
 **The second row is a mixer, the same in every mode**, in a call or not:
@@ -925,7 +925,7 @@ Each stage is usable on its own. The order can change after stage 1.
 | 2. Mixer and system mute | Second dial row, mute and the mode menu (built), then push-to-talk, marks | Pad and PipeWire agree whichever changes first; a crash or mode change during push-to-talk leaves the mic muted |
 | 3. Meet extension | Mute and camera, then hand and leave | Used on real calls for one day before stage 4. Pad and Meet agree on mute and camera whichever is pressed first; stopping the extension, the worker or Fifthwheel during push-to-talk leaves the user muted; stopping the extension with the camera on shows the warning |
 | 4. Code | Session lights and quick actions (built, not yet tried with real sessions) | Two live sessions show correct states; every refusal rule is tested |
-| 5. Lessons | Eight songs, from pads to real chords (built) | A beginner learns one of them start to finish |
+| 5. Lessons | Eighteen songs, from pads to real chords (built) | A beginner learns one of them start to finish |
 
 | Stage 0 question | If the answer is bad |
 |---|---|
@@ -1237,3 +1237,6 @@ where it is code.
 | Next meeting: reading the calendar could end without a word | Not so: it runs in the app's task group, so an error there stops the app with a message, and systemd starts it again |
 | Next meeting: pad 4 can change from raise hand to Join without a call starting or ending | Not so, with a test. But news from the calendar just after a call ended, or just before one began, got past the 1 s pause. Fixed: the pause no longer depends on a meeting |
 | Next meeting: a protocol, and a class that does nothing, for a missing calendar | Declined: there is one implementation, and it does nothing without an address |
+| Documents: the README says Linux and the guide says that a Mac works too | Not so: the README says next that not everything works on a Mac, and the guide links there |
+| Documents: the new README table reads as if Spotify, games and the sound device were tried for real | Fixed: it says that nobody has used these features for real, and names dial 1 |
+| Documents: the guide's steps for the menu leave out Repeat | Not so: step 2 names pads 6 and 14, in Jam |
