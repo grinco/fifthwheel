@@ -498,7 +498,11 @@ def test_the_tab_is_what_the_bass_of_practice_plays(lessons, song):
     (plays,) = [c[1] for c in lessons.sound.take() if c[0] == "bass_song" and c[1]]
     line = LINES[PRACTICE_BEAT]
     opens = {"G": 43, "D": 38, "A": 33, "E": 28}
-    for i in range(len(song.round)):
+    beats_later(lessons, -2)
+    early = lessons.view()["stand"]
+    beats_later(lessons, 0)
+    assert early["tab"] == lessons.view()["stand"]["tab"]  # in the count-in it is the first chord
+    for i in [*range(len(song.round)), len(song.round)]:  # and once more from the start
         beats_later(lessons, i * song.beats)
         tab = lessons.view()["stand"]["tab"]
         assert [row["string"] for row in tab] == list(opens)
@@ -524,3 +528,5 @@ def test_the_bass_of_practice_can_be_off_for_a_real_one(lessons):
     )
     press(lessons, 16)
     assert plays(0)
+    practise(lessons)  # ends it, so there is no bass to speak of
+    assert lessons.view()["stand"]["beat"] == f"{lessons.bpm} BPM"

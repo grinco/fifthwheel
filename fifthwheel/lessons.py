@@ -524,6 +524,7 @@ class Lessons:
         now, then = song.round[place], self._chord_of(place + 1)
         change = self._place_in_song()
         after = f"Then {then.name}"
+        own_bass = "" if not self.practising else "With bass, " if self.bass else "Without bass, "
         if goes_on and not plays:
             after = f"Starts in {-(self.half // 2)}"
         elif plays:
@@ -533,7 +534,7 @@ class Lessons:
         return {
             "key": song.title,
             "style": f"Key of {song.key}",
-            "beat": f"{'With' if self.bass else 'Without'} bass, {self.bpm} BPM",
+            "beat": f"{own_bass}{self.bpm} BPM",
             "title": "Play now" if plays else "Get ready" if goes_on else "Next chord",
             "after": after,
             "chord": now.name,
