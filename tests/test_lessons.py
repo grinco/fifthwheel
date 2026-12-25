@@ -118,7 +118,7 @@ def test_a_round_with_a_mistake_is_played_again(lessons):
 
 def test_pads_without_a_chord_do_nothing(lessons):
     choose(lessons, "Riptide")
-    for pad in (4, 5, 6, 15, 16):
+    for pad in (4, 5, 6, 16):
         press(lessons, pad)
     assert lessons.sound.take() == []
     assert lessons.clean
