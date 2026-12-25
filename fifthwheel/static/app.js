@@ -48,6 +48,8 @@ function draw(state) {
   $("claude-rest").textContent = state.claude?.rest ?? "";
   $("warnings").textContent = warnings.join(" ");
   $("warnings").hidden = !warnings.length || state.mode === "Call"; // Call shows them itself
+  $("recording").textContent = state.recording;
+  $("recording").hidden = !state.recording;
   $("quiet").textContent = state.quiet;
   $("quiet").hidden = !state.quiet;
   $("dials").style.setProperty("--count", state.dials.length);

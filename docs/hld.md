@@ -25,7 +25,7 @@ useful for detail but is no longer the plan.
 6. A stray touch never does harm.
 
 **Not in this version:** volumes of single apps on a Mac, SSH, call apps other than Google Meet and
-Slack in Chrome, desktop call apps, recording. See section 9.
+Slack in Chrome, desktop call apps, recording anything but Fifthwheel's own sound. See section 9.
 
 ## 2. Shape
 
@@ -45,6 +45,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
 | Modes | Decides what each control does now. Pure logic: events in, commands out |
 | Music | Styles, chords, safe notes, and guitar and bass shapes. Pure logic |
 | Sound | FluidSynth as a library in the same process. Its own sequencer plays the beat |
+| Recorder | Writes what Jam plays to a sound file (section 4.2) |
 | Sessions | Turns hook events into one state per Claude session |
 | Desktop | Reads and sets system mute and volumes; types quick actions into GNU screen or tmux |
 | Calls | Talks to the extension, and falls back to system mute when no call can be controlled |
@@ -124,7 +125,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   - Call: how many minutes before the end the meeting timer warns, not the length of a call.
   - Focus timer: the two lengths. Never that it counts, so nothing starts by itself.
   - Code: the volume of its sound and the brightness of the page.
-  - Not remembered: that anything played, the mode, any mute, and the microphone, calls, other apps
+  - Not remembered: that anything played or was recorded, the mode, any mute, and the microphone, calls, other apps
     and Claude sessions. A start is silent and opens Jam.
   - A song goes by title and artist, in small letters, so the list may change. Steps done stay in the file even when
     their song is gone, because it may come back.
@@ -172,6 +173,8 @@ the next, and pads 9-16 repeat them, so the bank does not matter. The current mo
 others blue and the rest dark. From Jam, pad 6 is there too: it repeats the chords (section 4) and
 stays in Jam. Press a pad to choose. The menu closes 2 s after it opened, or
 when a mode is chosen.
+
+From Jam, pad 7 is there too: it starts or stops a recording (section 4.2).
 
 - **A tap on dial 1 shorter than half a second belongs to the mode.** In Jam it switches between
   sticky and held chords. Opening the menu never counts as a tap.
@@ -337,7 +340,7 @@ The meeting timer in Call never makes a sound (section 6.4).
 - **Chords can repeat by themselves,** so that both hands are free for the keys (`repeat.py`). Tested in
   software only.
   - **The control** is pad 6 or 14 in the menu of dial 1, while Jam is the current mode: "Repeat" in cyan,
-    then "Stop repeating" in white. It never stops the music. Pads 5 and 7 stay free.
+    then "Stop repeating" in white. It never stops the music. Pad 5 stays free.
   - **What repeats** is what was played over the beat, each chord on its nearest beat, in whole bars from
     the bar of the first chord. When the last bars are the same round twice, of 1, 2, 4, 8 or 12 bars,
     it is one of them, so an early mistake drops out. A round that has begun again also counts once.
@@ -549,6 +552,51 @@ do not write them out.
 Left out: Seven Nation Army, which is a riff more than chords. Hallelujah, because it counts in 6 and the
 drums count in 4. Hit the Road Jack, because the length of each chord could not be confirmed. The
 lengths of Bad Moon Rising are now confirmed, but it was not needed for this list.
+
+### 4.2 Recording
+
+Jam can be recorded to a sound file. Tested in software only.
+
+- **The control** is pad 7 or 15 in the menu of dial 1, while Jam is the current mode: "Record" in cyan,
+  then "Stop recording" in white. Nothing else starts one.
+- **How:** everything Jam plays goes to FluidSynth as notes and settings. `tape.py` writes these down
+  with the time of the sound card's clock. While recording, a thread (`recorder.py`) plays them on a second FluidSynth that has
+  no sound card, and writes what that gives. Chords, keys and drums are in it, and any part added later. A drum hit or
+  chord that is planned ahead goes on the tape only when its time has come, so a cancelled one is never in the file.
+- **Delay of the keys:** the sound card's thread does no extra work. But Python runs one thread at a time, so the
+  recorder can hold up the app's loop. While recording, it is asked to let go after 0.5 ms in place of Python's
+  usual 5 ms. Measured with a private PipeWire on a computer busy with other work: the usual wake-up was as
+  early as without a recording, and about 1 in 100 came 0.3 to 2.5 ms later. Not measured with a real sound card.
+- **Only Fifthwheel's own sound** can be in the file, because the recorder opens no microphone, no
+  sound device and no stream of PipeWire. Its only input is that list of notes. The chime of the focus timer and the sound of Code are left
+  out, because they are no music.
+- **What is heard does not change.** The second synth has no part in it. A test compares the
+  sound with and without a recording: every sample is the same.
+
+| Way | Measured | Outcome |
+|---|---|---|
+| A second synth with the same notes | While it records, 7% more of one processor core and 17 MB of memory. A key reaches the synth in 0.07 ms, as without it | Chosen. Nothing in it needs Linux, but nobody has tried it on a Mac |
+| FluidSynth's sound through a function of ours (`new_fluid_audio_driver2`) | In Python: 0.05 ms for each block of 2.7 ms, but 5.2 ms when another thread of Python was busy, and three of four blocks were missing | No. In C it could work, but then installing needs a compiler |
+| PipeWire's `pw-record` on Fifthwheel's own stream | When that stream ended, WirePlumber joined the recorder to the speakers, where every other app is heard too. After a kill the file said that it was empty | No. It also follows the volume, and does not work on a Mac |
+
+- **The file** is a WAV with 48 kHz, 16 bits and stereo, which any player and GarageBand open: 11.5 MB a
+  minute. It is called `Fifthwheel 2026-12-25 14.30.05.wav` and is in the folder `Fifthwheel` of the player's music folder, which
+  `user-dirs.dirs` names, or else `~/Music`. If the name is taken it gets a number. No file is ever overwritten.
+- **It begins with the press,** also in the middle of a jam. A chord or key that already sounds is in it from its first moment,
+  as if struck 2 s earlier. Drum hits from before are not. After the end, the last notes get 3 s to fade.
+- **Volume and mute:** dial 16, the speakers and the mute do not change the file, so nobody loses a jam to a
+  volume that was low. While Fifthwheel is muted, the page says that the file is not. All other dials do change it.
+- **Loudness:** the file has a volume of its own, twice the loudest of dial 16. The first settings then give peaks at about half of full scale.
+  Louder places are turned down 50 ms before they come, to 95% of full scale, and the volume rises again by 1 dB a second. So
+  nothing clips, tested with 25 keys and every volume at full.
+- **It ends** with pad 7, another mode, a call that opens Call mode, a lost MiniLab or a normal stop. All but pad 7 end the music too, so nothing is
+  lost. If it went on in a call, the page would say "Recording", as if the call were recorded. Each start makes a new file. After a restart nothing records.
+- **It ends by itself** after 60 minutes, which is 690 MB, or when less than 1 GB is free on the disk, and does not start then either. The music
+  goes on, and the page says why it ended.
+- **After a crash** the file can be played, up to about 0.2 s before the crash. After each piece of sound the length at the front is
+  written again. The same holds when a write fails. When the computer itself loses power, the last half minute may be missing.
+- **The page** says "Recording 3:12" and how to stop, on a line of its own under the header, and so does `/guitar`. Afterwards it names the folder and the file: in
+  Jam until the next recording, elsewhere for a minute. There is no link, and the server never gives out the file.
 
 ## 5. Code
 
@@ -978,6 +1026,8 @@ rules, timer and code as for Meet apply (`call.js`); only `slack.js` knows Slack
 - **No link opens by itself.** Only a press of pad 4 opens one, with `xdg-open` and without a shell.
   systemd would write the link in its log as the name of the service, so the service gets another name,
   and what the browser prints is thrown away.
+- A recording holds only what Fifthwheel played (section 4.2). It stays on this computer. The server never gives
+  it out, and nothing from the page or the network can start one.
 - What the player set stays in one file on this computer (section 2). It holds song titles, and
   nothing about the microphone, calls or Claude. A second one, `quiet.json` (section 3), holds names
   of apps and their volumes from before a call.

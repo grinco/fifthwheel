@@ -3,6 +3,7 @@
 import ctypes
 import ctypes.util
 import os
+from array import array
 from collections.abc import Callable
 from pathlib import Path
 
@@ -10,6 +11,7 @@ from . import system
 from .beats import BEATS, KITS, LEAD_SECONDS
 from .instruments import INSTRUMENTS
 from .setup import SOUNDFONT
+from .tape import Call, Tape
 
 USUAL_BREW = "/home/linuxbrew/.linuxbrew"
 if system.MAC:  # Apple's own chips, or Intel
@@ -41,6 +43,9 @@ _lib.fluid_sequencer_remove_events.restype = None
 _lib.fluid_synth_set_gen.argtypes = [
     ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_float,
 ]  # fmt: skip
+_lib.fluid_synth_write_float.argtypes = [
+    ctypes.c_void_p, ctypes.c_int, *[ctypes.c_void_p, ctypes.c_int, ctypes.c_int] * 2,
+]  # fmt: skip
 
 KEYS, CHORDS, CHORD_PAD, DRUMS, ALERT, CHIME = 0, 1, 2, 9, 14, 15
 ELECTRIC_PIANO, WARM_PAD, VIBRAPHONE, MARIMBA = 4, 89, 11, 12
@@ -55,11 +60,94 @@ TOP_GAIN = 0.58  # with every volume at full, the loudest beat, chord and keys s
 CHIME_NOTES, CHIME_MS, CHIME_HIT = (67, 72), 350, 40  # each note, and how hard it is hit
 ALERT_NOTE, ALERT_MS, ALERT_HIT = 76, 200, 50
 AHEAD_MS = 150
+RATE = 48000
+FILE_GAIN = 2 * TOP_GAIN  # of a recording, so that a usual jam is as loud as other music files
 TOO_LATE_MS = 5  # before it sounds, a chord can no longer be taken back safely
-ANY = -1
+ANY = ALL = -1  # event types, and channels
 
 # Says which chord starts on a beat, if any: its notes, strum in ms and velocity.
 NextChord = Callable[[int], tuple[list[int], int, int] | None]
+
+
+class Player(fluidsynth.Synth):  # type: ignore[misc]
+    """Also writes down on the tape what it plays. The sound is made as without a tape."""
+
+    def __init__(self, gain: float) -> None:
+        super().__init__(gain=gain, samplerate=float(RATE))
+        self.tape = Tape(DRUM_CHANNELS.values())
+
+    def noteon(self, channel: int, note: int, velocity: int) -> None:
+        super().noteon(channel, note, velocity)
+        self.tape.done("noteon", channel, note, velocity)
+
+    def noteoff(self, channel: int, note: int) -> None:
+        super().noteoff(channel, note)
+        self.tape.done("noteoff", channel, note)
+
+    def all_notes_off(self, channel: int) -> None:
+        super().all_notes_off(channel)
+        self.tape.done("all_notes_off", channel)
+
+    def cc(self, channel: int, control: int, value: int) -> None:
+        super().cc(channel, control, value)
+        self.tape.done("cc", channel, control, value)
+
+    def program_select(self, channel: int, font: int, bank: int, program: int) -> None:
+        super().program_select(channel, font, bank, program)
+        self.tape.done("program_select", channel, font, bank, program)
+
+    def filter(self, channel: int, cents: float) -> None:
+        _lib.fluid_synth_set_gen(self.synth, channel, FILTER, cents)
+        self.tape.done("filter", channel, cents)
+
+
+class Sequencer(fluidsynth.Sequencer):  # type: ignore[misc]
+    """Also writes down its plans. `note`, of the chime and the alert, is left out: no music."""
+
+    def __init__(self, tape: Tape) -> None:
+        super().__init__(use_system_timer=False)
+        self.tape = tape
+        tape.clock = self.get_tick
+
+    def note_on(
+        self, at: int, channel: int, note: int, velocity: int, *, source: int, dest: int
+    ) -> None:
+        super().note_on(at, channel, note, velocity, source=source, dest=dest)
+        self.tape.plan(at, source, "noteon", channel, note, velocity)
+
+    def note_off(self, at: int, channel: int, note: int, *, source: int, dest: int) -> None:
+        super().note_off(at, channel, note, source=source, dest=dest)
+        self.tape.plan(at, source, "noteoff", channel, note)
+
+    def cancel(self, source: int, dest: int) -> None:
+        _lib.fluid_sequencer_remove_events(self.sequencer, source, dest, ANY)
+        self.tape.cancel(source)
+
+
+class Copy:
+    """A second synth without a sound card. It plays a tape into memory, at one fixed volume."""
+
+    def __init__(self, soundfont: Path) -> None:
+        self._synth = Player(FILE_GAIN)
+        self._font = self._synth.sfload(str(soundfont))
+
+    def play(self, call: Call) -> None:
+        name, args = call
+        if name == "program_select":  # the sounds may have another number here
+            args = (args[0], self._font, *args[2:])
+        getattr(self._synth, name)(*args)
+
+    def let_go(self) -> None:
+        self._synth.all_notes_off(ALL)
+
+    def render(self, frames: int) -> array[float]:
+        """The next piece of sound: left and right in turn. It may be louder than 1."""
+        sound = (ctypes.c_float * (2 * frames))()
+        _lib.fluid_synth_write_float(self._synth.synth, frames, sound, 0, 2, sound, 1, 2)
+        return array("f", bytes(sound))
+
+    def close(self) -> None:
+        self._synth.delete()
 
 
 class Synth:
@@ -67,7 +155,9 @@ class Synth:
         if not soundfont.exists():
             raise FileNotFoundError(f"No sounds at {soundfont}. Run `fifthwheel --setup`.")
         self._heard = driver is not None
-        self._synth = fluidsynth.Synth(gain=0.4, samplerate=48000.0)
+        self._synth = Player(gain=0.4)
+        self.tape = self._synth.tape
+        self.soundfont = soundfont
         if driver == "pipewire":
             # FluidSynth expects its caller to have started the PipeWire library. By this name,
             # it is the copy that came with FluidSynth, from Homebrew or from the system.
@@ -89,7 +179,7 @@ class Synth:
             self._synth.program_select(channel, self._font, 128, kit)
         self.instrument(0)
 
-        self._sequencer = fluidsynth.Sequencer(use_system_timer=False)
+        self._sequencer = Sequencer(self.tape)
         self._to_synth = self._sequencer.register_fluidsynth(self._synth)
         self._strum = self._sequencer.register_client("strum", lambda *_: None)
         self._beat = self._sequencer.register_client("beat", lambda *_: None)
@@ -202,7 +292,7 @@ class Synth:
         offset = (value - 0.5) * 2
         cents = offset * (TONE_UP if offset > 0 else TONE_DOWN)
         for channel in (CHORDS, CHORD_PAD):
-            _lib.fluid_synth_set_gen(self._synth.synth, channel, FILTER, cents)
+            self._synth.filter(channel, cents)
 
     # Beat
 
@@ -238,6 +328,7 @@ class Synth:
 
     def pump(self) -> None:
         """Schedules the beat a little ahead. Call it every 25 ms or so."""
+        self.tape.beat()
         if self._next_step is None:
             return
         now = self._sequencer.get_tick()
@@ -305,4 +396,4 @@ class Synth:
         self._synth.delete()
 
     def _cancel(self, source: int) -> None:
-        _lib.fluid_sequencer_remove_events(self._sequencer.sequencer, source, self._to_synth, ANY)
+        self._sequencer.cancel(source, self._to_synth)

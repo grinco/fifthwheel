@@ -1,6 +1,7 @@
 """Jam mode. Pure logic: device events in, sound commands and pad state out."""
 
 import math
+import time
 from collections.abc import Callable
 from typing import NamedTuple, Protocol
 
@@ -11,6 +12,7 @@ from .instruments import INSTRUMENTS
 from .memory import QUIET, Saved, is_number
 from .music import Chord
 from .pads import PadState
+from .recorder import Recorder
 from .repeat import Repeat
 from .styles import STYLES, Style
 
@@ -44,6 +46,7 @@ KEY_COUNT = 25
 KEY_NAMES = [music.name(home) for home in range(music.HOME_MIN, music.HOME_MAX + 1)]
 VOLUMES = (3, 4, 5, 16)
 MENU_REPEAT = 6  # the pad in the menu of dial 1
+MENU_RECORD = 7
 REPEAT_HIT = 25  # how hard repeated chords are played, softer than most melodies
 
 
@@ -67,8 +70,9 @@ class Sounding(NamedTuple):
 class Jam:
     name = "Jam"
 
-    def __init__(self, sound: Sound) -> None:
+    def __init__(self, sound: Sound, recorder: Recorder | None = None) -> None:
         self.sound = sound
+        self.recorder = recorder
         self.home = 2  # G
         self.style = STYLES[0]
         self.ringing: Chord | None = None
@@ -139,6 +143,8 @@ class Jam:
 
     def stop(self) -> None:
         """Ends every sound, for a mode change, a lost device or shutdown."""
+        if self.recorder:
+            self.recorder.stop(time.monotonic())
         self._stop_repeating()
         self.repeat.forget()
         self.sound.silence()
@@ -192,9 +198,16 @@ class Jam:
         """What Jam adds to the menu of dial 1."""
         on = self.repeat.on
         label = "Stop repeating" if on else "Repeat"
-        return {MENU_REPEAT: PadState("white" if on else "cyan", "Chords", label)}
+        pads = {MENU_REPEAT: PadState("white" if on else "cyan", "Chords", label)}
+        if self.recorder:
+            on = self.recorder.on
+            label = "Stop recording" if on else "Record"
+            pads[MENU_RECORD] = PadState("white" if on else "cyan", "Sound file", label)
+        return pads
 
     def press_menu(self, number: int) -> None:
+        if number == MENU_RECORD and self.recorder:
+            self.recorder.toggle(time.monotonic())
         if number != MENU_REPEAT:
             return
         if self.repeat.on:

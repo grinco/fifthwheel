@@ -30,6 +30,7 @@ from .next_meeting import NextMeeting, address
 from .outputs import follow_choice
 from .pads import PadState
 from .quiet import Quiet
+from .recorder import Recorder, music_folder
 from .server import Display
 from .sessions import Report
 from .setup import cannot_start, setup
@@ -68,10 +69,14 @@ class Fifthwheel:
         songs: Path | None = None,  # the file with the player's own songs for Lessons
         prompts: Path | None = None,  # and the one with their own prompts for Code
         calendar: str = "",  # its secret address. "" leaves the next meeting out
+        recordings: Path | None = None,  # the folder for them. None leaves recording out
     ) -> None:
         self.synth = synth
         self.audio = audio
-        self.jam = Jam(synth)
+        self.recorder: Recorder | None = None
+        if recordings:
+            self.recorder = Recorder(synth.tape, synth.soundfont, recordings)
+        self.jam = Jam(synth, self.recorder)
         self.mixer = Mixer(self.jam, audio.apps) if audio else Mixer(self.jam)
         if system.MAC:
             self.mixer.idle = "Not on a Mac"
@@ -144,6 +149,11 @@ class Fifthwheel:
             "dials": dials,
             "pads": [{"number": n, **vars(p)} for n, p in sorted(self.pads().items())],
             "call": call,  # for the bar on every mode's page
+            "recording": self.recorder.words(
+                self.modes.current is self.jam, self.jam.muted, time.monotonic()
+            )
+            if self.recorder
+            else "",
             "quiet": self.quiet.words(),
             "claude": self.code.strip() if practising else None,
             "focus": self.code.focus.view(
@@ -337,6 +347,8 @@ class Fifthwheel:
         while True:
             self.synth.pump()
             now = time.monotonic()
+            if self.recorder:
+                self.recorder.tick(now)
             changed = self.modes.tick(now) | self.jam.tick()
             if self.lessons.tick(now) or changed:
                 self._light_changed.set()
@@ -409,6 +421,8 @@ class Fifthwheel:
             await self._end_quiet(self.audio)
         await self._write(self._settings())
         await asyncio.to_thread(self._writer.shutdown)  # waits for the last write
+        if self.recorder:
+            await asyncio.to_thread(self.recorder.close)
         for pad in range(1, 17):
             self.minilab.light(pad, "off")
             await asyncio.sleep(LIGHT_SECONDS)
@@ -443,6 +457,7 @@ async def serve(port: int) -> None:
         songs=songs,
         prompts=prompts,
         calendar=address(file),
+        recordings=music_folder(),
     )
     running = asyncio.create_task(app.run())
     icon = None

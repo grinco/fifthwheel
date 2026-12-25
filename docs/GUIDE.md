@@ -49,6 +49,7 @@ the first pad is 9 and the last is 16. Press it again to go back to 1-8.
 1. Hold dial 1 down until the page shows the menu. You can let go then.
 2. Press pad 1 for Jam, 2 for Lessons, 3 for Call or 4 for Code. In the other bank, use pads 9-12.
    In Jam, pad 6 or 14 [repeats the chords](#let-the-chords-repeat).
+   In Jam, pad 7 or 15 [records what you play](#record-your-jam).
 
 The menu closes by itself after 2 seconds, and you stay in the mode you were in. The name of the mode is at the top
 left of the page.
@@ -93,6 +94,23 @@ The page says "Chords repeat" and which chord comes next.
 - Another key, beat, tempo or a drum fill works as always. A new key begins with the next chord. In another style, your own
   round keeps its pads, and a ready-made one changes to the round of that style.
 
+### Record your jam
+
+1. Hold dial 1 until the menu shows, then press pad 7, "Record". The page says "Recording" and for how long.
+2. Play.
+3. Hold dial 1 and press pad 7 again. The page shows the name of the file.
+
+The files are in the folder **Fifthwheel inside your Music folder**. Each is named after the day and time it began, such as
+`Fifthwheel 2026-12-25 14.30.05.wav`. Open one with any music player, or drag it into GarageBand.
+
+- **Only Fifthwheel is recorded:** the chords, keys and drums. The microphone, a call, other apps and a real guitar
+  in the room are not.
+- **The volume of dial 16 and the mute do not change the file.** The volumes of the drums, chords and keys do.
+- **Going to another mode ends the recording,** and so does a call that opens Call mode, or unplugging the MiniLab. The file is
+  saved each time. To go on, start a new one.
+- **It ends by itself after 60 minutes,** or when the disk is almost full. The page then says so. One minute takes
+  about 12 MB, so delete the files you do not need.
+
 ### All controls in Jam
 
 | Control | Does |
@@ -104,7 +122,7 @@ The page says "Chords repeat" and which chord comes next.
 | Pad 14 | Start or stop the beat |
 | Pad 15 | Tap two or more times to set the tempo |
 | Pad 16 | Next instrument for the keys |
-| Dial 1 | Turn: another key. Tap: sticky or held chords. Hold: the menu, for another mode or to repeat the chords |
+| Dial 1 | Turn: another key. Tap: sticky or held chords. Hold: the menu, for another mode, to repeat the chords or to record |
 | Dial 2 | Tempo |
 | Dials 3, 4 and 5 | Volume of the drums, chords and keys |
 | Dial 6 | Tone: warm, clear or bright |

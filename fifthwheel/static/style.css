@@ -28,6 +28,7 @@ header strong { font-size: 22px; }
 #mic.off, #camera.off { color: var(--text); }
 #mic:not(:empty) ~ #status { margin-left: 0; }
 #warnings { margin: 0; padding: 10px 40px; background: var(--yellow); color: var(--ink); font-weight: 700; }
+#recording { margin: 0; padding: 8px 40px; background: var(--text); color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
 #status { margin-left: auto; color: var(--soft); }
 #status.bad { padding: 6px 14px; border-radius: 8px; background: var(--yellow); color: var(--ink); font-weight: 700; }
 main { flex: 1; display: flex; }
