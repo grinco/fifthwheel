@@ -940,11 +940,11 @@ async def test_a_call_opens_call_mode_and_goes_back_after_it(rig, monkeypatch):
         state = await page.settle()
         assert state["mode"] == "Call"
         await until(lambda: fake.lights == cards(state))
-        fake.pad(6)  # too early for a mark
-        fake.pad(6, down=False)
+        fake.pad(5)  # too early to count for Leave
+        fake.pad(5, down=False)
         fake.keys.send_message(DIAL_9_DOWN)
         await until(lambda: app.mixer.held)  # so the pad before it was seen too
-        assert not app.call.marks
+        assert app.call._leave_until is None
 
         await chrome.close()
         await until(lambda: app.link.lost)

@@ -488,7 +488,7 @@ Fifthwheel itself. It works on the speakers or headset in use, on Linux only. Ot
 
 ## Call
 
-![Call mode in a Meet call: a large Muted sign, the sound devices, the minutes to the next meeting, two marks, the meeting timer, and a line that says Spotify is turned down](images/call.png)
+![Call mode in a Meet call: a large Muted sign, the sound devices, the minutes to the next meeting, the meeting timer, and a line that says Spotify is turned down](images/call.png)
 
 This changes your real microphone. Mute and hold to talk work in any call on this computer, but
 [not on a Mac](../README.md#on-a-mac).
@@ -500,7 +500,6 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
 | Pad 3, Meet and Slack | Camera: hold for half a second to turn it on, press once to turn it off |
 | Pad 4 | In Google Meet: raise or lower your hand, if Meet is in English. In a Slack huddle: the page says that it cannot. While no call is open, shortly before a meeting: [open its page](#the-next-meeting) |
 | Pad 5, Meet and Slack | Leave the call: press twice within 3 seconds |
-| Pads 6, 7 and 8 | Write down the time of an action item, a decision or a question |
 | Dial 1 | Turn: choose the headset, the speakers or another sound device, on Linux only. Hold: the menu |
 | Dial 2, Meet and Slack | How long the call should last: off, or 5 to 120 minutes |
 | Dial 3 | How many minutes before the end the page warns: 1 to 15 |
@@ -509,8 +508,8 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
   open in Chrome, not in Slack's own app, and need the
   Chrome extension: [install it](../fifthwheel/extension/README.md#install) in five steps. With it, pads 1 and 2 also press the mute
   button in Meet or Slack, so you see in the call that you are muted.
-- **This has never been tried in a real Meet call or a real huddle.** Keep the mouse ready the first time, and
-  look at the call itself to see whether you are muted.
+- **The camera and Leave have worked in a real Meet call. A real huddle has never been tried.** Keep the mouse ready the
+  first time, and look at the call itself to see whether you are muted.
 - **Does it work?** Click the extension's icon in Chrome. It says whether Fifthwheel is connected, whether a call is
   open, and which buttons it found.
 - **Slack must be in English.** In another language pad 1 mutes only your system microphone.
@@ -546,8 +545,6 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
   back about 15 seconds after it. The line above the dials says so. Turn dial 12 or 13 if you want
   another volume: it then stays, also after the call. Fifthwheel does not know about other calls. To
   switch this off, put `quiet_in_calls = false` in the same place as `auto_call_mode` above.
-- **Your marks** are in `~/.local/share/fifthwheel/marks/`. They hold the time and the type, nothing
-  that was said.
 
 ### The next meeting
 

@@ -17,13 +17,9 @@ function drawCall(root, state) {
 
   const timer = make("div", "call-timer", make("h1", "", "Meeting timer"), make("p", "", state.meeting.text),
     ...state.meeting.dials.map(drawDial));
-  const marks = make("div", "call-marks", make("h1", "", "Latest marks"));
-  if (!state.marks.length) marks.append(make("p", "", "None yet. Pads 6, 7 and 8 write down the time and a type."));
-  marks.append(make("ul", "", ...state.marks.map((mark) => make("li", "",
-    make("span", "", mark.time), make("strong", "", mark.type), make("span", "", mark.saved ? "" : "Not saved")))));
   const side = make("div", "call-side", ...state.warnings.map((text) => make("p", "call-warning", text)),
     make("p", "call-meeting", ...state.next_meeting.map((text) => make("span", "", text))),
-    make("div", "call-parts", marks, timer));
+    timer);
 
   const output = make("div", "call-output", make("h2", "", "Sound device and its volume, dial 1"));
   if (state.output.text) output.append(make("p", "", state.output.text));

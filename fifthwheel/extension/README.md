@@ -3,7 +3,7 @@
 It lets Fifthwheel mute you, switch the camera, raise your hand (Meet only) and leave, and it
 reports the state of those buttons back.
 
-**It has never been tried on a real Meet call or a real huddle.** The tests use made-up pages with
+**The camera and Leave have worked in a real Meet call. A real huddle has never been tried.** The tests use made-up pages with
 the same button markings.
 
 It runs only on `meet.google.com`, on `app.slack.com` and in empty windows that Slack opens. It talks only to Fifthwheel on this computer (port 8765), and

@@ -56,12 +56,12 @@ it with a real MiniLab yet.
 
 ## More than jamming
 
-These are the real screens, with made-up sessions, meetings and marks.
+These are the real screens, with made-up sessions and meetings.
 
 | Call | Code |
 |---|---|
-| ![Call mode: a large Muted sign, the sound devices, the time to the next meeting, a meeting timer and marks from the call](https://raw.githubusercontent.com/grinco/fifthwheel/main/docs/images/call.png) | ![Code mode: one coloured card for each Claude Code session, quick actions and a focus timer](https://raw.githubusercontent.com/grinco/fifthwheel/main/docs/images/code.png) |
-| Mute, push-to-talk and camera in Google Meet and Slack huddles, through a small Chrome extension. Without a call, the pad mutes the system microphone. Not used in a real call yet | One pad for each Claude Code session: working, needs you, done or error. Quick actions send common prompts. Not tried with real sessions yet |
+| ![Call mode: a large Muted sign, the sound devices, the time to the next meeting and a meeting timer](https://raw.githubusercontent.com/grinco/fifthwheel/main/docs/images/call.png) | ![Code mode: one coloured card for each Claude Code session, quick actions and a focus timer](https://raw.githubusercontent.com/grinco/fifthwheel/main/docs/images/code.png) |
+| Mute, push-to-talk and camera in Google Meet and Slack huddles, through a small Chrome extension. Without a call, the pad mutes the system microphone. The camera and Leave have worked in a real Meet call, and a huddle has not been tried | One pad for each Claude Code session: working, needs you, done or error. Quick actions send common prompts. Not tried with real sessions yet |
 
 | Also | What it does |
 |---|---|

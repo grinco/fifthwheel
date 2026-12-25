@@ -203,10 +203,9 @@ def scenes(app, folder):
     found["call"]["view"] |= {
         "camera": "unknown",
         "microphones": ["A microphone with quite a long name, Analog Stereo", "Webcam Mono"],
-        "warnings": [*WARNINGS, "Hold to talk works only while you are muted.", "The last mark was not saved."],
+        "warnings": [*WARNINGS, "Hold to talk works only while you are muted."],
         "meeting": found["call"]["view"]["meeting"] | {"text": "Call: 62 of 60 min"},
         "next_meeting": ["Next meeting in 10 min, on Google Meet", "Calendar not available"],
-        "marks": [{"time": "10:59", "type": "Action item", "saved": False}] * 6,
         "output": {
             "text": "In use now: A virtual device, volume 100%, muted",
             "message": "The sound device did not change. Try again.",
