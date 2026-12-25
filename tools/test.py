@@ -1,4 +1,4 @@
-"""Runs all tests in three processes beside each other. Fails if any of them fails.
+"""Runs all tests in four processes beside each other. Fails if any of them fails.
 
 Usage: uv run tools/test.py
 """
@@ -7,10 +7,12 @@ import subprocess
 import sys
 import tempfile
 
-EXTENSION = "tests/test_extension.py"
-# Together these are every test, each once. tests/test_app.py must stay in one process.
+APP, EXTENSION = "tests/test_app.py", "tests/test_extension.py"
+# Together these are every test, each once. tests/test_app.py must stay in one process, because its
+# tests would hear each other's made-up MiniLab.
 PARTS = [
-    ["tests", f"--ignore={EXTENSION}"],
+    [APP],
+    ["tests", f"--ignore={APP}", f"--ignore={EXTENSION}"],
     [EXTENSION, "-k", "push_to_talk"],
     [EXTENSION, "-k", "not push_to_talk"],
 ]
