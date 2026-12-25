@@ -16,10 +16,10 @@
 4. **Take over the store's id.** It exists only after this first upload.
    1. In the dashboard, open **Package**, then **View public key**. Put the text between the `BEGIN`
       and `END` lines, as one line, in `"key"` in `fifthwheel/extension/manifest.json`.
-   2. Put the item's id in `ORIGIN` in `fifthwheel/meet.py`, and in step 4 of the
+   2. The dashboard shows the item's id, 32 letters, below its name. Put it in `ORIGIN` in `fifthwheel/meet.py`, and in step 4 of the
       [install steps](../fifthwheel/extension/README.md#install).
    3. Run `uv run pytest tests/test_meet.py tests/test_pack.py`. It fails if the three do not match.
-   4. Merge this, and update Fifthwheel everywhere before anyone installs the store version.
+   4. Merge these three changes, and update Fifthwheel everywhere before anyone installs the store version.
    5. In Chrome, remove the old folder version. Fifthwheel no longer accepts its id.
 5. Fill in the texts below. For visibility, start with **Unlisted**: only people with the link
    find it.

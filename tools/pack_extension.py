@@ -23,7 +23,7 @@ def pack(folder: Path = EXTENSION) -> bytes:
     if unused := {path.name for path in folder.glob("*.js")} - names:
         raise ValueError(f"not in manifest.json: {', '.join(sorted(unused))}")
     # The store can refuse "key", because it gives every extension a key of its own.
-    del manifest["key"]
+    manifest.pop("key", None)
     files = {name: (folder / name).read_bytes() for name in names}
     files["manifest.json"] = (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode()
 

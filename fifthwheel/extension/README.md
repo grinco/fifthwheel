@@ -16,8 +16,9 @@ It is not in the Chrome Web Store yet, so Chrome loads it from a folder.
 1. In the `fifthwheel` folder, copy the extension to your Documents:
 
    ```sh
+   from="$(uv run fifthwheel --extension)"
    mkdir -p ~/Documents/fifthwheel-extension
-   cp -R "$(uv run fifthwheel --extension)/." ~/Documents/fifthwheel-extension
+   cp "$from/manifest.json" ~/Documents/fifthwheel-extension && cp -R "$from/." ~/Documents/fifthwheel-extension
    ```
 
 2. In Chrome, open `chrome://extensions` and switch on **Developer mode**, at the top right.

@@ -824,3 +824,6 @@ where it is code.
 | tmux: typing could be copied to other panes in the last 50 ms | True, and checked again before Enter. The design says so now |
 | tmux: a terminal without a name could not be switched | Not so: tmux names each one after its terminal |
 | tmux: a very long socket path loses the session's window | Cannot happen: Linux allows at most 107 characters |
+| Chrome Web Store: an install command could copy the whole disk if the one before it failed | Fixed: it first copies one file that must be there |
+| Chrome Web Store: no test holds the key and the id together | Not so: `tests/test_meet.py` works out the id from the key |
+| Chrome Web Store: the icons are missing | Not so: they are in the repository, and only the review did not get them |
