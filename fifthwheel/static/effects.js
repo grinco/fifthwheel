@@ -7,7 +7,8 @@ function drawEffects(root, state) {
   const { left, right, top, bottom, most } = CURVE;
   const x = (at) => left + at * (right - left);
   const y = (gain) => (top + bottom) / 2 - (Math.max(-most, Math.min(most, gain)) / most) * ((bottom - top) / 2);
-  const heard = state.on && state.all_on;
+  const failed = state.state && !["On", "Starting"].includes(state.state);
+  const heard = state.on && state.all_on && !failed;
   const chart = svg("svg", { viewBox: "0 0 1200 356", role: "img",
     "aria-label": `Curve: ${state.bands.map((band) => `${band.name} ${band.gain} dB`).join(", ")}` });
   for (const [gain, text] of [[12, "+12 dB"], [0, "Flat"], [-12, "-12 dB"]]) {
@@ -21,10 +22,10 @@ function drawEffects(root, state) {
     svg("circle", { cx: x(band.at), cy: y(band.gain), r: 11, fill: band.gain ? "#f8f3ff" : "#231a2e", stroke: "#f8f3ff", "stroke-width": 3 }),
     svg("text", { x: x(band.at), y: 324, class: "chart-name" }, `${i + 1} ${band.name}`),
     svg("text", { x: x(band.at), y: 348, class: "chart-hertz" }, band.hertz)));
-  const hint = heard ? "Pad 1 turns it off, to compare."
+  const hint = failed ? "You hear the normal sound." : heard ? "Pad 1 turns it off, to compare."
     : `You hear the normal sound. Pad ${state.all_on ? 1 : 7} turns ${state.all_on ? "it" : "all effects"} on.`;
   root.replaceChildren(
-    el("div", "effects-title", el("h1", "", state.effect), el("strong", heard ? "effects-on" : "effects-off", heard ? "On" : state.on ? "On, but all effects are off" : "Off"), el("strong", "", state.curve_name), el("span", "", hint), el("span", "effects-back", "Back: hold dial 1, then pad 8")),
+    el("div", "effects-title", el("h1", "", state.effect), el("strong", heard ? "effects-on" : "effects-off", failed ? "Does not work" : heard ? "On" : state.on ? "On, but all effects are off" : "Off"), el("strong", "", state.curve_name), el("span", "", hint), el("span", "effects-back", "Back: hold dial 1, then pad 8")),
     chart,
-    el("p", "", state.message));
+    el("p", failed ? "effects-failed" : "", failed ? state.state : state.message));
 }

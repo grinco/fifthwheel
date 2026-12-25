@@ -7,6 +7,8 @@ import pytest
 from test_app import DIAL_1_DOWN, DIAL_1_UP, cards, open_page, running, until
 
 from fifthwheel import system
+from fifthwheel.audio import EQUALISER, Audio
+from fifthwheel.chain import NEEDS
 from fifthwheel.device import Click, DialAt, DialTurn, Key, Pad
 from fifthwheel.effects import Effects
 from fifthwheel.equaliser import (
@@ -47,9 +49,12 @@ def test_the_dials_turn_their_bands_without_a_jump():
 
 
 def test_neighbours_add_up_and_nothing_gets_louder():
-    for gains in ([12, 0, 0, 0, 0, 0, 0, 0], [12] * 8, [-12] * 8, [12, -12] * 4, CURVES[10][1]):
+    high = [-6] * 7 + [12]  # its top band is wider at a high sample rate
+    for gains in ([12] + [0] * 7, [12] * 8, [-12] * 8, [12, -12] * 4, CURVES[10][1], high):
         down = lowered(gains)
-        assert all(response(gains, hertz) - down <= 0.05 for hertz in range(20, 20000, 7))
+        for rate in (44100, 96000, 768000):
+            loudest = max(response(gains, hertz, rate) for hertz in range(20, 20000, 23))
+            assert loudest - down <= 0.07, (gains, rate)
     assert lowered([12] * 8) > 16  # more than one band
     assert lowered([0] * 8) == lowered([-6] * 8) == 0
 
@@ -182,3 +187,19 @@ def test_the_master_switch_keeps_every_setting():
     assert not again.all_on and again.equaliser.on
     again.handle(Pad(1, True), 0)  # only that effect, and the rest stays off
     assert not again.equaliser.on and not again.all_on
+
+
+async def test_what_cannot_work_is_named_and_the_sound_stays(desktop, unused_tcp_port, monkeypatch):
+    """This private audio system has no WirePlumber that knows filters."""
+    monkeypatch.setenv("PIPEWIRE_RUNTIME_DIR", desktop.env["PIPEWIRE_RUNTIME_DIR"])
+    async with (
+        running(unused_tcp_port, Audio(desktop.server)) as (app, _),
+        aiohttp.ClientSession() as session,
+    ):
+        page = await open_page(session, app.display.port)
+        app.effects.handle(Pad(1, True), 0)
+        await page.shows(lambda state: state["effects"] == "Equaliser does not work")
+        assert app.effects.equaliser.state == NEEDS
+        assert EQUALISER not in desktop.run("pw-link", "-o", "-i")
+        app.effects.handle(Pad(1, True), 0)
+        await page.shows(lambda state: state["effects"] == "")

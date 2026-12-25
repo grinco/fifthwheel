@@ -31,6 +31,8 @@ YOURS = "Your own"  # the name of a curve that is on no pad
 OWN = {15: "My curve 1", 16: "My curve 2"}
 SPOTS = [20 * 1000 ** (i / 120) for i in range(121)]  # Hz, evenly spread over what one hears
 
+ENDS = (44100, 10**7)  # sample rates: the lowest for music, and one that no sound card has
+
 
 def gain_at(place: float) -> float:
     """dB for a place of the dial from 0 to 1."""
@@ -64,9 +66,11 @@ def response(gains: list[float], hertz: float, rate: int = 48000) -> float:
 def lowered(gains: list[float]) -> float:
     """dB that everything goes down by, so that no tone comes out louder than it went in.
 
-    Bands next to each other add up, so this can be more than the highest band.
+    Bands next to each other add up, so this can be more than the highest band. The high bands are
+    wider at a higher sample rate, so it counts with both ends: 44.1 kHz and no limit at all.
     """
-    return max(0.0, *(response(gains, hertz) for hertz in SPOTS))
+    points = SPOTS + [middle for _, middle in BANDS]
+    return max(0.0, *(response(gains, hertz, rate) for hertz in points for rate in ENDS))
 
 
 class Equaliser:
@@ -74,6 +78,7 @@ class Equaliser:
 
     def __init__(self) -> None:
         self.on = False
+        self.state = ""  # "Starting", "On", or in words what went wrong. chain.py keeps it
         self.dials = [Dial(name, 0.5) for name, _ in BANDS]
         self.own: dict[int, list[float]] = {}  # the saved curves, by pad
         self.message = ""
@@ -190,6 +195,7 @@ class Equaliser:
             "effect": self.name,
             "on": self.on,
             "curve_name": self.curve,
+            "state": self.state,
             "message": self.message or " ".join(hints),
             "bands": [
                 {"name": name, "hertz": hertz_words(hertz), "at": place(hertz), "gain": gain}
