@@ -840,8 +840,8 @@ async def test_an_update_waits_for_the_end_of_the_call(rig):
     # Even if Fifthwheel were wrong about that, the extension knows about its own call.
     rig.link._send({"do": "update"})
     await asyncio.sleep(2)
-    assert rig.link.calls == 1
-    assert not rig.link.lost
+    assert await tab.run("document.documentElement.dataset.version") is None  # not loaded again
+    assert rig.link.calls == 1 and not rig.link.lost
     await tab.run("get('leave').remove()")
     for _ in range(300):
         if await tab.run("document.documentElement.dataset.version") == "9.9.9":
