@@ -25,7 +25,8 @@ class Control {
   }
 
   read() {
-    const value = only(this.button)?.getAttribute(this.attribute);
+    // A label may end with its keys, as in "Raise hand (ctrl + alt + h)".
+    const value = only(this.button)?.getAttribute(this.attribute)?.replace(/ \([^()]*\)$/, "");
     return value === this.on ? true : value === this.off ? false : null;
   }
 

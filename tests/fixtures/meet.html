@@ -7,16 +7,18 @@
   const parts = {
     mic: ["hw0c9", "data-is-muted"],
     camera: ["psRWwc", "data-is-muted"],
-    hand: ["FpSaz", "aria-pressed"],
+    hand: ["FpSaz", "aria-label"],
     leave: ["CQylAd", null],
   };
   let delay = 300; // like the real page, a press shows only after a while
   let deaf = 0; // this many presses do nothing
   const get = (name) => document.querySelector(`[jsname="${parts[name][0]}"]`);
   const value = (name) => get(name)?.getAttribute(parts[name][1]);
+  const HAND = ["Raise hand (ctrl + alt + h)", "Lower hand (ctrl + alt + h)"];
   function flip(name) {
     const [, attribute] = parts[name];
-    get(name).setAttribute(attribute, String(value(name) !== "true"));
+    const next = name === "hand" ? HAND[+(value(name) === HAND[0])] : String(value(name) !== "true");
+    get(name).setAttribute(attribute, next);
   }
   function add(name, state) {
     const button = document.createElement("button");
@@ -38,7 +40,7 @@
   }
   function join() {
     lobby();
-    add("hand", "false");
+    add("hand", HAND[0]);
     add("leave");
   }
   if (location.pathname === "/lobby") lobby();

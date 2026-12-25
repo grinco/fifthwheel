@@ -1308,7 +1308,8 @@ differences.
 Mute and camera come first. Raise hand and leave follow once those two are solid.
 
 - **Lights:** mute and camera are red when off, green when on, and blinking white when
-  unknown. Hand is yellow when raised. Leave blinks red when armed.
+  unknown. Hand is yellow when raised and blue when down. Leave is blue, and blinks red when armed. A
+  hand that is unknown is dark, because a press would do nothing: so each pad that is lit does something.
 - **Turning the camera on takes a half-second hold**; turning it off is one press. A stray
   touch can hide the user but never show them.
 - **Marks** add a time and a type to `~/.local/share/fifthwheel/marks/`, one Markdown file a day.

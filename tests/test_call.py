@@ -14,6 +14,7 @@ from fifthwheel.audio import MIC, OTHERS, Audio, Target
 from fifthwheel.call import Call, marker, mute_if_left_open, watch_camera
 from fifthwheel.device import LIGHT_VALUES, Click, Key, Pad
 from fifthwheel.mixer import Mixer
+from fifthwheel.pads import PadState
 
 
 class Own:
@@ -525,6 +526,8 @@ def test_stop_cancels_what_is_half_done(desk):
 
 def test_hand(desk):
     desk.meet.join()
+    desk.settle()
+    assert desk.call.pads()[4].colour == "blue"
     desk.press(4)
     desk.meet.hand = "up"
     desk.settle()
@@ -533,8 +536,18 @@ def test_hand(desk):
     assert desk.meet.take() == [("hand", True), ("hand", False)]
 
 
-def test_leave_needs_two_presses_in_three_seconds(desk):
+def test_a_hand_that_is_unknown_is_dark_because_a_press_does_nothing(desk):
     desk.meet.join()
+    desk.meet.hand = "unknown"
+    desk.settle()
+    assert desk.call.pads()[4] == PadState("off", "Unknown", "Use the mouse")
+
+
+def test_leave_needs_two_presses_in_three_seconds(desk):
+    assert desk.call.pads()[5].colour == "off"
+    desk.meet.join()
+    desk.settle()
+    assert (desk.call.pads()[5].colour, desk.call.pads()[5].blink) == ("blue", False)
     desk.press(5)
     assert desk.call.pads()[5].blink
     desk.settle(3.1)

@@ -305,7 +305,7 @@ def test_a_press_meant_for_join_does_not_raise_the_hand(desk, opened):
     desk.press(4)  # before the app has looked at the call at all
     assert "press again" in desk.call.view()["warnings"][0]
     desk.settle(0.9)
-    assert pad_4(desk) == ("off", "Down", "Raise hand")
+    assert pad_4(desk) == ("blue", "Down", "Raise hand")
     desk.press(4)
     assert desk.meet.take() == []
     desk.settle(0.2)
@@ -326,7 +326,7 @@ def test_calendar_news_never_changes_what_a_press_means(desk, opened):
     desk.meet.join()
     for desk.call.meeting.meetings in (none, known, none, known):
         desk.settle(2)
-        assert pad_4(desk) == ("off", "Down", "Raise hand")
+        assert pad_4(desk) == ("blue", "Down", "Raise hand")
     # A call ends with nothing to join, and the news comes just after it.
     desk.call.meeting.meetings = none
     desk.settle()
