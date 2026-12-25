@@ -205,6 +205,34 @@ same in every mode. It has been tested with a made-up extension, not yet on a re
 keep the lights of the mode they are in, so outside Call mode the bar is the place to look. It also
 says how long the call has lasted, and its warnings include the one before the planned end (section 6.4).
 
+**Music and games go down during a Meet call** (`quiet.py`) and come back after it. It is tested
+with made-up apps, and tried by hand with the real WirePlumber on a private PipeWire, not yet on a
+real call.
+
+- **What:** the apps of the Spotify dial and the games dial, as the player chose them, go to 20% of
+  the volume they had. On that scale 20% is 42 dB softer: close to silent.
+- **Never touched:** the other dials, the microphone, every mute, and Chrome and Slack, also when
+  the player put one of them on dial 12 or 13. The common browsers related to Chrome count as Chrome.
+- **The player's choice wins.** After a turn of the dial or a change in the desktop, the volume stays,
+  also after the call and for the app's next sound. Two volumes within 0.3% count as the same.
+- **An app that starts to play** goes down after half a second. PipeWire's session manager,
+  WirePlumber, gives a new sound the volume it remembers for the app, but a moment late.
+- **An app closed during the call** would stay quiet, because WirePlumber remembers the low volume
+  (`state-stream.lua` in 0.5.12). So the old volume stays in `~/.local/share/fifthwheel/quiet.json`,
+  and the app gets it back when it next plays after the call at just that low volume. Until
+  Fifthwheel runs again it stays low.
+- WirePlumber's memory goes by kind of sound first ("music", "game"), then by app, and so does the
+  file. An app on another dial that gets the low volume that way is turned up again at once.
+- **No pumping:** after a call nothing goes up for 15 s, for a page that is loaded again or the next
+  call. Without the extension it waits 60 s, because the call may go on.
+- **A stop** turns everything up again. **After a crash** the next start waits 15 s for the call to
+  show up again, then does so. The file is written before a volume goes down; if that fails, nothing
+  goes down.
+- **The file cannot surprise:** it holds the old volumes, and one is used only for an app that is now
+  at 20% of it. A damaged file is ignored.
+- **The page** names the dials that are turned down, above the dials in every mode.
+- `quiet_in_calls = false`, written like `auto_call_mode`, turns it off. On a Mac it does nothing.
+
 | Control | Jam | Lessons | Code | Call |
 |---|---|---|---|---|
 | Pads 1-8 | 6 chords, previous or next style | The song's chords, previous or next song | One Claude session each | Call controls (section 6) |
@@ -798,7 +826,8 @@ before that drops the choice. Linux only: on a Mac the page says that it is not 
   connection, because one opened from the Meet tab would carry Meet's origin. That id opens only
   the extension's own address, and nothing else opens that one, not even Fifthwheel's page.
 - The network can report session events and call state, and read the display. Call state can
-  open Call mode (unless `auto_call_mode` is off) and can cause a mute. Nothing sent to the
+  open Call mode (unless `auto_call_mode` is off), can cause a mute and can turn music and games
+  down (unless `quiet_in_calls` is off). Nothing sent to the
   server can type, unmute the system mic or change any other setting. Only the MiniLab can
   unmute it. This assumes other programs run by the same user are trusted.
 - The tray icon can open the page and quit, and only programs of the same user can reach it, over
@@ -806,7 +835,8 @@ before that drops the choice. Linux only: on a Mac the page says that it is not 
 - The extension sends button states and the number of open calls. It never reads or sends
   names, chat, meeting titles or links.
 - What the player set stays in one file on this computer (section 2). It holds song titles, and
-  nothing about the microphone, calls or Claude.
+  nothing about the microphone, calls or Claude. A second one, `quiet.json` (section 3), holds names
+  of apps and their volumes from before a call.
 - From hooks it keeps only session id, folder name, state, tool name and window, in memory. For
   tmux the window includes the path of its socket. To
   tell sessions apart it also keeps Claude's process number and start time, and which subagent

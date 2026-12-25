@@ -9,7 +9,15 @@ import pytest
 from helpers import FakeSound
 
 from fifthwheel import app as program
-from fifthwheel.apps import APPS, App, auto_call_mode, config_file, describe, load
+from fifthwheel.apps import (
+    APPS,
+    App,
+    auto_call_mode,
+    config_file,
+    describe,
+    load,
+    quiet_in_calls,
+)
 from fifthwheel.audio import CHROME, GAMES, MIC, OTHERS, SLACK, SPOTIFY, Audio, dial_for
 from fifthwheel.mixer import Mixer
 
@@ -107,6 +115,18 @@ def test_auto_call_mode_is_known_and_on_without_a_file(read, tmp_path, caplog):
     assert auto_call_mode(tmp_path / "missing.toml") is auto_call_mode(tmp_path) is True
     read("auto_call_mode = false")
     assert not caplog.records
+
+
+def test_quiet_in_calls_is_read_like_auto_call_mode(read, tmp_path, caplog):
+    file = tmp_path / "config.toml"
+    assert quiet_in_calls(tmp_path / "missing.toml")
+    read("quiet_in_calls = false")
+    assert not quiet_in_calls(file)
+    assert auto_call_mode(file)
+    assert not caplog.records
+    read("quiet_in_calls = 0")
+    assert quiet_in_calls(file)
+    assert "quiet_in_calls" in caplog.text
 
 
 @pytest.mark.parametrize("wanted", [True, False])

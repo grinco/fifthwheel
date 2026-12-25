@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from . import memory, service, service_mac, system
-from .apps import Apps, auto_call_mode, config_file, describe, load
+from .apps import APPS, Apps, auto_call_mode, config_file, describe, load, quiet_in_calls
 from .audio import DEFAULT_MIC, MIC, Audio, Desktop, Target
 from .audio_mac import MacAudio
 from .call import DATA, Call, mute_if_left_open, watch_camera
@@ -27,6 +27,7 @@ from .mixer import OWN, SHOW_SECONDS, Mixer
 from .modes import Mode, Modes
 from .outputs import follow_choice
 from .pads import PadState
+from .quiet import Quiet
 from .server import Display
 from .sessions import Report
 from .setup import cannot_start, setup
@@ -59,6 +60,7 @@ class Fifthwheel:
         other_modes: Sequence[Mode] = (),  # after the built-in ones, in the order of the menu
         data: Path = DATA,  # for the marks, push-to-talk's marker and what is remembered
         auto_call: bool = True,  # a Meet call opens Call mode
+        quiet: bool = True,  # music and games go down during a Meet call
         songs: Path | None = None,  # the file with the player's own songs for Lessons
         prompts: Path | None = None,  # and the one with their own prompts for Code
     ) -> None:
@@ -74,6 +76,9 @@ class Fifthwheel:
         self.call = Call(self.mixer, self.link, data)
         self.auto_call = auto_call
         self.code = Code(own=prompts)
+        self._owed = data / "quiet.json"  # the volumes from before a call
+        apps = audio.apps if audio else APPS
+        self.quiet = Quiet(apps, quiet and not system.MAC, memory.load(self._owed))
         self.lessons = Lessons(synth, self.jam.dials, songs)
         self.modes = Modes([self.jam, self.lessons, self.call, self.code, *other_modes])
         self.display = Display(port, self.link, self._hear)
@@ -133,6 +138,7 @@ class Fifthwheel:
             "dials": dials,
             "pads": [{"number": n, **vars(p)} for n, p in sorted(self.pads().items())],
             "call": call,  # for the bar on every mode's page
+            "quiet": self.quiet.words(),
             "claude": self.code.strip() if practising else None,
             "focus": self.code.focus.view(
                 time.monotonic(), self.modes.current.name, bool(call["in_call"])
@@ -295,6 +301,8 @@ class Fifthwheel:
             mixer.pending.clear()
             for (number, what), value in writes.items():
                 targets = mixer.channels[number].targets
+                if what == "level":
+                    self.quiet.turned(number, targets)
                 if not targets and number == MIC:
                     targets = [Target("source", DEFAULT_MIC, 0, False)]
                 for target in targets:
@@ -304,6 +312,8 @@ class Fifthwheel:
                         await audio.set_level(target, value)
             snapshot = await audio.read()
             mixer.update(snapshot)
+            if await self.quiet.apply(audio, snapshot, time.monotonic(), self._save_owed):
+                self._audio_changed.set()
             if snapshot is None:  # maybe only this once, and nothing else would ask again
                 self._loop.call_later(RETRY_SECONDS, self._audio_changed.set)
             self._light_changed.set()
@@ -336,7 +346,7 @@ class Fifthwheel:
         if changed:
             self._light_changed.set()
             self._changed.set()
-        if self.mixer.pending:
+        if self.quiet.follow(self.link.calls > 0, self.link.lost, now) or self.mixer.pending:
             self._audio_changed.set()
 
     def _follow_focus(self, now: float) -> None:
@@ -352,6 +362,18 @@ class Fifthwheel:
             self.synth.chime(rising=ended == BREAK)
         self._refresh()
 
+    async def _save_owed(self, owed: dict[str, object]) -> None:
+        text = json.dumps(owed, indent=1)
+        await self._loop.run_in_executor(self._writer, memory.save, self._owed, text)
+
+    async def _end_quiet(self, audio: Desktop) -> None:
+        """The last chance to turn music and games up again. The last look confirms it."""
+        self.quiet.end()
+        for _ in range(3):
+            snapshot = await audio.read()
+            if not await self.quiet.apply(audio, snapshot, time.monotonic(), self._save_owed):
+                break
+
     async def _draw(self) -> None:
         while True:
             await self._changed.wait()
@@ -363,6 +385,7 @@ class Fifthwheel:
         self.modes.stop()
         if self.audio:  # nothing writes what the mixer still wants, so this does
             await mute_if_left_open(self.audio, self.data)
+            await self._end_quiet(self.audio)
         await self._write(self._settings())
         await asyncio.to_thread(self._writer.shutdown)  # waits for the last write
         for pad in range(1, 17):
@@ -391,7 +414,13 @@ async def serve(port: int) -> None:
     songs = file.with_name("songs.toml")
     prompts = file.with_name("prompts.toml")
     app = Fifthwheel(
-        Synth(), audio, port, auto_call=auto_call_mode(file), songs=songs, prompts=prompts
+        Synth(),
+        audio,
+        port,
+        auto_call=auto_call_mode(file),
+        quiet=quiet_in_calls(file),
+        songs=songs,
+        prompts=prompts,
     )
     running = asyncio.create_task(app.run())
     icon = None

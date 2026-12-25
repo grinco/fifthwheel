@@ -5,7 +5,7 @@ import json
 import logging
 import os
 from collections.abc import AsyncIterator, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -32,6 +32,8 @@ class Target:
     level: float  # 1 is 100%
     muted: bool
     name: str = field(default="", compare=False)  # as the desktop shows it
+    names: frozenset[str] = field(default=frozenset(), compare=False)  # of the app that plays
+    app: str = field(default="", compare=False)  # what its volume is remembered by, see app_key
 
 
 Snapshot = dict[int, list[Target]]  # by dial
@@ -247,7 +249,11 @@ def sort(info: dict[str, Any], everything: dict[str, Any], apps: Apps = APPS) ->
             found[SPEAKERS].append(_target("sink", sink["name"], sink))
     for stream, properties in streams(everything):
         if properties.get("application.process.id") != str(os.getpid()):
-            target = _target("sink-input", str(stream["index"]), stream)
+            target = replace(
+                _target("sink-input", str(stream["index"]), stream),
+                names=frozenset(names_of(properties)),
+                app=app_key(stream["properties"]),
+            )
             found[dial_for(properties, apps)].append(target)
     return found
 
@@ -297,6 +303,12 @@ def names_of(properties: dict[str, str]) -> list[str]:
     """How an app names itself: its Flatpak id, its program and its own name, in lower case."""
     keys = (FLATPAK, "application.process.binary", "application.name")
     return list(dict.fromkeys(properties[k].lower() for k in keys if properties.get(k)))
+
+
+def app_key(properties: dict[str, str]) -> str:
+    """What WirePlumber remembers the volume by: formKey in its state-stream.lua, same order."""
+    keys = ("media.role", "application.id", "application.name", "media.name", "node.name")
+    return next((f"{k}:{properties[k]}" for k in keys if k in properties), "")
 
 
 def dial_for(properties: dict[str, str], apps: Apps) -> int:

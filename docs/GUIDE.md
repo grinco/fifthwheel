@@ -293,6 +293,10 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
   - Sound on a third device stays there.
   - Unplugged and virtual devices are not in the list. If the switch fails, the page says so.
   - Some call apps have their own choice of speaker. If the call stays on the old device, choose it there.
+- **With the extension, Spotify and games go down during a Meet call**, to 20% of their volume, and come
+  back about 15 seconds after it. The line above the dials says so. Turn dial 12 or 13 if you want
+  another volume: it then stays, also after the call. Fifthwheel does not know about calls outside Meet. To
+  switch this off, put `quiet_in_calls = false` in the same place as `auto_call_mode` above.
 - **Your marks** are in `~/.local/share/fifthwheel/marks/`. They hold the time and the type, nothing
   that was said.
 
@@ -395,4 +399,5 @@ press pad 8), or in a Meet call. Fifthwheel knows about Meet calls only with the
 | No sound at all | Turn up dials 16 and 10, and check that neither is muted. |
 | On a Mac, another instrument sounds too | Quit GarageBand. It hears the MiniLab as well |
 | "Not on a Mac" on a dial or pad | That control [does nothing on a Mac](../README.md#on-a-mac) |
+| Spotify or a game is very quiet after a call | It comes back 15 seconds after the call, or a minute if Chrome was closed. If the app was closed, start Fifthwheel and play something in it |
 | A dial and its value differ | That is normal after a start or a mode change. They meet again at either end of the dial |
