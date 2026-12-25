@@ -132,8 +132,8 @@ class Rendered(sound.Synth):
             if sound._lib.fluid_voice_is_on(voice):
                 channel = sound._lib.fluid_voice_get_channel(voice)
                 found.add((channel, sound._lib.fluid_voice_get_key(voice)))
-        return {n for c, n in found if c == sound.CHORDS}, {
-            n for c, n in found if c == sound.CHORD_PAD
+        return {n for c, n in found if c in (sound.CHORDS, sound.CHORD_ROOT)}, {
+            n for c, n in found if c in (sound.CHORD_PAD, sound.CHORD_PAD_ROOT)
         }
 
 

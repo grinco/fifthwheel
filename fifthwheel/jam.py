@@ -28,6 +28,7 @@ class Sound(Protocol):
     def beat_stop(self) -> None: ...
     def beat_place(self) -> float | None: ...
     def fill(self) -> None: ...
+    def bass(self, on: bool) -> None: ...
     def follow(self, chords: Callable[[int], tuple[list[int], int, int] | None] | None) -> bool: ...
     def silence(self) -> None: ...
 
@@ -43,7 +44,7 @@ TAPS_KEPT = 4
 KEY_COUNT = 25
 KEY_NAMES = [music.name(home) for home in range(music.HOME_MIN, music.HOME_MAX + 1)]
 VOLUMES = (3, 4, 5, 16)
-MENU_REPEAT = 6  # the pad in the menu of dial 1
+MENU_BASS, MENU_REPEAT = 5, 6  # the pads in the menu of dial 1
 REPEAT_HIT = 25  # how hard repeated chords are played, softer than most melodies
 
 
@@ -85,6 +86,7 @@ class Jam:
         self.beat = 0
         self.busier = False  # the second version of the beat
         self.playing = False
+        self.bass = False  # whether a bass line goes with the beat
         self.muted = False
         self.taps: list[float] = []
         self.repeat = Repeat()
@@ -186,15 +188,23 @@ class Jam:
         if not self.sticky and self.chord_pad is None and self.ringing and not self.repeat.on:
             self._end_chord()  # no pad is left to let go of
 
-    # Repeating
+    # The menu, and repeating
 
     def menu_pads(self) -> dict[int, PadState]:
         """What Jam adds to the menu of dial 1."""
         on = self.repeat.on
         label = "Stop repeating" if on else "Repeat"
-        return {MENU_REPEAT: PadState("white" if on else "cyan", "Chords", label)}
+        return {
+            MENU_BASS: PadState(
+                "white" if self.bass else "cyan", "Beat", f"Bass: {'on' if self.bass else 'off'}"
+            ),
+            MENU_REPEAT: PadState("white" if on else "cyan", "Chords", label),
+        }
 
     def press_menu(self, number: int) -> None:
+        if number == MENU_BASS:
+            self.bass = not self.bass
+            self.sound.bass(self.bass)
         if number != MENU_REPEAT:
             return
         if self.repeat.on:
@@ -352,6 +362,7 @@ class Jam:
             "busier": self.busier,
             "instrument": INSTRUMENTS[self.instrument].name,
             "sticky": self.sticky,
+            "bass": self.bass,
             "dials": {dial.label: dial.value for dial in self.dials.values()},
         }
 
@@ -370,6 +381,8 @@ class Jam:
         self.instrument = names.index(saved.get("instrument", names.__contains__, names[0]))
         self.sound.instrument(self.instrument)
         self.sticky = saved.get("sticky", lambda value: isinstance(value, bool), self.sticky)
+        self.bass = saved.get("bass", lambda value: isinstance(value, bool), self.bass)
+        self.sound.bass(self.bass)
         dials = saved.part("dials")
         for number, dial in self.dials.items():
             # Only the value: where the real dial is, its first move tells.
@@ -434,6 +447,7 @@ class Jam:
                 "capo": shapes["capo"],
             },
             "bass": shapes["bass"],
+            "bass_line": self.bass,
             "guitarist": self._guitarist(),
             "scale": [music.name(note) for note in self.style.scale_notes(self.home)],
             "scale_name": self.style.scale_name,
@@ -546,5 +560,6 @@ class Jam:
             text = words.get(number, f"{dial.number}%")
             if number == 16 and self.muted:
                 text = "Muted"
-            view.append({"number": number, "label": dial.label, "value": dial.value, "text": text})
+            label = "Drums, bass" if number == 3 and self.bass else dial.label
+            view.append({"number": number, "label": label, "value": dial.value, "text": text})
         return view
