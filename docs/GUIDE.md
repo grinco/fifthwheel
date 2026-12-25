@@ -23,8 +23,8 @@ time you open the app: the app is only the page.
 
 - **Chrome:** open <http://127.0.0.1:8765>, then the three dots, "Cast, save and share" and "Install
   page as app". An icon for it may also be at the end of the address bar.
-- **Safari on a Mac** (macOS Sonoma or newer): open the page, then File and "Add to Dock". The page
-  must be on the same Mac, and Fifthwheel itself only runs on Linux so far.
+- **Safari on a Mac** (macOS Sonoma or newer): open the page, then File and "Add to Dock". Fifthwheel
+  must run on the same Mac, where [not everything works](../README.md#on-a-mac).
 
 ## The four things that are hard to guess
 
@@ -44,10 +44,11 @@ the first pad is 9 and the last is 16. Press it again to go back to 1-8.
 
 ## Switch modes
 
-![The mode menu: Jam on pad 1, Lessons on pad 2, Call on pad 3 and Code on pad 4](images/menu.png)
+![The mode menu: Jam on pad 1, Lessons on pad 2, Call on pad 3, Code on pad 4, and Repeat on pad 6](images/menu.png)
 
 1. Hold dial 1 down until the page shows the menu. You can let go then.
 2. Press pad 1 for Jam, 2 for Lessons, 3 for Call or 4 for Code. In the other bank, use pads 9-12.
+   In Jam, pad 6 or 14 [repeats the chords](#let-the-chords-repeat).
 
 The menu closes by itself after 2 seconds, and you stay in the mode you were in. The name of the mode is at the top
 left of the page.
@@ -69,10 +70,28 @@ A tap on dial 1 switches between them. The line above the dials on the page says
 
 | | Press a chord pad | Let go | Press the same pad again |
 |---|---|---|---|
-| **Sticky chords**, at the start | It plays | It keeps playing | It stops |
+| **Sticky chords**, at the first start | It plays | It keeps playing | It stops |
 | **Held chords** | It plays | It stops | It plays again |
 
 In both, a harder hit is louder, and another chord pad replaces the chord.
+
+### Let the chords repeat
+
+When the chords repeat, both hands are free for a melody on the keys.
+
+1. Start the beat, pad 14, and play your chords over it. A new chord on the first beat of a bar works best.
+   Chords from before the beat started do not count.
+2. Hold dial 1 until the menu shows, then press pad 6, "Repeat". The chords go on in time with the drums.
+
+The page says "Chords repeat" and which chord comes next.
+
+- **No chords of your own yet?** Do only step 2. You hear a ready-made round of the style, such as the
+  twelve-bar blues, and the beat starts by itself.
+- **You made a mistake?** Play the round twice in a row without one. Only that part repeats.
+- **To play the chords yourself again,** press any chord pad.
+- **To stop repeating** and keep the beat, hold dial 1 and press pad 6 again. Pad 14 stops the beat and the chords.
+- Another key, beat, tempo or a drum fill works as always. A new key begins with the next chord. In another style, your own
+  round keeps its pads, and a ready-made one changes to the round of that style.
 
 ### All controls in Jam
 
@@ -80,17 +99,30 @@ In both, a harder hit is louder, and another chord pad replaces the chord.
 |---|---|
 | Pads 1-6 | The chords of the key and style. The pad of the home chord says "Home" |
 | Pads 7 and 8 | Previous or next style: folk, rock, blues, country, funk, jazz |
-| Pads 9-12 | Choose a beat |
-| Pad 13 | Drum fill, while the beat plays |
+| Pads 9-12 | Choose a beat. Press the same pad again for its busier version, and again for the simple one |
+| Pad 13 | Drum fill to the end of the bar, while the beat plays |
 | Pad 14 | Start or stop the beat |
 | Pad 15 | Tap two or more times to set the tempo |
 | Pad 16 | Next instrument for the keys |
-| Dial 1 | Turn: another key. Tap: sticky or held chords. Hold: the mode menu |
+| Dial 1 | Turn: another key. Tap: sticky or held chords. Hold: the menu, for another mode or to repeat the chords |
 | Dial 2 | Tempo |
 | Dials 3, 4 and 5 | Volume of the drums, chords and keys |
 | Dial 6 | Tone: warm, clear or bright |
 | Dial 7 | Strum: how fast the notes of a chord follow each other |
 | Dial 8 | Colour: bare, full or seventh chords |
+
+**The beats:** every style has four of its own, and pad 9 has the most typical one. The white card says
+which one is on and which version, such as "Shuffle: busier". A new beat or style starts with the simple
+version. Every fourth bar ends a little differently, as a drummer would play it. The tempo stays yours.
+
+| Style | Pad 9 | Pad 10 | Pad 11 | Pad 12 |
+|---|---|---|---|---|
+| Folk | Brushes | Shaker | Stomp | Ballad |
+| Rock | Rock | Driving | Half-time | Toms |
+| Blues | Shuffle | Slow 12/8 | Texas | Rumba |
+| Country | Train | Two-step | Shuffle | Ballad |
+| Funk | Funk | Late snare | Disco | Half shuffle |
+| Jazz | Swing | Ballad | Bossa | Two-feel |
 
 The touch strips never do anything, because bending could turn a safe note into a wrong one.
 
@@ -101,7 +133,7 @@ It shows the chord, its shape and the capo, large enough to read from a distance
 
 ## Lessons
 
-![Lessons: the song Riptide, its four steps, the chords in a row, and a counter that says C in 2](images/lessons.png)
+![Lessons: the song Riptide, its four steps, the chords in a row, and a counter that says Am in 4](images/lessons.png)
 
 Eighteen popular songs, as simplified chords. The song waits for you, so take your time.
 
@@ -137,12 +169,67 @@ play, because the song waits for you.
 You can go to any step with its pad. Pad 14 stops the sound and starts the round again. Dial 2
 is the tempo, and dials 3, 4 and 5 are the volumes, as in Jam.
 
+A step you have done has a tick. When all four are done, the song says "Finished" next to its title.
+Pads 7 and 8 show the songs before and after it, with a tick if you have finished them.
+
+### Add your own songs
+
+1. Make a text file `~/.config/fifthwheel/songs.toml`, and its folder if it is not there. Copy this into it. It is the traditional
+   "Skip to My Lou":
+
+   ```toml
+   [[song]]
+   title = "Skip to My Lou"
+   artist = "Traditional"
+   key = "G"
+   bpm = 100
+   chords = "G G D7 D7 G G D7 G"
+   ```
+
+2. Open Lessons. If it is open already, go to Jam and back.
+3. Press pad 7 until the page says "your own". Your songs come after the built-in ones, so from the first
+   song one press is enough.
+
+For another song, add another `[[song]]` part below it and change the words and numbers. To find the
+chords, search the web for the title and "chords": they are the letters above the words.
+
+| Setting | What to write |
+|---|---|
+| `title` | Up to 30 letters |
+| `artist` | The same. You can leave it out |
+| `key` | Such as `"G"`, or `"Em"` for a minor key. Usually the chord on which the song ends |
+| `bpm` | The tempo, from 40 to 160, without quotes |
+| `chords` | One round, up to 16 chords, of which 6 can be different. For a chord that lasts longer, write it again |
+| `beats` | How many beats each chord lasts: 1, 2, 4 or 8. Leave it out for 4 |
+
+- **Chords** can be like `G`, `Gm`, `G5`, `G7`, `Gm7` and `Gmaj7`, with `#` or `♯` for sharp and
+  `b` or `♭` for flat, as in `F#m` and `Bb`. For any other, such as `Gsus4` or `G/B`, the plain `G` often fits.
+- **A song that counts 1 2 3**, such as a waltz, does not work, because the drums count to 4.
+- **If you make a mistake,** a yellow line in Lessons says what to correct. Your other songs still work.
+
+## What Fifthwheel remembers
+
+The next time Fifthwheel starts, these are as you left them:
+
+- **Jam:** key, style, beat and its version, tempo, instrument, sticky or held chords, and the other dials.
+- **Lessons:** the song, the step, your own tempo, and the ticks.
+- **Focus timer:** the minutes of focus and break. It never starts by itself.
+- **Meeting timer:** how many minutes before the end it warns.
+- **Fifthwheel's own volume,** dial 16.
+
+It always starts in Jam, with nothing playing and Fifthwheel not muted. A volume below 20% starts at 20%, so
+that you hear something. It remembers a change within about 4 seconds, and when it stops.
+
+To start afresh, quit Fifthwheel, delete `~/.local/share/fifthwheel/settings.json` and start it
+again. The ticks are then gone too.
+
 ## Volumes and mute, in any mode
 
-![The mixer while dial 9 is held: each pad is a channel, and the microphone is muted](images/mixer.png)
+![The mixer in Jam while dial 9 is held: each pad is a channel, and the microphone is muted](images/mixer.png)
 
-The second row of dials controls your computer's sound, whatever the mode. On a Mac only dial 16 works,
-and the microphone is always "unknown": mute it in the call itself.
+The second row of dials controls your computer's sound, whatever the mode. On a Mac dials 9, 10
+and 16 work. macOS cannot mute every microphone. For one that it cannot, the page says "unknown": mute
+it in the call itself.
 
 | Dial | Volume of | To mute it, hold dial 9 and press |
 |---|---|---|
@@ -162,7 +249,7 @@ The top right of the page always says whether the microphone is live, muted or u
 
 ## Call
 
-![Call mode with the microphone muted: a large Muted sign and two marks](images/call.png)
+![Call mode in a Meet call: a large Muted sign, the sound devices, the minutes to the next meeting, two marks, the meeting timer, and a line that says Spotify is turned down](images/call.png)
 
 This changes your real microphone. Mute and hold to talk work in any call on this computer, but
 [not on a Mac](../README.md#on-a-mac).
@@ -172,15 +259,22 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
 | Pad 1 | Mute or unmute |
 | Pad 2 | Hold to talk, while you are muted. Let go, and you are muted again |
 | Pad 3, Meet and Slack | Camera: hold for half a second to turn it on, press once to turn it off |
-| Pad 4, Meet only | Raise or lower your hand |
+| Pad 4 | In Google Meet: raise or lower your hand. In a Slack huddle: nothing. While no call is open, shortly before a meeting: [open its page](#the-next-meeting) |
 | Pad 5, Meet and Slack | Leave the call: press twice within 3 seconds |
 | Pads 6, 7 and 8 | Write down the time of an action item, a decision or a question |
+| Dial 1 | Turn: choose the headset, the speakers or another sound device, on Linux only. Hold: the mode menu |
+| Dial 2, Meet and Slack | How long the call should last: off, or 5 to 120 minutes |
+| Dial 3 | How many minutes before the end the page warns: 1 to 15 |
 
-- **Pads 3 and 5 work only in Google Meet and in Slack huddles, and pad 4 only in Meet.** Both must be
+- **In a call, pads 3 and 5 work only in Google Meet and in Slack huddles, and pad 4 only in Meet.** Both must be
   open in Chrome, not in Slack's own app, and need the
   Chrome extension: [install it](../fifthwheel/extension/README.md#install) in five steps. With it, pads 1 and 2 also press the mute
-  button in Meet or Slack, so you see in the call that you are muted. It has not been tried in a real call yet.
+  button in Meet or Slack, so you see in the call that you are muted.
+- **This has never been tried in a real Meet call or a real huddle.** Keep the mouse ready the first time, and
+  look at the call itself to see whether you are muted.
 - **Slack must be in English.** In another language pad 1 mutes only your system microphone.
+- **Leave a huddle with pad 5 or Slack's Leave button.** If you only close its window, Fifthwheel takes that for the
+  end of the call, even if the huddle goes on in the Slack tab: music comes back.
 - **With two calls open** you can only mute and turn the camera off, and that acts on both.
 - **With the extension, a call in Meet or Slack opens Call mode by itself.** The mode before comes back after the
   call. To choose modes only by hand, put this at the top of `~/.config/fifthwheel/config.toml`, above
@@ -190,12 +284,71 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
   auto_call_mode = false
   ```
 
+- **The meeting timer** also needs the extension, and works only in Google Meet and Slack huddles. The top of the page says
+  how long the call has lasted, in every mode.
+  - Set a length with dial 2, and the page says "5 minutes left." near the end, then "Time is up." and
+    how far over you are. It never makes a sound, because the others could hear it.
+  - The length goes back to off a minute after the call. The minutes of dial 3 are remembered.
+  - Reload the page and join again within a minute, and the timer goes on. If you join another call that
+    quickly, both the time and the length of the first one go on. To start from 0, wait a minute before you join.
+  - If you start Fifthwheel again during a call, it counts from 0.
+
+- **To change the sound device**, turn dial 1 until the page says "Next" behind the one you want, then
+  let it rest for half a second. What plays now moves there, also in the middle of a call. The microphone, every
+  mute and every volume stay as they are. Look at the volume on the page first: another device can be much louder.
+  - Everything that plays on the device you leave moves along, also sound that you once put there by hand.
+  - Sound on a third device stays there.
+  - Unplugged and virtual devices are not in the list. If the switch fails, the page says so.
+  - Some call apps have their own choice of speaker. If the call stays on the old device, choose it there.
+- **With the extension, Spotify and games go down during a call in Meet or Slack**, to 20% of their volume, and come
+  back about 15 seconds after it. The line above the dials says so. Turn dial 12 or 13 if you want
+  another volume: it then stays, also after the call. Fifthwheel does not know about other calls. To
+  switch this off, put `quiet_in_calls = false` in the same place as `auto_call_mode` above.
 - **Your marks** are in `~/.local/share/fifthwheel/marks/`. They hold the time and the type, nothing
   that was said.
 
+### The next meeting
+
+Fifthwheel can say how long it is to your next meeting, and open the meeting's page. This is off until you
+give it your calendar's secret address.
+
+| When | You see or do |
+|---|---|
+| Any time, in Call mode | "Next meeting in 1 h 20 min", for the next 12 hours |
+| The last 10 minutes, in every mode | The minutes, at the top of the page |
+| From 10 minutes before the start until 10 minutes after it, in Call mode | Pad 4 is blue and says "Join Meet". One press opens the page in your default browser. You still click Join there |
+
+To set it up with Google Calendar:
+
+1. Open <https://calendar.google.com> on a computer. Click the gear, then "Settings".
+2. On the left, under "Settings for my calendars", click your calendar, then "Integrate calendar".
+3. Under "Secret address in iCal format", click the copy button. Take the secret one: the public address
+   works only if everybody may see your calendar. No secret address there? In a calendar from work or
+   school, the administrator may have switched it off.
+4. Put it in `~/.config/fifthwheel/config.toml`, above any `[dials...]` section, between the quotes:
+
+   ```toml
+   calendar = "https://calendar.google.com/calendar/ical/..."
+   ```
+
+5. Make the file yours only: `chmod 600 ~/.config/fifthwheel/config.toml`
+6. [Start Fifthwheel again](../README.md#play). It looks at the calendar every 5 minutes.
+
+**Never share that address.** Whoever has it can read your whole calendar. Do not paste it into a chat, a screenshot
+or an issue. If it got out, click "Reset" next to it in Google Calendar and put the new one in the file.
+
+- **A new or moved meeting can take hours to show up,** because Google may send an older copy of your calendar.
+  Google does not say how long; people report up to a day. For a meeting that was changed today, trust the calendar itself.
+- **The page never shows a title, a name or a link,** so you can share your screen.
+- **Pad 4 knows links to Google Meet, Zoom, Teams and Slack.** For a meeting with another link, or with none, you only see
+  the time. Mute works in all of them, but the camera and leave pads work only in Google Meet and Slack huddles, and the hand pad only in Meet.
+- If your default browser is not the Chrome with the extension, the call opens without it, and those pads stay dark.
+- All-day events, cancelled ones and those you declined do not count.
+- When two meetings overlap, pad 4 goes to the one that starts next. Its card says when that is.
+
 ## Code
 
-![Code mode: one session is done, one is working and one needs you. The action Run tests waits for a second press](images/code.png)
+![Code mode: one session is done, one is working and one needs you. The action Run tests waits for a second press, and the focus timer counts down](images/code.png)
 
 Shows your Claude Code sessions, once you have [set it up](../README.md#claude-code-sessions).
 
@@ -204,13 +357,47 @@ Shows your Claude Code sessions, once you have [set it up](../README.md#claude-c
 | Pads 1-8 | One session each: working, needs you, done or error. Press to select it and show its window |
 | Pads 9-16 | Send a ready-made prompt to the selected session: press once to check, again within 3 seconds to send |
 | Dial 1 | Select a session |
-| Dial 5 | Choose the set of prompts |
+| Dials 2 and 3 | [Focus timer](#focus-timer): minutes of focus and of the break |
+| Dial 5 | Choose the set of prompts. There are two, and you can [add your own](#add-your-own-prompts) |
 
 A prompt is sent only when the session is done and nothing is typed there. If not, the page says why.
 On a Mac no prompt is ever sent, and no window is shown.
 
 Showing the window and sending prompts work for sessions that run in tmux or GNU screen 5. In tmux,
 leave copy mode first (press `q`).
+
+### Add your own prompts
+
+1. Make a text file `~/.config/fifthwheel/prompts.toml`, and its folder if it is not there. Copy this into it:
+
+   ```toml
+   [[set]]
+   name = "Writing"
+   "Shorter" = "Make the last text shorter and keep the meaning"
+   "Plain words" = "Rewrite the last text in short, plain sentences"
+   "Check facts" = "List every claim in the last text that needs a source"
+   ```
+
+2. Open Code. If it is open already, go to Jam and back.
+3. Turn dial 5 down a little, then all the way up. Your sets come after the two built-in ones, and the page says "your own".
+4. Press a pad once to see its text, and again within 3 seconds to send it.
+
+Each line below `name` is one pad, from pad 9 on: first its name, then the text to send, both in quotes. For
+another set, add another `[[set]]` part below it.
+
+| What | How much fits |
+|---|---|
+| Sets of your own | 6 |
+| Prompts in a set | 8 |
+| Name of a set or pad | 14 letters |
+| Text of a prompt | 60 characters |
+
+- **A text can hold only** the letters A to Z, capital or small, spaces, commas and full stops. It starts with a capital letter
+  and ends with a letter or a full stop. Write "two" for 2, and "Do not" for "Don't". Other characters can mean
+  something special to the terminal or to Claude, so commands such as `/clear` do not work.
+- **Write only what does no harm** if it ends up in the wrong window.
+- **If you make a mistake,** a yellow line in Code says what to correct. Its pad stays empty, and the other
+  prompts keep their places. After a missing quote the whole set is missing until you correct it.
 
 ### Practise while Claude works
 
@@ -224,6 +411,28 @@ leave copy mode first (press `q`).
 Nothing makes a sound or stops your music. In a call in Meet or Slack the line is hidden, if you use the
 [Chrome extension](../fifthwheel/extension/README.md).
 
+### Focus timer
+
+It counts down while you work, and then a break. You need no Claude session for it.
+
+1. In Code, turn dial 3 to the minutes of the break, 5 to 30.
+2. Turn dial 2 to the minutes of focus, 5 to 60, and let go. It starts after 2 seconds.
+3. Go to any mode. The time left is at the top of the page.
+4. When the focus ends, you hear two soft notes, going down, and the break starts by itself. A good moment to
+   play: hold dial 1, then press pad 1 for Jam or pad 2 for Lessons.
+5. When the break ends, the two notes go up and the page says "Break over". To focus again, go to Code
+   and turn dial 2 a little.
+
+| To | Do this in Code |
+|---|---|
+| Stop it | Turn dial 2 all the way down, to "Off" |
+| Start afresh with another length | Turn dial 2 there and let go |
+| Make the break longer or shorter | Turn dial 3, also during the break |
+
+There is no sound while something plays in Jam or Lessons, while Fifthwheel is muted (hold dial 9 and
+press pad 8), or in a call in Meet or Slack. Fifthwheel knows about those only with the
+[Chrome extension](../fifthwheel/extension/README.md), and not about other calls: mute it there.
+
 ## When something is not right
 
 | What you see | What to do |
@@ -233,7 +442,9 @@ Nothing makes a sound or stops your music. In a call in Meet or Slack the line i
 | "Fifthwheel is not running" | [Start it](../README.md#play). The page connects again by itself |
 | A key makes no sound | It is not a safe note, or in Lessons not the note to play. The page shows which keys are |
 | A chord does not stop | Press its pad again. To have chords stop when you let go, tap dial 1 |
-| No sound at all | Turn up dials 16 and 10, and check that neither is muted. On a Mac, use the Mac's own volume in place of dial 10 |
+| No sound at all | Turn up dials 16 and 10, and check that neither is muted. |
 | On a Mac, another instrument sounds too | Quit GarageBand. It hears the MiniLab as well |
-| "Linux only" on a dial or pad | That control [does nothing on a Mac](../README.md#on-a-mac) |
+| "Calendar not available" | Fifthwheel tries again by itself, after 1 to 30 minutes. If it stays, copy [the address](#the-next-meeting) again |
+| "Not on a Mac" on a dial or pad | That control [does nothing on a Mac](../README.md#on-a-mac) |
+| Spotify or a game is very quiet after a call | It comes back 15 seconds after the call, or a minute if Chrome or its extension stopped. If the app was closed, start Fifthwheel and play something in it |
 | A dial and its value differ | That is normal after a start or a mode change. They meet again at either end of the dial |

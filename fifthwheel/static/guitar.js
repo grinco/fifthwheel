@@ -23,7 +23,7 @@ function draw(state) {
   const now = jam.guitarist;
   $("key").textContent = `Key of ${jam.home}`;
   $("style").textContent = jam.style;
-  $("beat").textContent = `${jam.beat.name} beat, ${jam.beat.bpm} BPM, ${jam.beat.playing ? "playing" : "stopped"}`;
+  $("beat").textContent = `${jam.beat.name} beat, ${jam.beat.version}, ${jam.beat.bpm} BPM, ${jam.beat.playing ? "playing" : "stopped"}`;
 
   // A chord can ring on after the key has changed.
   const capo = jam.guitar.capo === now.capo ? "" : `Next: ${jam.guitar.capo}`;
@@ -31,6 +31,7 @@ function draw(state) {
 
   document.body.className = now.state;
   $("state").textContent = STATES[now.state];
+  $("repeat").textContent = jam.repeat;
   $("chord").textContent = now.chord;
   $("chord").className = now.chord.length > 4 ? "longest" : now.chord.length > 2 ? "long" : "";
   $("shape").textContent = `${now.shape} shape${drawFrets("frets", now.frets)}`;

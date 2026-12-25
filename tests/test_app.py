@@ -17,10 +17,12 @@ import aiohttp
 import pytest
 import rtmidi
 from helpers import FakeMode, recording
+from test_audio_mac import FakeCore
 
 from fifthwheel import sound, system
 from fifthwheel.app import Fifthwheel, serve
 from fifthwheel.audio import MIC, SPEAKERS, Audio
+from fifthwheel.audio_mac import INPUT, LOOK_SECONDS, OUTPUT, MacAudio
 from fifthwheel.call import marker
 from fifthwheel.device import BANK_BUTTON, IDENTITY_REQUEST, LIGHT_VALUES, DialAt
 from fifthwheel.meet import ORIGIN
@@ -86,7 +88,9 @@ async def until(check, seconds=5.0):
 
 
 @contextlib.asynccontextmanager
-async def running(port, audio=None, other_modes=(), data=None):
+async def running(
+    port, audio=None, other_modes=(), data=None, songs=None, prompts=None, calendar=""
+):
     if not sound.SOUNDFONT.exists():
         pytest.skip("the sounds are not downloaded")
     name = f"FakeLab{uuid.uuid4().hex[:6]}"
@@ -96,7 +100,10 @@ async def running(port, audio=None, other_modes=(), data=None):
         pytest.skip("no access to MIDI; log in to the desktop")
     folder = tempfile.TemporaryDirectory()  # never the player's own
     data = data or Path(folder.name)
-    app = Fifthwheel(sound.Synth(driver=None), audio, port, name, other_modes, data)
+    app = Fifthwheel(
+        sound.Synth(driver=None), audio, port, name, other_modes, data,
+        songs=songs, prompts=prompts, calendar=calendar,
+    )  # fmt: skip
     task = asyncio.create_task(app.run())
     await until(lambda: len(fake.lights) == 16)
     yield app, fake
@@ -133,6 +140,16 @@ async def desk(desktop, unused_tcp_port, monkeypatch):
         yield app, fake, desktop
 
 
+async def run_the_clock(synth):
+    """Without a sound card nothing moves the drums on, so this does, in real time."""
+    began, done = time.monotonic(), 0
+    while True:
+        due = int((time.monotonic() - began) * 48000)
+        synth._synth.get_samples(due - done)
+        done = due
+        await asyncio.sleep(0.01)
+
+
 class Page:
     def __init__(self, socket):
         self.socket = socket
@@ -167,6 +184,50 @@ async def test_lights_match_cards(rig):
             fake.pad(pad, down=False)
             state = await page.settle()
             assert fake.lights == cards(state), f"after pad {pad}"
+
+
+async def test_the_drums_from_the_pads_to_the_next_start(unused_tcp_port, tmp_path, monkeypatch):
+    """The real drum sequencer, the pads, the lights, the page, and a second start."""
+    monkeypatch.setattr("fifthwheel.app.REMEMBER_SECONDS", 0.1)
+
+    async def press(fake, *pads):
+        for pad in pads:
+            fake.pad(pad)
+            fake.pad(pad, down=False)
+
+    async with running(unused_tcp_port, data=tmp_path) as (app, fake):
+        hits = []
+        note_on = app.synth._sequencer.note_on
+        app.synth._sequencer.note_on = lambda at, channel, drum, loud, **rest: (
+            hits.append((channel, drum)), note_on(at, channel, drum, loud, **rest),
+        )  # fmt: skip
+        async with aiohttp.ClientSession() as session, asyncio.TaskGroup() as tasks:
+            clock = tasks.create_task(run_the_clock(app.synth))
+            page = await open_page(session, app.display.port)
+            await press(fake, 14)
+            brush, jazz = (sound.DRUM_CHANNELS[kit] for kit in (40, 32))
+            await until(lambda: (brush, 39) in hits)  # the slap of the folk beat
+            await press(fake, 7, 11)  # jazz, and its bossa nova
+            await until(lambda: (jazz, 37) in hits)
+            assert (jazz, 51) not in hits  # the ride cymbal is only in the busier version
+            await press(fake, 11)
+            await until(lambda: (jazz, 51) in hits)
+            state = await page.settle()
+            assert (state["view"]["beat"]["name"], state["view"]["beat"]["version"]) == (
+                "Bossa", "busier",
+            )  # fmt: skip
+            labels = {p["number"]: p["label"] for p in state["pads"]}
+            assert (labels[10], labels[11]) == ("Ballad", "Bossa: busier")
+            assert fake.lights == cards(state)
+            assert (fake.lights[10], fake.lights[11]) == ("yellow", "white")
+            hits.clear()
+            await press(fake, 13)
+            await until(lambda: (jazz, 49) in hits)  # the crash that ends the fill
+            clock.cancel()
+    async with running(unused_tcp_port, data=tmp_path) as (app, _fake):
+        assert app.jam.view()["beat"]["version"] == "busier"
+        assert app.jam.pads()[11].label == "Bossa: busier"
+        assert not app.jam.playing
 
 
 async def test_light_is_sent_again_after_release_and_bank_change(rig, monkeypatch):
@@ -525,6 +586,8 @@ def menu_lights(current):
     lights = dict.fromkeys(range(1, 17), "off")
     for pad in (1, 2, 3, 4, 5, 9, 10, 11, 12, 13):
         lights[pad] = "white" if (pad - 1) % 8 + 1 == current else "blue"
+    if current == 1:  # Jam adds Repeat
+        lights[6] = lights[14] = "cyan"
     return lights
 
 
@@ -538,14 +601,10 @@ async def test_menu_opens_while_dial_1_is_held_and_changes_the_mode(two_modes):
         fake.keys.send_message(DIAL_1_DOWN)
         await until(lambda: fake.lights == menu_lights(current=1))  # nothing else was sent
         state = await page.settle()
-        assert (state["mode"], state["menu"]) == (
-            "Jam",
-            ["Jam", "Lessons", "Call", "Code", "Other"],
-        )
+        labels = ["Jam", "Lessons", "Call", "Code", "Other", "Repeat"]
+        assert (state["mode"], [p["label"] for p in state["menu"]]) == ("Jam", labels)
         assert fake.lights == cards(state)
-        assert [p["label"] for p in state["pads"]][:6] == [
-            "Jam", "Lessons", "Call", "Code", "Other", "",
-        ]  # fmt: skip
+        assert [p["label"] for p in state["pads"]][:8] == [*labels, "", ""]
         fake.keys.send_message(DIAL_1_UP)
         fake.pad(13)
         fake.pad(13, down=False)
@@ -648,6 +707,54 @@ async def test_a_lesson_from_the_menu(rig):
         assert [p["number"] for p in state["pads"] if p["blink"]] == [2]
         steady = {n: c for n, c in cards(state).items() if n != 2}
         assert {n: c for n, c in fake.lights.items() if n != 2} == steady
+
+
+async def test_own_songs_are_read_when_lessons_opens(unused_tcp_port, tmp_path):
+    songs = tmp_path / "songs.toml"
+    async with (
+        running(unused_tcp_port, songs=songs) as (app, fake),
+        aiohttp.ClientSession() as session,
+    ):
+        page = await open_page(session, unused_tcp_port)
+        mine = '[[song]]\nkey = "G"\nbpm = 90\nchords = "G D7"\n'
+        songs.write_text(f'{mine}title = "Mine"\n{mine}title = "Bad"\nbeats = 3\n')
+        fake.keys.send_message(DIAL_1_DOWN)
+        await until(lambda: app.modes.open)
+        fake.keys.send_message(DIAL_1_UP)
+        fake.pad(2)
+        fake.pad(2, down=False)
+        await until(lambda: app.modes.current.name == "Lessons")
+        fake.pad(7)
+        fake.pad(7, down=False)
+        await until(lambda: app.lessons.song.title == "Mine")
+        view = (await page.settle())["view"]
+        assert view["song"]["place"] == "19 of 19, your own"
+        (mistake,) = view["mistakes"]
+        assert mistake.startswith("songs.toml: 'Bad' has beats = 3.")
+
+
+async def test_own_prompts_are_read_when_code_opens(unused_tcp_port, tmp_path):
+    prompts = tmp_path / "prompts.toml"
+    async with (
+        running(unused_tcp_port, prompts=prompts) as (app, fake),
+        aiohttp.ClientSession() as session,
+    ):
+        page = await open_page(session, unused_tcp_port)
+        prompts.write_text('[[set]]\nname = "Mine"\nGo = "Go on"\nBad = "Why?"\n')
+        fake.keys.send_message(DIAL_1_DOWN)
+        await until(lambda: app.modes.open)
+        fake.keys.send_message(DIAL_1_UP)
+        fake.pad(4)
+        fake.pad(4, down=False)
+        await until(lambda: app.modes.current.name == "Code")
+        for position in (0, 127):
+            fake.keys.send_message([0xB0, 77, position])  # dial 5
+        await until(lambda: app.code.view()["set"] == "Mine")
+        state = await page.settle()
+        assert (state["view"]["own"], state["dials"][4]["text"]) == (True, "3 of 3")
+        assert [p["label"] for p in state["pads"][8:11]] == ["Go", "No prompt", "No prompt"]
+        (mistake,) = state["view"]["mistakes"]
+        assert mistake.startswith("prompts.toml: 'Bad' in 'Mine' cannot be typed with ?")
 
 
 async def test_the_count_on_the_page_stays_with_the_drums(rig):
@@ -810,6 +917,60 @@ async def test_a_call_opens_call_mode_and_goes_back_after_it(rig, monkeypatch):
         await chrome.send_json({"calls": []})
         await until(lambda: app.modes.current is app.jam)
         assert (await page.settle())["mode"] == "Jam"
+
+
+async def test_the_meeting_timer_in_every_mode(unused_tcp_port, tmp_path, monkeypatch):
+    monkeypatch.setattr("fifthwheel.modes.IGNORE_SECONDS", 0)
+    url = f"http://127.0.0.1:{unused_tcp_port}/extension"
+    in_call = {"calls": [{"mic": "off", "camera": "off", "hand": "off"}]}
+    async with (
+        running(unused_tcp_port, data=tmp_path) as (app, fake),
+        aiohttp.ClientSession() as session,
+    ):
+        page = await open_page(session, unused_tcp_port)
+        chrome = await session.ws_connect(url, origin=ORIGIN)
+        await chrome.send_json(in_call)
+        await until(lambda: app.modes.current is app.call)
+        for dial, positions in ((74, (0, 32)), (71, (100, 110))):
+            for position in positions:
+                fake.keys.send_message([0xB0, dial, position])
+        await until(lambda: app.call.timer.minutes == 30 and app.call.timer.warn.number > 5)
+        warn = app.call.timer.warn.number
+        state = await page.settle()
+        assert (state["call"]["timer"], state["call"]["warnings"]) == ("Call: 0 of 30 min", [])
+        lights = dict(fake.lights)
+
+        app.call.timer._since -= 28 * 60  # as if 28 minutes went by
+        state = await page.settle()
+        assert state["call"]["timer"] == "Call: 28 of 30 min"
+        assert state["call"]["warnings"] == state["view"]["warnings"] == ["2 minutes left."]
+        assert fake.lights == lights == cards(state)
+        for number, mode in enumerate(app.modes.modes, start=1):
+            fake.keys.send_message(DIAL_1_DOWN)
+            await until(lambda: app.modes.open)
+            fake.keys.send_message(DIAL_1_UP)
+            fake.pad(number)
+            fake.pad(number, down=False)
+            await until(lambda mode=mode: app.modes.current is mode and not app.modes.open)
+            state = await page.settle()
+            assert (state["mode"], state["call"]["warnings"]) == (mode.name, ["2 minutes left."])
+
+        await chrome.close()
+        await until(lambda: app.link.lost)
+        chrome = await session.ws_connect(url, origin=ORIGIN)
+        await chrome.send_json(in_call)
+        await until(lambda: app.link.calls == 1)
+        assert (await page.settle())["call"]["timer"] == "Call: 28 of 30 min"
+        await chrome.send_json({"calls": []})
+        await until(lambda: not app.call.timer.running)
+        call = (await page.settle())["call"]
+        assert (call["timer"], call["warnings"]) == ("", [])
+        await chrome.send_json(in_call)  # as after a reload of Meet
+        await until(lambda: app.call.timer.running)
+        assert (await page.settle())["call"]["timer"] == "Call: 28 of 30 min"
+        await chrome.close()
+    async with running(unused_tcp_port, data=tmp_path) as (app, _fake):
+        assert (app.call.timer.minutes, app.call.timer.warn.number) == (0, warn)
 
 
 async def test_the_menu_ends_hold_to_talk(desk):
@@ -985,29 +1146,103 @@ if sys.platform == "linux":  # dbus-fast is not installed elsewhere
         await panel.stop()
 
 
-async def test_a_mac_says_what_is_off_and_never_calls_the_mic_muted(unused_tcp_port, monkeypatch):
+async def test_a_mac_shows_and_changes_its_own_microphone(unused_tcp_port, monkeypatch):
     monkeypatch.setattr(system, "MAC", True)
     watched = []
     monkeypatch.setattr("fifthwheel.app.watch_camera", watched.append)
-    async with running(unused_tcp_port) as (app, fake), aiohttp.ClientSession() as session:
+    core = FakeCore()
+    core.add(1, INPUT, False, 0.4, default=True)
+    core.add(2, OUTPUT, False, 0.6, default=True)
+    async with (
+        running(unused_tcp_port, MacAudio(core)) as (_app, fake),
+        aiohttp.ClientSession() as session,
+    ):
         page = await open_page(session, unused_tcp_port)
         assert (await page.settle())["lacks"] == system.MAC_LACKS
-        for messages in ([], [DIAL_9_DOWN, DIAL_9_UP], [DIAL_9_DOWN, DIAL_9_UP], [DIAL_9_DOWN]):
-            for message in messages:  # a tap, another one, then dial 9 is held
-                fake.keys.send_message(message)
-            assert (await page.settle())["call"]["mic"] == "unknown"
-        assert [d["text"] for d in page.state["dials"]][:3] == ["Unknown", *["Linux only"] * 2]
-        fake.pad(1)
+        assert page.state["call"]["mic"] == "live"
+        for message in (DIAL_9_DOWN, DIAL_9_UP):  # a tap
+            fake.keys.send_message(message)
+        await until(lambda: core.sides[1, INPUT][0])
+        assert (await page.settle())["call"]["mic"] == "muted"
+        fake.keys.send_message(DIAL_9_DOWN)
         fake.pad(2)
+        await until(lambda: core.sides[2, OUTPUT][0])
         state = await page.settle()
-        assert [p["role"] for p in state["pads"]][:3] == ["Unknown", *["Linux only"] * 2]
-        assert state["pads"][7]["role"] == "On"  # Fifthwheel's own sound still works
-        fake.pad(8)
-        assert (await page.settle())["pads"][7]["role"] == "Muted"
-        assert app.audio is None and not watched
+        assert [p["role"] for p in state["pads"]][:3] == ["Muted", "Muted", "Not on a Mac"]
+        assert state["pads"][7]["role"] == "On"  # Fifthwheel's own sound
+        fake.keys.send_message(DIAL_9_UP)
+        # A microphone that cannot be muted comes into use.
+        core.add(3, INPUT, None, 0, used=True)
+        await asyncio.sleep(LOOK_SECONDS)
+        assert (await page.settle())["call"]["mic"] == "unknown"
+        assert not watched
 
 
 async def test_linux_says_nothing_about_a_mac(rig):
     app, _fake = rig
     assert app.view()["lacks"] == ""
     assert app.mixer.idle == "Idle"
+
+
+class Heard(sound.Synth):
+    """Renders as time passes, so that the drums and chords go on as with a sound card."""
+
+    def __init__(self, **_options):
+        super().__init__(driver=None)
+        self._heard = True
+        self._rendered = time.monotonic()
+
+    def pump(self):
+        super().pump()
+        samples = int((time.monotonic() - self._rendered) * 48000)
+        self._synth.get_samples(samples)
+        self._rendered += samples / 48000
+
+
+async def test_chords_played_over_the_beat_repeat_until_a_pad_takes_over(
+    unused_tcp_port, monkeypatch
+):
+    monkeypatch.setattr("fifthwheel.sound.Synth", Heard)
+    async with running(unused_tcp_port) as (app, fake), aiohttp.ClientSession() as session:
+        page = await open_page(session, unused_tcp_port)
+        app.jam.dials[2].set(120)
+        fake.pad(14)
+        place = app.synth.beat_place
+
+        async def tap(pad):
+            fake.pad(pad)
+            await asyncio.sleep(0.03)
+            fake.pad(pad, down=False)
+
+        await until(lambda: app.jam.playing)
+        for bar, pad in enumerate((2, 1)):  # G and C, a bar each
+            await until(lambda bar=bar: place() >= bar * 4 - 0.1)
+            await tap(pad)
+        fake.keys.send_message(DIAL_1_DOWN)
+        await until(lambda: app.modes.open)
+        fake.keys.send_message(DIAL_1_UP)
+        await tap(6)
+        await until(lambda: app.jam.repeat.on)
+        assert place() < 8
+
+        for bar, name, pad, after in ((2, "G", 2, "C"), (3, "C", 1, "G"), (4, "G", 2, "C")):
+            await until(lambda bar=bar: place() >= bar * 4)
+            await until(lambda pad=pad: fake.lights[pad] == "white")
+            assert place() < bar * 4 + 0.6, "the light is late"
+            state = await page.settle()
+            view = state["view"]
+            assert (view["chord"], view["repeat"]) == (name, f"Chords repeat. Next: {after}")
+            assert (view["guitarist"]["chord"], view["guitarist"]["state"]) == (name, "playing")
+            assert fake.lights == cards(state)
+
+        await tap(3)
+        await until(lambda: fake.lights[3] == "white")
+        await until(lambda: place() >= 21)  # past the next change
+        state = await page.settle()
+        assert (state["view"]["chord"], state["view"]["repeat"]) == ("D", "")
+        assert state["view"]["beat"]["playing"]
+        fake.unplug()
+        await until(lambda: not app.minilab.connected)
+        assert app.jam.ringing is None
+        fake.plug_in()
+        await until(lambda: app.minilab.connected)

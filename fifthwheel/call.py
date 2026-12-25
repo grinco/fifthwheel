@@ -16,10 +16,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import Protocol
 
-from . import system
-from .audio import MIC, Audio
-from .device import Event, Pad
+from .audio import MIC, Audio, Desktop
+from .device import DialAt, DialTurn, Event, Pad
+from .meeting import Timer
 from .mixer import Mixer
+from .next_meeting import NextMeeting
+from .outputs import OutputChoice
 from .pads import PadState
 
 log = logging.getLogger(__name__)
@@ -30,8 +32,9 @@ MARKS = {6: ("Action item", "yellow"), 7: ("Decision", "magenta"), 8: ("Question
 MARKS_SHOWN = 6
 CAMERA_SECONDS = 0.5  # to hold pad 3 before the camera turns on
 LEAVE_SECONDS = 3.0  # for the second press of pad 5
-CONFIRM_SECONDS = 1.5  # The call answers within 1 s, or its state is unknown
+CONFIRM_SECONDS = 1.5  # the call answers within 1 s, or its state is unknown
 RENEW_SECONDS = 0.25  # the extension mutes about 1 s after the last renewal
+PAD_4_SECONDS = 1.0  # it does nothing after changing between Join and raise hand
 RETRY_SECONDS = 0.5  # before asking again for a mute that failed
 CAMERA_WARNING = "Your camera may be on. Check Meet or Slack."
 
@@ -80,7 +83,7 @@ def left_open(data: Path) -> set[str]:
         return {""}
 
 
-async def mute_if_left_open(audio: Audio, data: Path = DATA) -> bool:
+async def mute_if_left_open(audio: Desktop, data: Path = DATA) -> bool:
     """Mutes every microphone if push-to-talk was cut off. False when that is not confirmed.
 
     Every one, because the one that was opened may no longer be the default or in use. If it is
@@ -108,17 +111,21 @@ class Call:
         link: Link | None = None,
         data: Path = DATA,
         clock: Callable[[], datetime] = datetime.now,
+        meeting: NextMeeting | None = None,
     ) -> None:
         self.mixer = mixer
         mixer.rule = self  # dial 9 does what pad 1 does
         self.link: Link = link or NoLink()
         self.data = data
         self.clock = clock
+        self.meeting = meeting or NextMeeting()
         self.now = 0.0
         self.notice = ""  # why the last press did nothing
         self.marks: deque[dict[str, object]] = deque(maxlen=MARKS_SHOWN)
         self.unsaved: int | None = None  # the pad of a mark that could not be written
         self.camera_warning = False
+        self.timer = Timer()
+        self.output = OutputChoice()
         # Push-to-talk
         self.talking = False
         self._talk_system = self._talk_meet = False  # which of the two it opened
@@ -134,6 +141,7 @@ class Call:
         self._was_live, self._was_off = False, False  # microphone and camera, before a loss
         self._camera_down: float | None = None  # since when pad 3 is held to turn it on
         self._leave_until: float | None = None  # armed
+        self._pad_4_from = 0.0
         self._shown: object = None
 
     # The rule for mute
@@ -265,6 +273,7 @@ class Call:
         """Call it many times a second, in every mode. True when what it shows has changed."""
         self.now = now
         self._follow_link()
+        self.timer.tick(self.link.calls, self.link.lost, now)
         if self.talking and self._talk_meet and now >= self._renew_at:
             self._renew()
         for what, until in list(self._asked.items()):
@@ -310,6 +319,9 @@ class Call:
         if link.calls != self._calls or lost_now:
             self._end_talk()
             self._camera_down = self._leave_until = None
+        # Even if Join is not on offer now: news from the calendar can bring or take it any moment.
+        if self.meeting.on and (link.calls, link.lost) != (self._calls, self._lost):
+            self._pad_4_from = self.now + PAD_4_SECONDS
         self._calls, self._lost = link.calls, link.lost
         if lost_now:
             self._asked.clear()
@@ -340,6 +352,10 @@ class Call:
                 self._end_talk()
             case Pad(3, False):
                 self._camera_down = None
+            case DialAt(number, position):
+                self.timer.turn(number, position)
+            case DialTurn(1, ticks):
+                self.output.turn(ticks, now)
 
     def _press(self, number: int) -> None:
         link = self.link
@@ -356,6 +372,10 @@ class Call:
                 self._camera_down = self.now
             else:
                 self.notice = "Two calls are open, so the camera can only be turned off."
+        elif number == HAND and self.now < self._pad_4_from:
+            self.notice = "Pad 4 has just changed. Look at its card and press again."
+        elif number == HAND and self._may_join():
+            self.notice = self.meeting.join(self.now)
         elif number == HAND and link.calls == 1:
             if link.hand == "none":
                 self.notice = f"Fifthwheel cannot raise a hand in {link.site}."
@@ -367,6 +387,9 @@ class Call:
             else:
                 self._leave_until = None
                 link.leave()
+
+    def _may_join(self) -> bool:
+        return not self.link.calls and not self.link.lost  # a lost call may still be open
 
     def _mark(self, number: int) -> None:
         kind, at = MARKS[number][0], self.clock()
@@ -383,10 +406,14 @@ class Call:
             {"time": f"{at:%H:%M}", "type": kind, "saved": self.unsaved is None},
         )
 
+    def start(self) -> None: ...
+
     def stop(self) -> None:
         self._end_talk()
         self._camera_down = self._leave_until = None
         self.notice = ""
+        self.timer.let_go()
+        self.output.stop()
 
     # State
 
@@ -439,6 +466,8 @@ class Call:
         elif self.link.calls:
             pads[HAND] = PadState("off", "Two calls", "Raise hand")
             pads[LEAVE] = PadState("off", "Two calls", "Leave")
+        elif self._may_join() and (join := self.meeting.pad()):
+            pads[HAND] = join
         return pads
 
     def strip(self) -> dict[str, object]:
@@ -451,6 +480,7 @@ class Call:
             # Without the extension nobody knows, and "" says that there is nothing to show.
             "camera": self._meet("camera") if in_call else "unknown" if self.camera_warning else "",
             "warnings": self._warnings(),
+            "timer": self.timer.text(),
         }
 
     def _warnings(self) -> list[str]:
@@ -458,10 +488,13 @@ class Call:
         if self.camera_warning:
             warnings.append(CAMERA_WARNING)
         if self.link.lost:
-            how = "Mute in the call" if system.MAC else "Mute acts on the system microphone"
+            known = self.mixer.mic != "unknown"
+            how = "Mute acts on the system microphone" if known else "Mute in the call"
             warnings.append(f"The Chrome extension is gone. {how}.")
         if self.link.calls > 1:
-            warnings.append("Two calls are open")
+            warnings.append("Two calls are open.")
+        if late := self.timer.warning():
+            warnings.append(late)  # last, because the others are about being heard or seen
         return warnings
 
     def _reason(self) -> str:
@@ -487,6 +520,9 @@ class Call:
             "microphones": names,
             "warnings": [text for text in warnings if text],
             "marks": list(self.marks),
+            "meeting": self.timer.view(),
+            "output": self.output.view(),
+            "next_meeting": self.meeting.lines(),
             "dials": self.mixer.dial_view(),
         }
 

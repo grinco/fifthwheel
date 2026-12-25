@@ -48,8 +48,9 @@ function drawJam(_root, state) {
   $("chord").textContent = state.chord ?? "Pick a chord";
   const length = state.chord?.length ?? 0;
   $("chord").className = !state.chord ? "none" : length > 4 ? "longest" : length > 2 ? "long" : "";
+  $("repeat").textContent = state.repeat;
   drawGuitar(state.guitar, state.bass);
   $("scale").textContent = `${state.home} ${state.scale_name}: ${state.scale.join(" ")}`;
   drawKeys(state.keys);
-  $("beat").replaceChildren(el("strong", "", state.style), ` style, ${state.beat.name} beat, `, el("strong", "", `${state.beat.bpm} BPM`), `, ${state.beat.playing ? "playing" : "stopped"}. ${state.chord_mode}, tap dial 1 to change`);
+  $("beat").replaceChildren(el("strong", "", state.style), `: ${state.beat.name}, ${state.beat.version}, `, el("strong", "", `${state.beat.bpm} BPM`), `, ${state.beat.playing ? "playing" : "stopped"}. ${state.chord_mode}, tap dial 1 to change`);
 }

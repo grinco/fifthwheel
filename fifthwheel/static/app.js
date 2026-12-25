@@ -26,23 +26,29 @@ function drawPad(pad) {
   return card;
 }
 
-function drawMenu(names, current) {
-  $("choices").replaceChildren(...names.map((name, i) => el("li", name === current ? "white" : "blue",
-    el("span", "", `Pad ${i + 1}`), el("strong", "", name), el("span", "", name === current ? "Now" : ""))));
+function drawMenu(pads) {
+  $("choices").replaceChildren(...pads.map((pad) => el("li", `${pad.colour}${pad.label.length > 8 ? " long" : ""}`,
+    el("span", "", `Pad ${pad.number}`), el("strong", "", pad.label), el("span", "", pad.role === "Mode" ? "" : pad.role))));
 }
 
 function draw(state) {
   if (!state.mode) return;
   setStatus(state.connected ? "MiniLab connected" : "MiniLab not found. Plug it in.", !state.connected);
   const { mic, camera, warnings } = state.call;
+  $("call-time").textContent = state.call.timer;
   $("mic").textContent = `Mic ${mic}`;
   $("mic").className = { live: "green", muted: "red", unknown: "off" }[mic];
   $("camera").textContent = camera && `Camera ${camera}`;
   $("camera").className = { on: "green", off: "red", unknown: "off" }[camera] ?? "";
+  $("focus-short").textContent = state.focus.short;
+  $("focus-hint").textContent = state.focus.hint;
+  $("next-meeting").textContent = state.next_meeting ?? "";
   $("claude-news").textContent = state.claude?.news ?? "";
   $("claude-rest").textContent = state.claude?.rest ?? "";
   $("warnings").textContent = warnings.join(" ");
   $("warnings").hidden = !warnings.length || state.mode === "Call"; // Call shows them itself
+  $("quiet").textContent = state.quiet;
+  $("quiet").hidden = !state.quiet;
   $("dials").style.setProperty("--count", state.dials.length);
   $("dials").replaceChildren(...state.dials.map(drawDial));
   $("pads").replaceChildren(...state.pads.slice(0, 8).map(drawPad));
@@ -53,8 +59,8 @@ function draw(state) {
   for (const hint of document.querySelectorAll("#hints .mixer")) hint.hidden = Boolean(state.lacks);
   const shown = state.menu ? "menu" : state.mode.toLowerCase();
   for (const section of document.querySelectorAll("main > section")) section.hidden = section.id !== shown;
-  if (state.menu) drawMenu(state.menu, state.mode);
-  else window[`draw${state.mode}`]($(shown), state.view);
+  if (state.menu) drawMenu(state.menu);
+  else window[`draw${state.mode}`]($(shown), state.view, state.focus);
 }
 
 function setStatus(text, bad) {

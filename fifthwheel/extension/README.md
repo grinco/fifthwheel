@@ -64,8 +64,10 @@ who knows. Have the mouse ready.
 - [ ] While holding to talk, stop Fifthwheel. Slack mutes.
 - [ ] With the huddle window minimised for ten minutes, unplug the MiniLab while holding to talk.
       Slack mutes within 3 s.
+- [ ] With Spotify playing, it goes down when the huddle starts, and the huddle itself stays as loud as before.
+      Call mode opens, and the top of the page counts the minutes.
 - [ ] Close the huddle window without leaving. If the huddle goes on in the Slack tab, see whether
-      pad 1 still matches it.
+      pad 1 still matches it. Fifthwheel then sees no call: Spotify comes back, and Call mode closes.
 - [ ] The same with a second Slack tab open: still one call.
 - [ ] Leave works, and no warning about a lost extension appears.
 - [ ] With a Meet call open too, mute acts on both and unmute does nothing.

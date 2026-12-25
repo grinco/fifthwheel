@@ -33,7 +33,35 @@ def test_menu_shows_the_modes_in_both_banks(modes):
     assert [pads[n].label for n in range(1, 9)] == ["One", "Two", "Three", "", "", "", "", ""]
     assert [pads[n].colour for n in range(1, 5)] == ["white", "blue", "blue", "off"]
     assert all(pads[n] == pads[n + 8] for n in range(1, 9))
-    assert modes.menu() == ["One", "Two", "Three"]
+    assert [(p["number"], p["label"]) for p in modes.menu()] == [
+        (1, "One"),
+        (2, "Two"),
+        (3, "Three"),
+    ]
+
+
+@pytest.mark.parametrize("pad", [6, 14])
+def test_jam_adds_repeat_to_the_menu(pad):
+    jam, other = Jam(FakeSound()), FakeMode()
+    modes = Modes([jam, other])
+    modes.handle(Pad(2, True), 0)
+    open_menu(modes)
+    assert [modes.pads()[n].label for n in (5, 6, 7, 14)] == ["", "Repeat", "", "Repeat"]
+    assert [p["label"] for p in modes.menu()] == ["Jam", "Other", "Repeat"]
+    jam.sound.take()
+    modes.handle(Pad(pad, True), 1)
+    modes.handle(Pad(pad, False), 1.1)
+    assert (modes.open, modes.current, jam.repeat.on) == (False, jam, True)
+    assert [c[0] for c in jam.sound.take()] == ["follow", "beat_start"]
+    open_menu(modes, 5)
+    assert modes.pads()[pad].label == "Stop repeating"
+    modes.handle(Pad(pad, True), 6)
+    assert (jam.repeat.on, jam.playing, jam.ringing.name) == (False, True, "G")
+    modes.change(other)
+    open_menu(modes, 10)
+    assert modes.pads()[pad].colour == "off"
+    modes.handle(Pad(pad, True), 11)
+    assert modes.open and not jam.repeat.on
 
 
 @pytest.mark.parametrize("pad", [3, 11])

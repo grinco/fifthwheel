@@ -130,7 +130,12 @@ class Mixer:
     def update(self, snapshot: Snapshot | None) -> None:
         """Takes in what is true now, except where a newer turn or press is still pending."""
         for number, channel in self.channels.items():
+            old = {target.id for target in channel.targets}
             channel.targets = snapshot[number] if snapshot else []
+            if number == SPEAKERS and old and old != {t.id for t in channel.targets}:
+                # A turn meant for the old device must not make the new one loud.
+                self.pending.pop((number, "level"), None)
+                self.pending.pop((number, "mute"), None)
             channel.muted = None
             if (number, "mute") not in self.pending:
                 channel.wanted = None

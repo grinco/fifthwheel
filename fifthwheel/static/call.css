@@ -1,11 +1,33 @@
 .call { display: flex; flex-wrap: wrap; }
 .call[hidden] { display: none; }
-.call-sign { flex: 1 1 480px; min-width: 0; padding: 28px 40px; color: var(--ink); font-size: 22px; }
+.call-main { flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; }
+.call-sign { flex: 1; padding: 28px 40px; color: var(--ink); font-size: 22px; }
 .call-sign strong { display: block; font-size: clamp(64px, 9vw, 130px); line-height: 1.1; }
 .call-sign p { margin: 12px 0 0; overflow-wrap: anywhere; }
 .call-sign .call-camera { font-weight: 700; }
 .call-side { flex: 1 1 480px; min-width: 0; padding: 28px 40px; }
 .call-side h1 { margin-bottom: 14px; color: var(--text); font-size: 32px; font-weight: 700; }
 .call-warning { margin: 0 0 14px; padding: 10px 14px; border-radius: 8px; background: var(--yellow); color: var(--ink); font-weight: 700; }
+.call-meeting { display: flex; flex-wrap: wrap; column-gap: 28px; margin: 0 0 12px; font-size: 19px; font-weight: 700; }
+.call-meeting:empty { display: none; }
 .call-side ul { margin: 0; padding: 0; list-style: none; }
-.call-side li { display: grid; grid-template-columns: 70px 150px 1fr; padding: 11px 0; border-bottom: 1px solid #6a5a78; }
+.call-side li { display: grid; grid-template-columns: 60px 130px 1fr; padding: 11px 0; border-bottom: 1px solid #6a5a78; }
+/* Side by side, so that the newest mark, the last one, still fits on a small screen. */
+.call-parts { display: flex; gap: 28px; }
+.call-marks { flex: 1; min-width: 0; }
+.call-timer { flex: none; width: 200px; }
+.call-timer h1, .call-marks h1 { font-size: 26px; }
+.call-parts p { margin: 0 0 14px; }
+.call-timer .dial { margin-bottom: 10px; }
+.call-output { padding: 12px 40px; }
+.call-output h2, .call-output p { margin: 0 0 6px; }
+.call-output ul { margin: 0; padding: 0; list-style: none; }
+.call-output li { display: grid; grid-template-columns: minmax(0, 1fr) 110px 85px; gap: 12px; padding: 4px 0; border-top: 1px solid #6a5a78; }
+.call-output strong { overflow-wrap: anywhere; font-weight: 500; }
+.call-output .marked, .call-output .marked strong { font-weight: 700; }
+/* So that the sound devices fit below the sign on a small screen, such as 1280 by 800. */
+@media (max-height: 900px) {
+  .call-sign { padding: 14px 40px; font-size: 19px; }
+  .call-sign strong { font-size: 84px; line-height: 1; }
+  .call-sign p { margin-top: 6px; }
+}

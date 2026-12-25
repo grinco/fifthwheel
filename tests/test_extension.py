@@ -202,6 +202,12 @@ class Rig:
         assert (self.link.site, self.link.mic) == ("Slack", "muted")
         return tab
 
+    async def huddle_again(self, tab):
+        await tab.run("leave()")
+        await until(lambda: self.link.calls == 0)
+        await tab.close()
+        return await self.huddle()
+
     async def hold(self, seconds):
         """Holds push-to-talk without letting go."""
         for _ in range(int(seconds / 0.2)):
@@ -510,6 +516,31 @@ async def test_a_whole_huddle(rig):
     assert await tab.run("presses.leave") == 1
 
 
+async def test_slack_without_a_huddle_changes_nothing(rig):
+    """Not before a huddle, not in its preview, and not with only the bar in the Slack tab."""
+    link, changes = rig.link, []
+    link._on_change = lambda: changes.append(link.calls)
+    tab = await rig.chrome.open("/client/T1/C1", SLACK)
+    await until_loaded(tab)
+    await until(lambda: link._open)  # it is connected, and says that there is no call
+    everything = [
+        {"do": what, "on": on} for what in ("mic", "camera", "hand") for on in (True, False)
+    ]
+    everything += [
+        {"do": "leave"},
+        {"do": "hold", "phase": "start"},
+        {"do": "hold", "phase": "end"},
+    ]
+    for step in ("0", "preview()", "add(document.getElementById('bar'), 'leave')"):
+        await tab.run(step + "; 0")
+        await asyncio.sleep(0.5)
+        for command in everything:  # more than Fifthwheel would send without a call
+            link._send(command)
+        await asyncio.sleep(1)
+        assert await tab.run("presses") == {"mic": 0, "camera": 0, "leave": 0}, step
+    assert (link.calls, link.lost, changes) == (0, False, [])
+
+
 async def test_a_huddle_that_cannot_be_read_is_unknown_and_never_pressed(rig):
     tab = await rig.huddle()
     for label in ("Stummschaltung aufheben", "Mute microphone and more", ""):
@@ -533,6 +564,19 @@ async def test_a_huddle_that_cannot_be_read_is_unknown_and_never_pressed(rig):
         assert await tab.run("presses.mic") == 0, broken
         assert rig.link.calls == 1
 
+    tab = await rig.huddle_again(tab)
+    for broken in ("get('camera').setAttribute('aria-label', 'Kamera')", "get('camera').remove()"):
+        await tab.run(broken)
+        await until(lambda: rig.link.camera == "unknown")
+        rig.link.set_camera(True)
+        rig.link.set_camera(False)
+        await asyncio.sleep(0.3)
+        assert await tab.run("presses.camera") == 0, broken
+    await tab.run("add(huddle.document.body, 'leave')")  # not clear which
+    rig.link.leave()
+    await asyncio.sleep(0.3)
+    assert (await tab.run("presses.leave"), rig.link.calls) == (0, 1)
+
 
 async def test_push_to_talk_in_a_huddle_ends_muted(rig):
     tab = await rig.huddle()
@@ -553,6 +597,22 @@ async def test_push_to_talk_in_a_huddle_ends_muted(rig):
     await rig.chrome.ask("Target.closeTarget", targetId=worker)
     assert await tab.until_muted() < 0.9  # sooner than the hold timer
     await tab.stays_muted(1)
+
+
+async def test_a_huddle_is_muted_when_fifthwheel_or_the_extension_stops(rig):
+    tab = await rig.huddle()
+    await rig.hold(0.8)
+    assert not await tab.muted()
+    await rig.display.stop()
+    assert await tab.until_muted() < 2
+    await rig.start(rig.chrome, rig.port)
+    await until(lambda: rig.link.calls == 1)
+
+    await rig.hold(0.8)
+    assert not await tab.muted()
+    await rig.chrome.ask("Extensions.uninstall", id=meet.ORIGIN.removeprefix("chrome-extension://"))
+    assert await tab.until_muted() < 0.9  # sooner than the hold timer
+    await until(lambda: rig.link.lost)
 
 
 async def test_closing_the_huddle_window_ends_the_call(rig):

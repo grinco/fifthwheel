@@ -140,7 +140,7 @@ microphone or camera.
 
 **What it sends, and where.** It sends the state of those buttons and the name of the site for each open
 call, and so also how many calls are open. It sends this only to `127.0.0.1:8765`, which is the same computer, where the
-program Fifthwheel listens. It connects while a tab of the site is open, even without a call.
+program Fifthwheel listens. It connects while a tab of either site is open, even without a call.
 Nothing goes to the makers of Fifthwheel or to anyone else.
 
 **What it receives.** Fifthwheel tells it which button to press.

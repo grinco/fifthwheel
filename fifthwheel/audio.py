@@ -5,9 +5,9 @@ import json
 import logging
 import os
 from collections.abc import AsyncIterator, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from .apps import APPS, Apps
 
@@ -16,7 +16,10 @@ log = logging.getLogger(__name__)
 MIC, SPEAKERS, CHROME, SPOTIFY, GAMES, SLACK, OTHERS = range(9, 16)
 FLATPAK = "pipewire.access.portal.app_id"
 ANSWER_SECONDS = 2.0
+LOOKS, LOOK_SECONDS = 15, 0.1  # at whether another output device has taken over
+FOLLOW_LOOKS = 3  # before moving what did not follow by itself
 FULL = 65536  # what PulseAudio calls 100%
+DEFAULT_MIC = "@DEFAULT_SOURCE@"  # to mute the microphone when none is known
 WATCHED = (b"sink", b"source", b"sink-input", b"source-output", b"server")
 
 
@@ -29,30 +32,128 @@ class Target:
     level: float  # 1 is 100%
     muted: bool
     name: str = field(default="", compare=False)  # as the desktop shows it
+    names: frozenset[str] = field(default=frozenset(), compare=False)  # of the app that plays
+    app: str = field(default="", compare=False)  # what its volume is remembered by, see app_key
 
 
 Snapshot = dict[int, list[Target]]  # by dial
 
 
+@dataclass(frozen=True)
+class Outputs:
+    """The output devices to choose from, and the default one, which may be none of them."""
+
+    current: Target | None
+    devices: list[Target]
+
+
+class Desktop(Protocol):
+    """What the app needs. `Audio` below does it on Linux, audio_mac.py on a Mac."""
+
+    apps: Apps
+
+    async def read(self) -> Snapshot | None: ...
+    async def set_level(self, target: Target, level: float) -> None: ...
+    async def set_muted(self, target: Target, muted: bool) -> None: ...
+    async def mute_microphones(self) -> set[str] | None: ...
+    def changes(self) -> AsyncIterator[None]: ...
+
+
 class Audio:
     def __init__(self, server: str | None = None, apps: Apps = APPS) -> None:
         self.apps = apps
+        self.outputs: Outputs | None = None  # as last read
         self._env = {**os.environ, "LC_ALL": "C.UTF-8"}
         if server:
             self._env["PULSE_SERVER"] = server
 
     async def read(self) -> Snapshot | None:
         """What each dial controls now, or None when the audio system does not answer."""
-        info, everything = await asyncio.gather(
+        found = await self._look()
+        try:
+            return sort(*found, self.apps) if found else None
+        except KeyError as error:
+            log.warning("Could not read the volumes: %r", error)
+            return None
+
+    async def _look(self) -> tuple[dict[str, Any], dict[str, Any]] | None:
+        """What pactl calls "info" and "list", or None. Also keeps the output devices."""
+        texts = await asyncio.gather(
             self._pactl("-f", "json", "info"), self._pactl("-f", "json", "list")
         )
-        if info is None or everything is None:
+        self.outputs = None
+        if texts[0] is None or texts[1] is None:
             return None
         try:
-            return sort(json.loads(info), json.loads(everything), self.apps)
+            info, everything = json.loads(texts[0]), json.loads(texts[1])
+            self.outputs = outputs(info, everything)
+            return info, everything
         except (ValueError, KeyError) as error:
             log.warning("Could not read the volumes: %r", error)
             return None
+
+    async def use_output(self, name: str) -> str:
+        """Makes this device the default. What plays on the one before moves along, and nothing
+        else is changed. Returns what went wrong, in words for the page, or nothing.
+        """
+        found = await self._look()
+        there = {d.id: d.name for d in self.outputs.devices} if self.outputs else {}
+        if not found or name not in there:
+            log.warning("The chosen sound device is not there now, so nothing was changed")
+            return "That sound device is not there now. Nothing was changed."
+        label, old = there[name], found[0]["default_sink_name"]
+        if old == name:
+            return ""
+        if await self._pactl("set-default-sink", name) is None:
+            log.warning("The change of the sound device to %s was refused", label)
+            return "The sound device could not be changed."
+        left: list[str] = []
+        moved: set[str] = set()
+        for look in range(LOOKS):
+            await asyncio.sleep(LOOK_SECONDS)
+            found = await self._look()
+            if not found or found[0]["default_sink_name"] != name:
+                continue
+            left = movable(found[1], old)
+            if not left:
+                log.info("The sound device is now %s", label)
+                return ""
+            # Most sound follows the default by itself. The rest was once put on the old device.
+            # Only now, because moving to the default also makes a stream follow it from then on.
+            # Asked again at each look: on a busy computer PipeWire can say yes and not do it.
+            if look >= FOLLOW_LOOKS:
+                moved |= set(left)
+                for stream in left:
+                    await self._pactl("move-sink-input", stream, name)
+        if found and found[0]["default_sink_name"] == name:
+            log.warning(
+                "The sound device is now %s, but %d stream(s) did not move", label, len(left)
+            )
+            return "The sound device was changed, but some sound stayed on the one before."
+        return await self._go_back(old, name, label, moved)
+
+    async def _go_back(self, old: str, name: str, label: str, moved: set[str]) -> str:
+        """Gives up a switch that did not last, or it could still take over later."""
+        back, stayed = False, set[str]()
+        await self._pactl("set-default-sink", old)
+        for _ in range(LOOKS):
+            await asyncio.sleep(LOOK_SECONDS)
+            found = await self._look()
+            back = found is not None and found[0]["default_sink_name"] == old
+            if not found or not back:
+                continue
+            # What was moved follows the default, unless that had just changed at the move.
+            stayed = moved & set(movable(found[1], name))
+            if not stayed:
+                log.warning("%s did not take over, so the device before was set back", label)
+                return "The sound device could not be changed."
+            for stream in stayed:
+                await self._pactl("move-sink-input", stream, old)
+        if back:
+            log.warning("%s did not take over, but %d stream(s) stayed on it", label, len(stayed))
+            return f"The sound device could not be changed, but some sound stayed on {label}."
+        log.warning("%s did not take over, and the device before could not be set back", label)
+        return "The switch failed, and so did going back. The list shows what is in use."
 
     async def playing(self) -> list[tuple[int, list[str]]] | None:
         """The dial and the names of every app that plays, or None as in read()."""
@@ -148,9 +249,42 @@ def sort(info: dict[str, Any], everything: dict[str, Any], apps: Apps = APPS) ->
             found[SPEAKERS].append(_target("sink", sink["name"], sink))
     for stream, properties in streams(everything):
         if properties.get("application.process.id") != str(os.getpid()):
-            target = _target("sink-input", str(stream["index"]), stream)
+            target = replace(
+                _target("sink-input", str(stream["index"]), stream),
+                names=frozenset(names_of(properties)),
+                app=app_key(stream["properties"]),
+            )
             found[dial_for(properties, apps)].append(target)
     return found
+
+
+def outputs(info: dict[str, Any], everything: dict[str, Any]) -> Outputs:
+    """Only real devices that have something plugged in, as far as the audio system can tell."""
+    sinks = {s["name"]: s for s in everything["sinks"]}
+    current = sinks.get(info["default_sink_name"])
+    return Outputs(
+        _target("sink", current["name"], current) if current else None,
+        [_target("sink", name, sink) for name, sink in sinks.items() if _is_there(sink)],
+    )
+
+
+def _is_there(sink: dict[str, Any]) -> bool:
+    # Sound cards, USB and Bluetooth belong to a device. Virtual outputs, such as effects, do not.
+    # The flag HARDWARE does not tell: PipeWire gives it to every output.
+    ports = {port["name"]: port.get("availability") for port in sink.get("ports", [])}
+    available = ports.get(sink.get("active_port")) != "not available"
+    return "device.id" in sink.get("properties", {}) and available
+
+
+def movable(everything: dict[str, Any], device: str) -> list[str]:
+    """What plays on this device, also Fifthwheel, except streams that must stay where they are."""
+    index = next((s["index"] for s in everything["sinks"] if s["name"] == device), None)
+    return [
+        str(stream["index"])
+        for stream, properties in streams(everything)
+        if stream["sink"] == index
+        and "true" not in (properties.get(k) for k in ("node.dont-move", "node.dont-reconnect"))
+    ]
 
 
 def streams(everything: dict[str, Any]) -> Iterator[tuple[dict[str, Any], dict[str, str]]]:
@@ -169,6 +303,12 @@ def names_of(properties: dict[str, str]) -> list[str]:
     """How an app names itself: its Flatpak id, its program and its own name, in lower case."""
     keys = (FLATPAK, "application.process.binary", "application.name")
     return list(dict.fromkeys(properties[k].lower() for k in keys if properties.get(k)))
+
+
+def app_key(properties: dict[str, str]) -> str:
+    """What WirePlumber remembers the volume by: formKey in its state-stream.lua, same order."""
+    keys = ("media.role", "application.id", "application.name", "media.name", "node.name")
+    return next((f"{k}:{properties[k]}" for k in keys if k in properties), "")
 
 
 def dial_for(properties: dict[str, str], apps: Apps) -> int:

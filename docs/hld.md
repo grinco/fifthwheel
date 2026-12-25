@@ -7,7 +7,7 @@ guitarist has not happened yet. Reviews are in section 10.
 
 Fifthwheel turns an Arturia MiniLab MkII into a jam instrument for a beginner and a desk
 controller for Claude Code sessions and calls. This version runs on one Linux desktop, plus a
-small Chrome extension for calls. On a Mac, Jam and Lessons work and little else (section 2).
+small Chrome extension for calls. On a Mac some of it is missing (section 2).
 It replaces an earlier, larger
 [design](https://github.com/grinco/fifthwheel/blob/f4f1845/docs/design.md), which remains
 useful for detail but is no longer the plan.
@@ -24,7 +24,7 @@ useful for detail but is no longer the plan.
 5. Every pad light matches its card on the screen, and the dials are useful in every mode.
 6. A stray touch never does harm.
 
-**Not in this version:** volumes and microphone on a Mac, SSH, call apps other than Google Meet and
+**Not in this version:** volumes of single apps on a Mac, SSH, call apps other than Google Meet and
 Slack in Chrome, desktop call apps, recording. See section 9.
 
 ## 2. Shape
@@ -48,6 +48,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
 | Sessions | Turns hook events into one state per Claude session |
 | Desktop | Reads and sets system mute and volumes; types quick actions into GNU screen or tmux |
 | Calls | Talks to the extension, and falls back to system mute when no call can be controlled |
+| Next meeting | Reads the player's calendar, if asked to, and opens a meeting's link (section 6.6) |
 | Display | Serves two local pages, the main one and `/guitar`, and pushes state to them |
 | Tray | On Linux, an icon in the tray that opens the page in its own window and can quit |
 
@@ -85,17 +86,54 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   that names this command.
 - **On a Mac** the same command starts Jam and Lessons, and Linux comes first. FluidSynth, from
   Homebrew, plays through CoreAudio, and the MiniLab is found through CoreMIDI by the same name.
-  What needs Linux is off: the volumes and the microphone (`pactl`), the camera notification, the
-  login service (systemd), `--apps`, and showing windows and sending prompts in Code (`/proc`).
-  - The page and the terminal say so in one sentence. The system microphone is always "unknown"
-    there. Only Google Meet or Slack itself, through the extension, can make the page say "muted" (6.2).
+  What needs Linux is off: the volumes of single apps, the camera notification, `--apps`, and showing windows and sending prompts in Code (`/proc`).
+  - The page and the terminal say so in one sentence.
+  - The microphone and the speakers go through CoreAudio (`coreaudio.py`, with `ctypes`), and
+    `audio_mac.py` gives them the methods that `audio.py` has on Linux. A device is known by its UID,
+    which stays the same after a restart, because the push-to-talk marker stores it. It looks for
+    changes every 0.3 s. As on Linux, the default microphone and every other one in use count.
+  - A microphone without a mute of its own is "unknown" and never "muted". Volume 0 would be no mute,
+    because on many microphones that is only the lowest gain. Speakers without one do get volume 0.
+  - `--install-service` writes a launchd agent (`service_mac.py`). launchd starts Fifthwheel again
+    after a crash, at once if it ran for 10 s, and leaves it off after Quit. It never gives up, and
+    has no step after a stop as systemd has.
   - `system.MAC` is the switch for all of this, except the tray icon, which asks for
-    Linux. The app then simply runs without its Desktop part.
+    Linux.
   - CoreAudio asks for 512 or more samples at once. FluidSynth gives no sound at all if its
     `audio.period-size` times `audio.periods` is less, so the small values for PipeWire are not used.
     Seen on GitHub's Mac: with 256 its clock stood still, with 1024 and 4096 it ran.
   - CI starts it on GitHub's macOS machine with a made-up MiniLab. Nobody has tried it with a real
     MiniLab on a Mac, listened to it or measured its delay.
+- **The aim for the Mac** is the same experience as on Linux, because the player moves the MiniLab
+  between the two. Nothing is sent from one computer to the other. Linux comes first, so these parts
+  wait. Each issue says what was seen to work on GitHub's Mac and what is left:
+  - **Menu bar ([#77](https://github.com/grinco/fifthwheel/issues/77)).** AppKit wants the main
+    thread, which asyncio has. So the icon is a small program of its own, joined by pipes, and it
+    ends when they close. On GitHub's Mac a click could not open the page in Chrome's window yet.
+  - **Code ([#78](https://github.com/grinco/fifthwheel/issues/78)).** The facts about a process come
+    from `proc_pidinfo` in place of `/proc`. Every check before typing stays as strict. Apple's own GNU
+    screen is too old to check the prompt, so with it Code may only show the window.
+  - **Camera notification ([#80](https://github.com/grinco/fifthwheel/issues/80)),** with
+    `osascript`. That notification has no button to dismiss it.
+  - **Single apps ([#79](https://github.com/grinco/fifthwheel/issues/79)).** Only Spotify, through its
+    own AppleScript volume, with volume 0 as mute. macOS has no volume per app, and taking over an
+    app's sound needs a native helper and the permission to record the system's sound.
+- **What the player set is remembered** (`memory.py`) in `~/.local/share/fifthwheel/settings.json`:
+  - Jam: key, style, beat and its version, instrument, sticky or held chords, and dials 2-8 and 16.
+  - Lessons: the song, the step, a tempo of the player's own, and the steps that are done.
+  - Call: how many minutes before the end the meeting timer warns, not the length of a call.
+  - Focus timer: the two lengths. Never that it counts, so nothing starts by itself.
+  - Not remembered: that anything played, the mode, any mute, and the microphone, calls, other apps
+    and Claude sessions. A start is silent and opens Jam.
+  - A song goes by title and artist, in small letters, so the list may change. Steps done stay in the file even when
+    their song is gone, because it may come back.
+  - A volume below 20% starts at 20%, so that nobody starts in silence without knowing why.
+  - The dials do not jump: only the value is kept, and the first move of a dial tells where it is.
+  - Every 2 s the app compares the settings with the last look, and writes when they changed and
+    then stayed the same. A normal stop writes too. A crash loses the last seconds. A write that fails is tried again. The write is in a
+    thread, to a second file that is then renamed.
+  - Each value is checked by itself. A wrong one is left out, with one line in the log for the whole
+    file, and a file that cannot be read is a first start.
 - **The package** holds the program, its page and the Chrome extension, so that the extension always
   fits the program. Publishing a GitHub release sends it to PyPI (`publish.yml`), with no stored
   password. Nothing has been published yet.
@@ -129,7 +167,8 @@ Python adds noticeable delay, only the Device and Sound parts would be rewritten
 **Hold the click on dial 1 for half a second without turning it** and the menu opens, while the
 dial is still held. All 16 pads and the page then show the menu: pad 1 is the first mode, pad 2
 the next, and pads 9-16 repeat them, so the bank does not matter. The current mode is white, the
-others blue and the rest dark. Press a pad to choose. The menu closes 2 s after it opened, or
+others blue and the rest dark. From Jam, pad 6 is there too: it repeats the chords (section 4) and
+stays in Jam. Press a pad to choose. The menu closes 2 s after it opened, or
 when a mode is chosen.
 
 - **A tap on dial 1 shorter than half a second belongs to the mode.** In Jam it switches between
@@ -164,20 +203,53 @@ same in every mode. It has been tested with a made-up extension, not yet on a re
   the file's syntax.
 
 **During a call, every mode's page keeps a bar at the top with mute and camera state.** Pads
-keep the lights of the mode they are in, so outside Call mode the bar is the place to look.
+keep the lights of the mode they are in, so outside Call mode the bar is the place to look. It also
+says how long the call has lasted, and its warnings include the one before the planned end (section 6.4).
+
+**Music and games go down during a call in Meet or Slack** (`quiet.py`) and come back after it. It is tested
+with made-up apps, and tried by hand with the real WirePlumber on a private PipeWire, not yet on a
+real call.
+
+- **What:** the apps of the Spotify dial and the games dial, as the player chose them, go to 20% of
+  the volume they had. On that scale 20% is 42 dB softer: close to silent.
+- **Never touched:** the microphone, every mute, and Chrome and Slack, also when
+  the player put one of them on dial 12 or 13. Chromium, Brave and Edge count as Chrome. Other dials
+  are left alone, with one exception below.
+- **The player's choice wins.** After a turn of the dial or a change in the desktop, the volume stays,
+  also after the call and for the app's next sound. Two volumes within 0.3% count as the same.
+- **An app that starts to play** goes down after half a second. PipeWire's session manager,
+  WirePlumber, gives a new sound the volume it remembers for the app, but a moment late.
+- **An app closed during the call** would stay quiet, because WirePlumber remembers the low volume
+  (`state-stream.lua` in 0.5.12). So the old volume stays in `~/.local/share/fifthwheel/quiet.json`,
+  and the app gets it back when it next plays after the call at just that low volume. Until
+  Fifthwheel runs again it stays low.
+- WirePlumber's memory goes by kind of sound first ("music", "game"), then by app, and so does the
+  file. **The exception:** an app on another dial that gets the low volume that way is turned up again
+  after half a second. Chrome and Slack are not, so they would stay low if they shared a kind.
+- **A switch of the sound device** in the call changes none of this: a sound keeps its number and its
+  volume when it moves. Seen with the real WirePlumber, too.
+- **No pumping:** after a call nothing goes up for 15 s, for a page that is loaded again or the next
+  call. Without the extension it waits 60 s, because the call may go on.
+- **A stop** turns everything up again. **After a crash** the next start waits 15 s for the call to
+  show up again, then does so. The file is written before a volume goes down; if that fails, nothing
+  goes down.
+- **The file cannot surprise:** it holds the old volumes, and one is used only for an app that is now
+  at 20% of it. A damaged file is ignored.
+- **The page** names the dials that are turned down, above the dials in every mode.
+- `quiet_in_calls = false`, written like `auto_call_mode`, turns it off. On a Mac it does nothing.
 
 | Control | Jam | Lessons | Code | Call |
 |---|---|---|---|---|
 | Pads 1-8 | 6 chords, previous or next style | The song's chords, previous or next song | One Claude session each | Call controls (section 6) |
-| Pads 9-16 | 4 beats, fill, start/stop, tap tempo, next instrument for the keys | 4 steps, pad 13 plays the round, pad 14 stops the sound | Quick actions | Off |
+| Pads 9-16 | 4 beats with 2 versions each, fill, start/stop, tap tempo, next instrument for the keys | 4 steps, pad 13 plays the round, pad 14 stops the sound | Quick actions | Off |
 | Keys | Safe notes only | Only the notes to press now | Quiet playing | Silent |
-| Dial 1 | Turn the wheel to a new key. Tap: sticky or held chords | Unused | Select session | Not built: headset or speakers |
-| Dial 2 | Tempo | Tempo | Focus timer | Not built: meeting timer |
-| Dial 3 | Drum volume | Drum volume | Focus break length | Not built: wrap-up warning |
-| Dial 4 | Chord volume | Chord volume | "Needs you" alert volume | Not built: type of the last mark |
+| Dial 1 | Turn the wheel to a new key. Tap: sticky or held chords | Unused | Select session | The device that sound comes out of (section 6.5) |
+| Dial 2 | Tempo | Tempo | Focus timer | Planned length of the call (section 6.4) |
+| Dial 3 | Drum volume | Drum volume | Focus break length | Minutes before the end to warn |
+| Dial 4 | Chord volume | Chord volume | Not built: "Needs you" alert volume | Not built: type of the last mark |
 | Dial 5 | Keys volume | Keys volume | Quick action set | Unused |
-| Dial 6 | Tone | Unused | Keys volume | Unused |
-| Dial 7 | Strum speed | Unused | Page brightness | Not built: page brightness |
+| Dial 6 | Tone | Unused | Not built: keys volume | Unused |
+| Dial 7 | Strum speed | Unused | Not built: page brightness | Not built: page brightness |
 | Dial 8 | Bare, full or seventh chords | Unused | Unused | Unused |
 
 **The second row is a mixer, the same in every mode**, in a call or not:
@@ -186,7 +258,7 @@ keep the lights of the mode they are in, so outside Call mode the bar is the pla
 |---|---|
 | 9 | Microphone level. A tap mutes or unmutes, from any mode |
 | 10 | Speaker volume |
-| 11 | Chrome, including Meet, unless the player chose another app |
+| 11 | Chrome, including Meet and huddles in Chrome, unless the player chose another app |
 | 12 | Spotify, the same |
 | 13 | Games, the same |
 | 14 | Slack, the same |
@@ -212,15 +284,15 @@ keep the lights of the mode they are in, so outside Call mode the bar is the pla
 - Games are programs started below Steam's launcher, which Fifthwheel finds from the process
   tree. This was tested with a made-up game, not a real one. A game it misses falls under dial 15.
 - The page shows the mixer row in place of the first row while dial 9 is held, and for two
-  seconds after a mixer dial moves. Call mode always shows it, because its first row does nothing yet.
+  seconds after a mixer dial moves. Call mode always shows it. It draws dials 2 and 3 beside its timer,
+  and what dial 1 does in the list of sound devices.
 - Turning a dial never changes mute. Level and mute are separate settings
   in PipeWire. Mic level stops at 5%, so a live light never hides a silent mic.
 
-In Code only dials 1 and 5 are built. The page calls the others "Not used".
+In Code only dials 1, 2, 3 and 5 are built. The page calls the others "Not used".
 
-The focus timer in Code will count down on the page and play the alert sound at the end, then
-do the same for the break. The meeting timer, when built, does the same in Call, with an on-page warning
-a set number of minutes before the end.
+The focus timer in Code (section 5.1) counts down on the page and marks each end with a soft sound.
+The meeting timer in Call never makes a sound (section 6.4).
 
 ## 4. Jam
 
@@ -247,9 +319,9 @@ a set number of minutes before the end.
   Blues) and the order of the pads are our own choice. No player has judged the styles yet.
 - **Chords have two modes.** Sticky: a chord rings until the next one, and pressing the same pad
   again stops it. Hold: it sounds only while its pad is held. A tap on dial 1 switches between
-  them, and the line at the bottom of the Jam panel says which is on. It starts as sticky.
+  them, and the line at the bottom of the Jam panel says which is on. The first start is sticky.
 - **The keys play one of six instruments:** piano, electric piano, organ, strings, vibraphone or
-  synth lead. Pad 16 steps to the next and shows the current one. It starts as piano, and a
+  synth lead. Pad 16 steps to the next and shows the current one. The first start is piano, and a
   style does not change it. A key held during the change keeps its old sound until let go. The
   chords keep their own sound. Rendered offline and weighted for the ear, the six are within
   2.7 dB of each other; the vibraphone was 3 dB above the piano, so its hits are softened. The
@@ -258,6 +330,45 @@ a set number of minutes before the end.
 - **Chord sound:** an electric piano gives the attack and a warm pad holds the note, because
   piano sounds fade within seconds. Harder hits are louder. In 281 hits on the real pads half
   read 15 or less out of 127 and the hardest 107, so soft hits are raised.
+- **Chords can repeat by themselves,** so that both hands are free for the keys (`repeat.py`). Tested in
+  software only.
+  - **The control** is pad 6 or 14 in the menu of dial 1, while Jam is the current mode: "Repeat" in cyan,
+    then "Stop repeating" in white. It never stops the music. Pads 5 and 7 stay free.
+  - **What repeats** is what was played over the beat, each chord on its nearest beat, in whole bars from
+    the bar of the first chord. When the last bars are the same round twice, of 1, 2, 4, 8 or 12 bars,
+    it is one of them, so an early mistake drops out. A round that has begun again also counts once.
+    One chord alone is no such round, because the last chord often lasts for some bars.
+  - **The end of a round** played once: its last chord lasts as long as the one before it, or longer if
+    that makes 1, 2, 4, 8, 12 or 16 bars and they have passed. So the time to open the menu adds nothing. At most the
+    last 16 bars count. Gaps are not kept: each chord rings until the next.
+  - **With no chords yet, or no beat,** it plays the ready-made round of the style below, from the next bar,
+    and starts the beat if needed. After a stop, "Repeat" goes on with the same round until the beat stops. One new chord
+    does not replace it, two different ones do.
+  - **It ends** with pad 6 in the menu, a chord pad, the end of the beat, another mode, a lost MiniLab or a normal stop. A chord pad then does what it always does, so with sticky chords the pad
+    of the ringing chord stops it. Pad 6 leaves a sticky chord ringing and ends a held one. Pad 14 ends the chord too, or it would
+    drone on. Repeating is never remembered.
+  - **The round is kept as pad numbers.** The wheel and dials 7 and 8 count from the next chord. On a
+    change of style, a ready-made round becomes that of the new style, from the next bar. The player's
+    own round keeps its pads. Every chord has the same medium loudness.
+  - **Lights, page and `/guitar`** show each chord as if its pad had been pressed, and both pages say
+    "Chords repeat. Next: C7".
+  - **Timing:** the drums ask for the chord of each beat when they plan that beat, up to 150 ms ahead, and
+    FluidSynth's sequencer starts both at the same millisecond. A turn of the wheel in between
+    asks again. Measured without a sound card over 31 or more chords: 0 ms between kick and chord, also when the tempo jumps
+    between 60, 160 and 90 BPM, and at most 1 ms when the app wakes only every 170 ms. The chord's own
+    sound takes some 20 ms to swell, as it does when played by hand. A chord missed in a longer
+    stall starts as soon as the app is back. At fast tempos a slow strum is shortened, to end before the next chord is planned.
+
+  | Style | Ready-made round, one bar each, in C | Source |
+  |---|---|---|
+  | Folk | C G Am F | [I V vi IV](https://en.wikipedia.org/wiki/I%E2%80%93V%E2%80%93vi%E2%80%93IV_progression), as in "Wagon Wheel" |
+  | Rock | C5 B♭5 F5 F5 | [I ♭VII IV](https://fretjam.com/mixolydian-mode-guitar.html), as in "Sweet Home Alabama" |
+  | Blues | C7 C7 C7 C7, F7 F7 C7 C7, G7 F7 C7 G7 | [Twelve-bar blues](https://en.wikipedia.org/wiki/Twelve-bar_blues), with the V in the last bar |
+  | Country | C F C G7 | [I IV I V](https://guitarlobby.com/country-chord-progressions) |
+  | Funk | Cm7 F9 | [i7 to IV](https://guitarworld.com/uncategorized/string-theory-jimmy-brown-effective-tactics-soloing-over-repeating-two-chord-vamp), one bar each. The ninth is ours |
+  | Jazz | Dm7 G7 Cmaj7 Cmaj7 | [ii V I](https://en.wikipedia.org/wiki/Ii%E2%80%93V%E2%80%93I_progression) |
+
+  Only the sources for Blues and Funk give the bars. The other lengths are our own choice.
 - **Voicing:** a bass root plus the inversion closest to the last chord.
 - **Lights:** majors yellow, home magenta, minors cyan, style pads blue, the ringing chord
   white. The chosen beat is white and the others yellow. Fill is cyan while the beat plays;
@@ -266,6 +377,59 @@ a set number of minutes before the end.
   silent. In Blues in C these sound: C, E♭, F, G♭, G and B♭.
 - **After a reconnect** every note stops, and a key still held stays silent until pressed again.
 - **The strips do nothing**, because pitch bend could turn a safe note into a wrong one.
+- **The drums:** each style has four beats of its own, the most typical on pad 9, and each beat has
+  a simple and a busier version. Pressing the pad of the chosen beat switches between them. Another
+  beat or style begins with its simple version. The card says "Shuffle: busier", and the line at the
+  bottom of the Jam panel says it too. A new style never changes the tempo.
+
+  | Style | Pad 9 | Pad 10 | Pad 11 | Pad 12 |
+  |---|---|---|---|---|
+  | Folk | Brushes: taps, slaps on 2 and 4 | Shaker, with the stick on the rim | Stomp: kick on all four, tambourine and claps | Ballad: brush sweeps, slap on 3 |
+  | Rock | Rock: eighths, snare on 2 and 4 | Driving: kick on all four | Half-time: snare on 3 | Toms: floor tom in place of the hi-hat |
+  | Blues | Shuffle | Slow 12/8: every triplet | Texas: shuffle on the snare too, kick on all four | Rumba: son clave on the rim, toms |
+  | Country | Train: snare sixteenths, accents between the beats | Two-step: kick on 1 and 3, rim on 2 and 4 | Shuffle, with the rim | Ballad: rim on 3 |
+  | Funk | Funk: kick on 1, ghost notes | Late snare: 2, and half a beat after 4 | Disco: kick on all four, open hi-hat between | Half shuffle: triplets, snare on 3 |
+  | Jazz | Swing: ride, soft kick, hi-hat foot on 2 and 4 | Ballad: brush sweeps | Bossa: rim over two bars | Two-feel: kick on 1 and 3, hi-hat opens and closes |
+
+  - **Written as grids** (`beats.py`): one line for each drum, one letter for each step, in four
+    strengths. A beat is divided in 2, 3 or 4, and a pattern has one or two bars.
+  - **Every fourth bar ends in a small variation,** always the same one. The timing is exact, never random.
+  - **Fill** plays from the next beat to the end of the bar, and a crash marks the next 1. Asked for
+    during beat 4, it lasts the whole next bar. Each genre has its own fill.
+  - **Drum kits:** brushes for some of Folk and Jazz, a power kit for Rock, a room kit for Blues, a
+    jazz kit, and the standard kit for the rest and for Lessons. Each kit has its own MIDI channel, so
+    a new style cuts no ringing drum off. The old beat plays for up to half a second more at 92 BPM, because it
+    is planned ahead, and the new one goes on at the same place in the bar.
+  - **Loudness:** rendered offline over four bars at 92 BPM and weighted for the ear, the 48
+    versions and the beat of Lessons are within 2.8 dB of each other.
+  - **No clipping:** with every volume at full, a beat with a chord and three organ keys clipped in
+    30 of 36 renders of the old beats. So kicks and toms are held back in Jam, and the top volume of
+    everything went down another 1.6 dB, also in Lessons. This was measured once, with FluidSynth
+    2.6.4: none of 388 renders clips (every version at 60, 92, 120 and 160 BPM, with and without a
+    fill), nor any of 768 with repeating chords. The closest is 0.13 dB below. The tests render fewer
+    each time: every version at 120 and 160 BPM with a fill, and one beat with each instrument. In CI,
+    with Ubuntu's FluidSynth 2.3.4, some versions reach up to 1.4 dB over, which the test allows there.
+  - **Sources:** [rock and half-time](https://en.wikipedia.org/wiki/Drum_beat),
+    [kick on all four](https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/07%3A_Popular_Music/7.02%3A_Drumbeats),
+    [floor tom and snare](https://drumeo.com/beat/?p=30547),
+    [12/8 blues](https://thedrumninja.com/?p=455),
+    [Texas shuffle](https://adrummersjourney.blogspot.com/2013/07/porcaro-and-texas-shuffles-explained.html),
+    [blues rumba](https://cruiseshipdrummer.com/2014/12/30/groove-o-the-day-al-jackson-jr-crosscut-saw/),
+    [train beat, its fill, and the kick of the bossa nova](https://drumeo.com/beat/?p=25571),
+    [rim in country verses](https://pas.org/?p=29221),
+    [late snare and disco](https://www.drumeo.com/beat/the-ultimate-guide-to-soul-and-funk-drumming/),
+    [half-time shuffle](https://www.soundbrenner.com/blogs/articles/purdie-shuffle),
+    [jazz hi-hat](https://www.drumeo.com/beat/a-drummers-guide-to-jazz/),
+    [soft jazz kick](https://cruiseshipdrummer.com/?p=3985),
+    [jazz brushes](https://percussion.byu.edu/brushes),
+    [bossa nova rim](https://www.soundbrenner.com/blogs/articles/bossa-nova-rhythm),
+    [two-feel](https://parrotfish-robin-d35b.squarespace.com/drum-swing-feel-part-3),
+    [brushes in folk](https://www.musicradar.com/tuition/tech/how-to-program-a-jazzy-beat-using-brushed-drum-samples-642641),
+    [tambourine and shaker](https://www.izotope.com/en/learn/6-percussion-instruments-to-spice-up-your-songs-rhythm?page=10),
+    [fills in the fourth bar](https://drummercafe.com/education/articles-commentary/teachers-workshop-the-3-1-exercise) and
+    [the crash after a fill](https://www.drumeo.com/beat/beginner-drum-fills/). They describe the
+    feel. The exact notes, the busier versions, the variations and fills, most of Folk, and the
+    clave in the rumba are our own choice. No player has judged the beats yet.
 - **Turning the wheel or changing the style** changes the pads and safe notes at once. Notes
   already sounding finish normally.
 - **Display:** the wheel, the current chord in large type, a keyboard with live keys
@@ -304,6 +468,7 @@ Tested in software only: nobody has learned a song with it yet.
   or a mode change stops it at once, and that press does nothing else on a chord pad or a key. It is
   no attempt, but the round begins again.
 - **Pads, Root and Chords have no counter while the player plays,** because there the song waits.
+- **The drums** play one plain beat on the standard kit, whatever Jam used before.
 - **Sound and picture:** the drum sequencer plays the clicks and drums, and Lessons keeps the time
   of the first bar on the app's clock. A new tempo changes both from the same moment. If they are
   more than 30 ms apart, Lessons moves to the sequencer's place. The app wakes on each half beat and
@@ -315,11 +480,28 @@ Tested in software only: nobody has learned a song with it yet.
   look for. Notes shared by two chords may stay down. The same chord twice needs a new press.
 - **Pads during the keys steps** play their chord, only to hear it.
 - **No scores.** The page shows the steps, the chords of the round, what to press in words, and
-  the keys. Steps already done have a tick. They are forgotten when Fifthwheel stops.
+  the keys. Steps already done have a tick. A song with all four done is finished: it says
+  so next to its title, and pads 7 and 8 have a tick when the song they lead to is finished. Both are remembered after a restart.
 - **Volumes are shared with Jam.** Each song brings its own tempo, and dial 2 changes it.
 - **Lights:** as in Jam: home magenta, majors yellow, minors cyan, the ringing chord white. The pad
   to press blinks, or with drums flashes on the beat. Listen is blue, and white while it plays.
   Steps are white for the current one, green when done and yellow otherwise.
+
+**The player's own songs** are in `~/.config/fifthwheel/songs.toml`, one `[[song]]` table each. The
+[guide](GUIDE.md#add-your-own-songs) lists the settings.
+
+- **They come after the 18 built-in ones.** The numbers of those stay the same, a beginner still
+  starts with the easiest, and pad 7 on the first song goes to the last one in the file. The page says "Song 19 of 19, your own".
+- **The file is read at the start and each time Lessons opens.** Nothing sounds then, so no song
+  changes while it is played. The song stays chosen, by title and artist in any capitals. If it was edited, it
+  starts again at the first step and keeps its ticks. If it is gone, the first song is chosen.
+- **The limits are what all four steps can do:** 6 chord pads, 40 to 160 BPM on dial 2, 16 chords on
+  the page, and 1, 2, 4 or 8 beats a chord, because the drums have 4 to a bar. Chords are major, minor,
+  power, 7, m7 and maj7. The keys step then asks for every note, up to four. A ninth would need five.
+- **A mistake** leaves out that song only, even a missing quote, because each `[[song]]` is read by
+  itself. The page shows the first mistake and how many more there are, and the log has all.
+- **A title and artist name one song.** A second song with both the same, in any capitals, is left out as a mistake,
+  also when the first is a built-in one.
 
 The 18 songs have 2 to 4 chords, and come easiest first. The page says where you are, such as "Song
 3 of 18". The repository holds only titles, artists and chords, never words or tunes. Each is one part of the song, simplified, and the tempos are our own choice.
@@ -416,8 +598,8 @@ and no new control: the menu leads to practice and back.
 - It holds folder names, states and minutes, and nothing else. `/guitar` does not show it.
 
 **Quick actions** are saved prompts such as "Continue with the next step". There are two sets of
-eight in `fifthwheel/code.py`, and dial 5 picks the set. The first press arms: the pad blinks and
-the page shows the exact text and target. A second press within 3 s sends. Selecting another
+eight in `fifthwheel/code.py`, then the player's own, and dial 5 picks the set. The first press arms: the pad blinks and
+the page shows the exact text and target, above the prompts so that a small window never hides it. A second press within 3 s sends. Selecting another
 session or set, a mode change, or the session leaving Done disarms.
 
 `fifthwheel/terminal.py` is the only code that types into a terminal. It does this, and refuses with
@@ -451,12 +633,49 @@ a reason on the page at the first step that fails:
 - Where a GNU screen session is open in a terminal, sending takes about 3 s. GNU screen shows each
   answer on its message line and reads nothing from the window meanwhile.
 
+**The player's own prompts** are in `~/.config/fifthwheel/prompts.toml`, one `[[set]]` table each, read by
+`fifthwheel/own_prompts.py`. The [guide](GUIDE.md#add-your-own-prompts) lists the settings.
+
+- **Every rule above holds for them too.** The characters are checked with the same `SAFE_TEXT` twice: when
+  the file is read, to explain a mistake, and in `terminal.py` before anything is typed. Whether a prompt is
+  harmless in a shell is up to the player. The capital letter at its start helps, because hardly any
+  command has one.
+- **The file is read at the start and each time Code opens.** Leaving Code has disarmed by then, and a text
+  that is being typed does not change and gets no Enter. The set stays chosen by its name, in any
+  capitals. If it is gone, the first set is chosen. The choice is not kept for the next start.
+- **At most 6 sets of 8.** With the two built-in ones, dial 5 then has at least 18 of its 128 positions for
+  each set, and at least 10 for the first and the last, once dial and value have met. Opening Code or the first move of the dial never changes the set.
+- **A mistake** in a prompt leaves only its pad empty, so the others keep their places. A line that cannot be read
+  leaves out its set. The page shows the first mistake and how many more there are, and the log has all.
+
+### 5.1 Focus timer
+
+Dial 2 sets the focus: off, or 5 to 60 minutes. Dial 3 sets the break: 5 to 30 minutes. Both go in
+steps of 5. `focus.py` holds the logic, and Code hands it the two dials.
+
+- **There is no start button.** The countdown starts when dial 2 has rested for 2 s, and stops at once at 0.
+  When nothing counts, any touch of dial 2 starts it, also one that leaves the length as it is.
+- While a focus or its break counts, dial 2 starts a new focus only if it rests on another length. A
+  brush of the dial changes nothing.
+- Dial 3 also changes a break that has begun. Nothing ends while a dial is still turning.
+- **The break starts by itself** after the focus. After the break the timer waits, and the page says
+  how to start again.
+- **It goes on in every mode**, by the clock. The header shows it everywhere, and Code shows it
+  larger. While the computer sleeps, it stands still.
+- In a break the page suggests Jam or Lessons, in Code and Call. It never changes the mode.
+- **Two soft notes** mark each end: down for the focus, up for the break. They have a MIDI channel of
+  their own, so they touch neither held notes nor the beat nor the keys' instrument. Dial 16 is their
+  volume. Weighted for the ear, they are 4 dB softer than a chord of Jam at the first volumes. Nobody has
+  judged them by ear yet.
+- **No sound** in a known call in Meet or Slack, after the extension was lost in one, while Fifthwheel is muted,
+  and while a chord, a key or the beat sounds in Jam or Lessons. The page still shows the change.
+
 ## 6. Call
 
 The pads, the mute rule and the marks are built in `fifthwheel/call.py` and tested with made-up
 microphones and a made-up Meet, not on a real call.
 
-**Below, "Meet" also stands for a Slack huddle in Chrome**, unless the text names Slack. Section 6.4 has the
+**Below, "Meet" also stands for a Slack huddle in Chrome**, unless the text names Slack. Section 6.7 has the
 differences.
 
 ### 6.1 Pads
@@ -466,7 +685,7 @@ differences.
 | 1 Mute | Meet's own mute | System microphone mute |
 | 2 Hold to talk | Meet's own mute | System microphone mute |
 | 3 Camera | Meet's own camera button | Off: Linux has no system camera switch |
-| 4 Raise hand | Raise or lower | Off |
+| 4 Raise hand | Raise or lower | Join, from 10 minutes before the start of a meeting until 10 minutes after it (section 6.6). Otherwise off |
 | 5 Leave | Two presses within 3 s | Off |
 | 6-8 Marks | Action item, decision, question | The same |
 
@@ -561,7 +780,92 @@ It is built and tested on made-up pages only. It has never been tried on a real 
   the folder and the store version have one id. Two ids could be installed side by side: every
   call would count twice, and both would press the mute button.
 
-### 6.4 Slack huddles
+### 6.4 The meeting timer
+
+Built in `fifthwheel/meeting.py`, and tested with a made-up clock and a made-up extension.
+
+- **It knows only calls in Google Meet and Slack huddles**, through the extension. It counts from the first report of a call,
+  so a restart of Fifthwheel during a call starts again at 0. A second open call changes nothing.
+- **Dial 2 sets the planned length:** off, or 5 to 120 minutes in steps of 5. **Dial 3 sets when to
+  warn:** 1 to 15 minutes before the end, 5 at the first start. Without a call dial 2 changes nothing.
+- **The warning is one more line among the warnings of every mode's page:** "5 minutes left.", counting
+  down, then "Time is up." and how far over. It makes no sound, because the others in the call could
+  hear it, and it changes no light.
+- **A gap of less than 60 seconds does not end the call.** Reloading the page looks like leaving it, and
+  joining again takes some seconds. The price: a new call within those 60 seconds goes on with the old
+  time and length. Longer would make that more likely when one meeting follows another.
+  During the gap the page shows the time only while the extension is lost, because the call may still be
+  on. After it the length is off again, also when the extension stays lost, as after closing Chrome.
+
+### 6.5 The sound device
+
+Dial 1 in Call steps through the output devices, with 4 ticks for each, as for sessions in Code.
+The page lists them with their volume, because a new device can be much louder. The switch comes
+when the dial has rested for half a second, so passing over a device does nothing. Leaving Call
+before that drops the choice. Linux only: on a Mac the page says that it is not available.
+
+- **What is in the list:** outputs that belong to a device (`device.id`, so sound cards, USB and
+  Bluetooth) and whose port in use is not reported as unplugged. Virtual outputs, such as
+  effects, and network speakers are left out. If one of those is the default, the page names it and the dial
+  goes from it to a real device, but not back.
+- **What moves:** `pactl set-default-sink` changes the default, and most sound follows it by itself, as
+  does Fifthwheel's own. After about 0.4 s, `move-sink-input` moves what is still on the old device because
+  someone once put it there. From then on that follows the default too. A move is asked for again until it is seen:
+  on a busy computer PipeWire sometimes said yes and did nothing.
+- **What stays:** sound on any device other than the old default, because the player chose that, and
+  streams that say they may not be moved (`node.dont-move` or `node.dont-reconnect`).
+- **Nothing else changes:** no volume, no mute and no microphone. Dial 10 then controls the new device. A turn of
+  it that was still waiting is dropped, or it would give the new device the old one's volume.
+- **By name, never by place.** A chosen device that disappears is not replaced by its neighbour: the
+  page says it is gone, and the sound stays. A refused switch changes nothing. If the new device
+  is not the default within about 2 s, or another one becomes it meanwhile, the old one is set again, and what was moved comes back with it. If going back fails
+  too, the page says that. The log has one line for each switch and each failure, with the device's
+  name as the page shows it.
+- The switch has a task of its own, so muting the microphone never waits for it.
+- Fifthwheel does not remember the device. PipeWire does.
+
+### 6.6 The next meeting
+
+Off until the player writes `calendar = "https://..."` in `~/.config/fifthwheel/config.toml`. Tested
+with made-up calendars only.
+
+- **A program of its own reads the calendar** (`calendar_reader.py`), once every 5 minutes. It gets
+  the address on its standard input, fetches the calendar, and answers with the start, the end and
+  the join link of the next 12 hours. Then it ends, and everything else in the calendar is gone with
+  it. A thread would hold up the music, and nothing could stop it: 4.6 MB with 5000 events take about
+  2 s. The app ends the program after 60 s.
+- **Limits:** 20 MB, 3 redirects, 1 GB of memory, 1 s of computing for one series of events. An event
+  that is damaged or takes longer is left out, and the log says how many. So one odd invitation
+  cannot switch the rest off.
+- **After a failure** it tries again after 1 minute, then 2, 4, 8, 16 and at most 30. The page says
+  "Calendar not available". What was known before still counts, because it is at most 12 hours.
+- **The wait goes by the clock on the wall,** so it looks at the calendar within 10 s of the computer waking up.
+- **Left out:** all-day events, cancelled ones, and those the player declined. Only the player's own
+  answer counts. Who that is comes from the address or the calendar's name, where Google puts
+  the email address. If neither has one, nothing counts as declined.
+- **Times** are compared in UTC. A time without a zone is in the calendar's zone (`X-WR-TIMEZONE`),
+  or else in the computer's.
+- **Which meeting:** the next one to start, if that is within 10 minutes. Else one that started less
+  than 10 minutes ago and has not ended. Else the next one. If two start together, one with a link
+  comes first. The pad follows the same rule, but looks only at meetings with a link, and its card
+  says when that one starts. So a break in the calendar does not take the pad away.
+- **Which link:** the first one that is allowed (section 7), looking at the calendar's own fields first:
+  `X-GOOGLE-CONFERENCE`, `CONFERENCE`, `X-MICROSOFT-SKYPETEAMSMEETINGURL`, then `URL`,
+  `LOCATION`, and the description last, because it often has other links.
+- **Pad 4 is Join** in Call mode, while no call is open and the extension was not lost in one.
+  A press opens the link in the default browser and does nothing more. Joining is a click in Meet.
+  A second press within 3 s does nothing. For 5 s the page says "Opening the meeting in your browser".
+  It does not say that it opened, because the browser gives no answer.
+- **When a call begins, ends or is lost,** pad 4 does nothing for 1 s, if there is a calendar. This holds
+  even without a meeting to join, because news from the calendar can come at that moment. So a press meant for
+  Join never raises the hand, and one meant for the hand never opens a page.
+- **The page** has the minutes in Call mode. The top line has them in every mode for the last 10.
+- **Libraries:** `icalendar` (BSD) reads the format, and `recurring-ical-events` (LGPL 3 or later)
+  works out repeated events with their exceptions. That is hard to get right in own code. With what they
+  need they take about 8 MB, a third of it time zones. Only the reader loads them. The LGPL
+  allows use from a program with another licence; the package does not contain them.
+
+### 6.7 Slack huddles
 
 Built from what other open projects say about Slack's page, and tested on a made-up one. The same
 rules, timer and code as for Meet apply (`call.js`); only `slack.js` knows Slack.
@@ -583,7 +887,11 @@ rules, timer and code as for Meet apply (`call.js`); only `slack.js` knows Slack
 - **Slack's keyboard shortcuts are not used.** They switch without showing which way.
 - **Raise hand is not supported.** In Slack it is a sticker from a menu. Pad 4 says "Not in Slack".
 - **Closing the huddle window** ends the call for Fifthwheel. If that cuts off push-to-talk, the
-  system microphone is muted.
+  system microphone is muted. If the huddle goes on in the Slack tab, Fifthwheel does not know: music comes
+  back, the focus timer may sound and pad 4 can be Join. Only a real huddle can tell whether it goes on.
+- **What acts on "in a call" does the same as in Meet:** Call mode opens, the meeting timer counts, music and games
+  go down, and the focus timer is silent. Slack and Chrome are never turned down (section 3), so the huddle itself stays as loud.
+- **Pad 4 is never Join in a huddle,** also shortly before a meeting. That would open a second call beside the first.
 - **A Meet call and a huddle at once** are two calls: mute and camera off act on both, and nothing
   else works until one is left.
 
@@ -597,13 +905,35 @@ rules, timer and code as for Meet apply (`call.js`); only `slack.js` knows Slack
   connection, because one opened from the call's page would carry that site's origin. That id opens only
   the extension's own address, and nothing else opens that one, not even Fifthwheel's page.
 - The network can report session events and call state, and read the display. Call state can
-  open Call mode (unless `auto_call_mode` is off) and can cause a mute. Nothing sent to the
+  open Call mode (unless `auto_call_mode` is off), can cause a mute and can turn music and games
+  down (unless `quiet_in_calls` is off). Nothing sent to the
   server can type, unmute the system mic or change any other setting. Only the MiniLab can
   unmute it. This assumes other programs run by the same user are trusted.
 - The tray icon can open the page and quit, and only programs of the same user can reach it, over
   D-Bus. The server has no address for either.
 - The extension sends button states, the number of open calls and which of the two sites each is on. It never reads or sends
   names, chat, meeting titles or links.
+- **The calendar's address is a secret:** whoever has it can read the whole calendar. It is only in the
+  config file and in memory. It is never on the page, in the log, in an error, in a program's arguments or in
+  `settings.json`. The log warns, without the address, when other users can read the file.
+- The calendar is asked for by https only, also after a redirect. That request goes to the address the
+  player wrote, and to where that one redirects, at most 3 times. It is the only one Fifthwheel sends
+  out while it runs.
+- Of the calendar, the app keeps only the start, end and join link of the next 12 hours, in
+  memory. Titles, people and descriptions never reach it, and the reader's errors are thrown away
+  because they can quote them. The page gets the minutes and the kind of link, never the link, because
+  the screen may be shared.
+- **Strangers can write into a calendar** by sending an invitation. So a join link must be https, with
+  the host `meet.google.com`, `zoom.us`, `teams.microsoft.com`, `teams.live.com` or
+  `app.slack.com`, or a real subdomain. It must also look like a meeting on that site, because the same sites
+  have help pages and redirects. The address is taken apart to check it. One with a user name, a port, a
+  backslash or anything but plain ASCII is refused. It is checked again before it is opened.
+- **No link opens by itself.** Only a press of pad 4 opens one, with `xdg-open` and without a shell.
+  systemd would write the link in its log as the name of the service, so the service gets another name,
+  and what the browser prints is thrown away.
+- What the player set stays in one file on this computer (section 2). It holds song titles, and
+  nothing about the microphone, calls or Claude. A second one, `quiet.json` (section 3), holds names
+  of apps and their volumes from before a call.
 - From hooks it keeps only session id, folder name, state, tool name and window, in memory. For
   tmux the window includes the path of its socket. To
   tell sessions apart it also keeps Claude's process number and start time, and which subagent
@@ -628,7 +958,7 @@ Each stage is usable on its own. The order can change after stage 1.
 | 2. Mixer and system mute | Second dial row, mute and the mode menu (built), then push-to-talk, marks | Pad and PipeWire agree whichever changes first; a crash or mode change during push-to-talk leaves the mic muted |
 | 3. Meet extension | Mute and camera, then hand and leave | Used on real calls for one day before stage 4. Pad and Meet agree on mute and camera whichever is pressed first; stopping the extension, the worker or Fifthwheel during push-to-talk leaves the user muted; stopping the extension with the camera on shows the warning |
 | 4. Code | Session lights and quick actions (built, not yet tried with real sessions) | Two live sessions show correct states; every refusal rule is tested |
-| 5. Lessons | Eight songs, from pads to real chords (built) | A beginner learns one of them start to finish |
+| 5. Lessons | Eighteen songs, from pads to real chords (built) | A beginner learns one of them start to finish |
 
 | Stage 0 question | If the answer is bad |
 |---|---|
@@ -902,3 +1232,48 @@ where it is code.
 | Slack: a camera button in the Slack tab would make one huddle two calls | Declined: Fifthwheel could then only mute, which is safe. It is on the list for the first real huddle |
 | Slack: a call without a site name is taken for Google Meet | Declined: only the version before Slack leaves the name out, and it knew only Meet |
 | Slack: the short description leaves out that the site is sent | Fixed |
+| Mac login: installing it again shows a command that launchd refuses | Fixed: it first says to unload the old one, with a test |
+| Mac login: the remove command says "stopped" when nothing ran | Fixed, with a test |
+| Mac microphone: a device that does not say how many channels it has is left out, so "muted" could be wrong | Fixed: it counts, and is unknown |
+| Mac microphone: after one failed look nothing is noticed any more | Not so: the app starts listening again after 2 s, as on Linux |
+| Mac speakers without a mute: turned to 0, the dial could not turn them up again | Fixed, with a test |
+| Own songs: a song whose capitals were changed is no longer found | Fixed: one rule for what is the same song, with a test |
+| Own songs: a mode without the new `start` would crash | Not so: every mode is in this program, and mypy checks them |
+| Remembered settings: a write that fails is not tried again | Fixed, with a test |
+| Remembered settings: the guide put the tick of the current song on pads 7 and 8 | Fixed: they show the songs before and after it |
+| Remembered settings: a mistake while collecting them could stop the app | Declined: they are plain text and numbers, and the tests write all of them |
+| Remembered settings: the file has no version number | Declined: each value is checked by itself, so an older file loses only what no longer fits |
+| Repeat: the guide did not say that chords from before the beat do not count | Fixed |
+| Repeat: a chord could start twice after a stall | Not so: the missed chord is planned once, when the app is back |
+| Repeat: the menu knows Jam by name, and a sixth mode would lose its pad | Declined: there are four modes. Pads 5 and 7 are free, because the fifth mode is only in a test |
+| Drums: the clipping numbers do not come from the test suite | Fixed: the design says so |
+| Drums: Jazz "Ballad" fails its own test of the backbeat | Not so: the test passes |
+| Drums: a fill asked for early in beat 4 lasts one beat | Not so: beat 4 is planned already when it sounds, so the next bar gets it |
+| Drums: `pattern_number` repeats the order of `BEATS` | Declined: a test checks them against each other |
+| Meeting timer: the guide said the length never goes into the next call | Fixed: within a minute it does, and so does the time |
+| Meeting timer: its dials could take turns away from the mixer | Not so: the app gives dials 9-15 to the mixer and dial 16 to Jam first, so Call never sees them |
+| Meeting timer: dial 2 keeps its place after a call | As meant: only the length goes to off. The dial is still followed, so the next call starts without a jump |
+| Own prompts: the explanation of a mistake has its own copy of the allowed characters | Kept, with a test that fails when it and `SAFE_TEXT` disagree about any printable character |
+| Own prompts: 18 positions of dial 5 for a set and 9 for the ends do not add up to 128 | Fixed: 18 and 10, measured with the real `Dial` |
+| Own prompts: with sets around it, the test of a wrong set checked no message | Fixed: it checks the words, and the numbers of the set and line |
+| Own prompts: "the letters A to Z" can be read as capitals only | Fixed in the guide |
+| Sound device: after a switch that is given up, streams that were moved may stay on the new device | Measured in a private PipeWire: they come back with the default, unless it changed just before the move. Fixed for that case: exactly those are moved back, with a test. The page also says when going back fails. On a busy computer some moves were reported as done and lost, so a move is now asked for again |
+| Sound device: the guide did not say that sound put on the old device by hand moves too | Fixed |
+| Sound device: a switch left nothing in the log | Fixed: one line for a switch that worked and one for each way it can fail |
+| Sound device: `isinstance` in `app.py` decides whether there is a choice | Declined: there are two platforms, and it is one line |
+| Focus timer: in the guide, "muted (dial 16)" can be read as turned down | Fixed: it names dial 9 and pad 8. Pressing dial 16, as the review proposed, does nothing |
+| Focus timer: the running app was never tried with dial 3 | Fixed: the test turns it too |
+| Focus timer: it belongs outside Code | Declined: Code owns its two dials, and the app only needs to hear what ended |
+| Focus timer: does a beat alone keep it silent? | Yes, with a test: `jam.playing` is true from the start of the beat to its end, also when Repeat starts it |
+| Music in calls: at a stop, one look that fails leaves the apps at 20% | Fixed: it looks again for up to 3 s, with a test |
+| Music in calls: a turn of dial 12 while Spotify plays nothing is lost | As meant: the dial is idle and changes nothing, in a call or not. The next song is turned down |
+| Music in calls: a turn just as the song ends is lost | True, and fixed: the next song gets that volume, with a test. Only a restart of Fifthwheel before it forgets the turn |
+| Music in calls: after a failed save the page says that music is turned down | Not so: it names only an app that is really at the low volume. A test holds it |
+| Music in calls: Chrome is known by its built-in names, not by those in the player's file | As meant: a Meet call needs a browser with the extension, whatever dial it is on. A test holds it |
+| Next meeting: a browser that fails to open is silent | Fixed: the page says that it is opening the meeting, and not that it opened, with a test |
+| Next meeting: reading the calendar could end without a word | Not so: it runs in the app's task group, so an error there stops the app with a message, and systemd starts it again |
+| Next meeting: pad 4 can change from raise hand to Join without a call starting or ending | Not so, with a test. But news from the calendar just after a call ended, or just before one began, got past the 1 s pause. Fixed: the pause no longer depends on a meeting |
+| Next meeting: a protocol, and a class that does nothing, for a missing calendar | Declined: there is one implementation, and it does nothing without an address |
+| Documents: the README says Linux and the guide says that a Mac works too | Not so: the README says next that not everything works on a Mac, and the guide links there |
+| Documents: the new README table reads as if Spotify, games and the sound device were tried for real | Fixed: it says that nobody has used these features for real, and names dial 1 |
+| Documents: the guide's steps for the menu leave out Repeat | Not so: step 2 names pads 6 and 14, in Jam |

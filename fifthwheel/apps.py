@@ -1,4 +1,4 @@
-"""The player's own file: which apps dials 11-14 control, and whether a call opens Call mode."""
+"""The player's own file: which apps dials 11-14 control, and what a call does by itself."""
 
 import logging
 import os
@@ -53,21 +53,31 @@ def load(path: Path) -> Apps:
 
 
 def auto_call_mode(path: Path) -> bool:
-    """Whether a call in Meet or Slack opens Call mode. A mistake elsewhere in the file does not change it."""
+    """Whether a call in Meet or Slack opens Call mode."""
+    return _switch(path, "auto_call_mode", "A call opens Call mode")
+
+
+def quiet_in_calls(path: Path) -> bool:
+    """Whether music and games go down during a call in Meet or Slack."""
+    return _switch(path, "quiet_in_calls", "A call turns music and games down")
+
+
+def _switch(path: Path, name: str, on: str) -> bool:
+    """On, unless the file says false. A mistake elsewhere in the file does not change it."""
     try:
         with path.open("rb") as file:
-            wanted = tomllib.load(file).get("auto_call_mode", True)
+            wanted = tomllib.load(file).get(name, True)
     except (OSError, ValueError):
         return True  # load() says what is wrong with the file
     if not isinstance(wanted, bool):
-        log.error("A call opens Call mode: auto_call_mode in %s can only be true or false", path)
+        log.error("%s: %s in %s can only be true or false", on, name, path)
         return True
     return wanted
 
 
 def choose(config: dict[str, Any]) -> Apps:
     """Raises Mistake, in words for the player, when something is wrong."""
-    if unknown := set(config) - {"dials", "auto_call_mode"}:
+    if unknown := set(config) - {"dials", "auto_call_mode", "quiet_in_calls", "calendar"}:
         log.warning("Settings that Fifthwheel does not know: %s", ", ".join(sorted(unknown)))
     dials = config.get("dials", {})
     if not isinstance(dials, dict):

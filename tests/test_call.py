@@ -10,7 +10,6 @@ from pathlib import Path
 import pytest
 
 from fifthwheel import call as call_module
-from fifthwheel import system as computer
 from fifthwheel.audio import MIC, OTHERS, Audio, Target
 from fifthwheel.call import Call, marker, mute_if_left_open, watch_camera
 from fifthwheel.device import LIGHT_VALUES, Click, Key, Pad
@@ -397,9 +396,10 @@ def test_joining_a_call_ends_talking(muted):
 # Losing the extension
 
 
-@pytest.mark.parametrize(("mac", "how"), [(True, "in the call"), (False, "on the system")])
-def test_without_the_extension_it_says_how_to_mute(desk, monkeypatch, mac, how):
-    monkeypatch.setattr(computer, "MAC", mac)
+@pytest.mark.parametrize(("known", "how"), [(False, "in the call"), (True, "on the system")])
+def test_without_the_extension_it_says_how_to_mute(desk, known, how):
+    if not known:
+        desk.mics.clear()
     desk.meet.join()
     desk.settle()
     desk.meet.lose()
@@ -561,7 +561,7 @@ def test_two_calls_can_only_be_closed(desk):
         desk.settle(1)
         assert "Two calls" in desk.call.notice
     assert desk.meet.take() == []
-    assert "Two calls are open" in desk.call.strip()["warnings"]
+    assert "Two calls are open." in desk.call.strip()["warnings"]
     desk.meet.calls = 1
     desk.settle()
     desk.press(1)

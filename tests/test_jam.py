@@ -120,7 +120,30 @@ def test_changing_the_tempo_keeps_the_beat(jam):
     jam.handle(DialAt(2, 60), 0)
     jam.handle(DialAt(2, 70), 0)
     beats = [c[1] for c in jam.sound.take() if c[0] == "beat_change"]
-    assert len(beats) >= 2 and set(beats) == {jam.style.pattern(0)}
+    assert len(beats) >= 2 and set(beats) == {jam.style.pattern(0, busier=True)}
+
+
+def test_the_pad_of_the_chosen_beat_switches_its_version(jam):
+    def shown():
+        assert jam.view()["beat"]["version"] in jam.pads()[9 + jam.beat].label
+        chosen = [n for n in range(9, 13) if jam.pads()[n].colour == "white"]
+        return *chosen, jam.pads()[chosen[0]].label
+
+    assert shown() == (9, "Brushes: simple")
+    press(jam, 9)
+    assert shown() == (9, "Brushes: busier")
+    press(jam, 9)
+    assert shown() == (9, "Brushes: simple")
+    press(jam, 9, 10)  # another beat begins with its simple version
+    assert shown() == (10, "Shaker: simple")
+    assert [jam.pads()[n].label for n in (9, 11, 12)] == ["Brushes", "Stomp", "Ballad"]
+    asked = [c[1] for c in jam.sound.take()]
+    assert asked == [jam.style.pattern(*b) for b in ((0, True), (0, False), (0, True), (1, False))]
+    press(jam, 10, 14)
+    assert jam.sound.take()[-1] == ("beat_start", jam.style.pattern(1, True), jam.bpm)
+    press(jam, 8)
+    assert shown() == (9, "Rock: simple")
+    assert jam.sound.take() == [("beat_change", jam.style.pattern(0), jam.bpm)]
 
 
 def test_wheel_dial_needs_several_ticks(jam):

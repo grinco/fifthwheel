@@ -12,9 +12,9 @@ function drawLessons(root, state) {
   const { song } = state;
 
   const steps = state.steps.map((step) =>
-    make("li", { "Done": "done", "You are here": "here" }[step.state] ?? "", make("strong", "", step.name), make("span", "", step.state)));
+    make("li", { "Done": "done", "You are here": "here" }[step.state] ?? "", make("strong", "", `${step.done ? "✓ " : ""}${step.name}`), make("span", "", step.state)));
   const chords = state.chords.map((chord) =>
-    make("li", { done: "done", now: "here" }[chord.state] ?? "", make("strong", "", chord.name), make("span", "", chord.note)));
+    make("li", { done: "done", now: "here" }[chord.state] ?? "", make("strong", chord.name.length > 3 ? "long" : "", chord.name), make("span", "", chord.note)));
 
   let naturals = 0;
   const keys = state.keys.map((key, i) => {
@@ -37,10 +37,14 @@ function drawLessons(root, state) {
     make("span", "", state.count.label),
     make("ol", "", ...Array.from({ length: state.count.beats }, (_, i) => make("li", i + 1 === state.count.beat ? "here" : "", String(i + 1)))));
 
+  // What is wrong in the player's own songs. One at a time, so that the rest of the page still fits.
+  const [mistake, ...more] = state.mistakes;
+  const warning = mistake ? [make("p", "lesson-mistake", mistake + (more.length ? ` And ${more.length} more after this.` : ""))] : [];
+
   const say = make("h2", "", state.say);
   say.setAttribute("aria-live", "polite");
-  root.replaceChildren(
-    make("div", "lesson-song", make("h1", "", song.title), make("span", "", `${song.artist}. Key of ${song.key}, simplified. Song ${song.place}`)),
+  root.replaceChildren(...warning,
+    make("div", "lesson-song", make("h1", "", song.title), make("span", "", `${song.artist ? `${song.artist}. ` : ""}Key of ${song.key}, simplified. Song ${song.place}${song.finished ? ". ✓ Finished" : ""}`)),
     make("ol", "lesson-steps", ...steps),
     make("ol", `lesson-chords${chords.length > 8 ? " many" : ""}`, ...chords),
     make("div", `lesson-now${count ? " counting" : ""}`,
