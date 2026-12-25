@@ -632,7 +632,7 @@ steps of 5. `focus.py` holds the logic, and Code hands it the two dials.
 - In a break the page suggests Jam or Lessons, in Code and Call. It never changes the mode.
 - **Two soft notes** mark each end: down for the focus, up for the break. They have a MIDI channel of
   their own, so they touch neither held notes nor the beat nor the keys' instrument. Dial 16 is their
-  volume. Weighted for the ear, they are softer than a chord of Jam at the first volumes. Nobody has
+  volume. Weighted for the ear, they are 4 dB softer than a chord of Jam at the first volumes. Nobody has
   judged them by ear yet.
 - **No sound** in a known Meet call, after the extension was lost in one, while Fifthwheel is muted,
   and while a chord, a key or the beat sounds in Jam or Lessons. The page still shows the change.

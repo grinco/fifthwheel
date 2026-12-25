@@ -351,13 +351,14 @@ def test_triplets_and_sixteenths_come_at_the_right_time(synth):
 
 @pytest.mark.parametrize("rising", [True, False])
 def test_the_chime_is_soft_ends_by_itself_and_touches_nothing_else(synth, rising):
+    Jam(synth)  # its first volumes
     synth.chord_on([43, 55, 59, 62], 0, 85)
     chord = heard_loudness(synth.render(600))
     synth.silence()
     synth.render(6000)
     synth.chime(rising)
     chime = heard_loudness(synth.render(1500))
-    assert chord - 15 < chime < chord
+    assert chord - 9 < chime < chord - 2
     synth.render(6000)
     assert synth._synth.get_active_voice_count() == 0
 
