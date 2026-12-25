@@ -65,8 +65,8 @@ class VoicePlayer:
             self._off(at, self._key)
         self._part, self._echoes = part, rings and not part
         if part:
+            # The synth itself ends an echo of two rounds ago, which has the same key.
             self._key = VOICE_KEYS[1 - VOICE_KEYS.index(self._key)]
-            self._off(at, self._key)  # an echo of two rounds ago
             self._synth.voice(VOICE, part.file, part.skip_ms)
             self._sequencer.note_on(
                 at, VOICE, self._key, 127, source=self._source, dest=self._to_synth

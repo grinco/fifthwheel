@@ -163,7 +163,7 @@ async def test_the_page_and_the_lights_and_a_new_start(unused_tcp_port, tmp_path
         assert app.jam.playing
         press(fake, 5)
         state = await page.settle()
-        assert "only a voice" in state["over"]["path"]
+        assert "only the voice" in state["over"]["path"]
     async with running(unused_tcp_port, data=tmp_path) as (app, _):
         assert app.effects.words() == "Reverb on"
         assert app.effects.reverb.chosen == "Big hall"

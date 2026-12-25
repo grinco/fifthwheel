@@ -44,11 +44,11 @@ the first pad is 9 and the last is 16. Press it again to go back to 1-8.
 
 ## Switch modes
 
-![The mode menu: Jam on pad 1, Lessons on pad 2, Call on pad 3, Code on pad 4, Bass on pad 5, Repeat on pad 6 and Record on pad 7](images/menu.png)
+![The mode menu: Jam on pad 1, Lessons on pad 2, Call on pad 3, Code on pad 4, Tracks on pad 5, Repeat on pad 6, Record on pad 7 and Effects on pad 8](images/menu.png)
 
 1. Hold dial 1 down until the page shows the menu. You can let go then.
 2. Press pad 1 for Jam, 2 for Lessons, 3 for Call or 4 for Code. In the other bank, use pads 9-12.
-   In Jam, pad 5 or 13 [adds a bass](#add-a-bass), and pad 6 or 14 [repeats the chords](#let-the-chords-repeat).
+   In Jam, pad 5 or 13 opens [Tracks](#tracks-build-a-song-in-layers), for a bass and a loop, and pad 6 or 14 [repeats the chords](#let-the-chords-repeat).
    In Jam, pad 7 or 15 [records what you play](#record-your-jam).
 
 The menu closes by itself after 2 seconds, and you stay in the mode you were in. The name of the mode is at the top
@@ -94,15 +94,52 @@ The page says "Chords repeat" and which chord comes next.
 - Another key, beat, tempo or a drum fill works as always. A new key begins with the next chord. In another style, your own
   round keeps its pads, and a ready-made one changes to the round of that style.
 
+### Tracks: build a song in layers
+
+![Tracks: the drums play, the bass and the chords go with them, and a second layer of a loop of two bars is being recorded](images/tracks.png)
+
+Hold dial 1 until the menu shows, then press pad 5, "Tracks". The music goes on, and pads 9 to 16 now do something else.
+To go back, hold dial 1 and press pad 5 again. That stops nothing either.
+
+**Your first loop:**
+
+1. Press the bank button for pads 9-16, then pad 12, "Loop: empty". You hear four clicks, and then the drums.
+2. Play a short tune on the keys. Start with the drums, right after the clicks.
+3. In the last bar of your tune, press pad 12 again, before the next bar begins. At the end of the bar, the tune comes round again by itself.
+4. To play something over it, press pad 12. It waits for the next bar. Play, for as many rounds as you like, and press pad 12 when you are done.
+
+| Control in Tracks | Does |
+|---|---|
+| Pads 1-8 | The chords and styles, as in Jam |
+| Pad 9 | Drums on or off. They still count while you do not hear them |
+| Pad 10 | [Bass](#add-a-bass) on or off |
+| Pad 11 | [Repeat the chords](#let-the-chords-repeat), or stop repeating |
+| Pad 12 | The loop: record it, or play another layer |
+| Pad 13 | [Your voice](#sing-in-tune): record it, or turn it off and on. Hold it to sing again |
+| Pad 14 | Start or stop the beat, and the loop with it |
+| Pad 15 | Dark. A place for a chorus, which is not built yet |
+| Pad 16 | Press: take the last layer away. Press again: bring it back. Hold for 2 seconds: clear the whole loop and your voice |
+| Dials 1-5 | As in Jam |
+| Dial 6 | The bass, softer or louder than the drums |
+| Dial 7 | Volume of the loop. Turn it down for a loop that you do not want to hear now |
+
+- **The cards say what the loop does,** and the page has a line that says what to do next.
+- **A loop has 1, 2, 4, 8 or 16 bars.** Play three bars, and the fourth stays empty.
+- **You need not be exact.** Each note moves a little towards the beat.
+- **It follows dial 1 and the styles.** In another key the loop moves along, so it still fits.
+- **Another mode silences the loop, but keeps it.** Pad 14 in Jam plays it again. When Fifthwheel stops, it is gone, so
+  [record your jam](#record-your-jam) to keep it.
+- **No drums in Jam?** If "drums off" is in the line above the dials, press one of the beat pads.
+
 ### Add a bass
 
-Hold dial 1 until the menu shows, then press pad 5. "Bass: off" was on it, and now a bass line plays with the beat.
-Press it again the same way to turn the bass off. The menu always says which it is.
+Open [Tracks](#tracks-build-a-song-in-layers) and press pad 10. "Bass: off" was on it, and now a bass line plays with the beat.
+Press it again to turn the bass off.
 
 - **It needs the beat and a chord.** With no beat or no chord, there is no bass.
 - **It follows your chords,** and also the ones that repeat. A new chord gets its bass note at once, also in the middle of a bar.
 - **Each beat has its own bass line,** and the busier version of a beat has a busier one.
-- **Dial 3** is the volume of the drums and the bass together. Dial 4 is only the chords, so with a guitarist you can turn those down.
+- **Dial 3** is the volume of the drums and the bass together. In Tracks, dial 6 is the bass alone. Dial 4 is only the chords, so with a guitarist you can turn those down.
 - The page says "with bass" in the line above the dials. Fifthwheel remembers the choice for the next start.
 
 ### Record your jam
@@ -114,9 +151,9 @@ Press it again the same way to turn the bass off. The menu always says which it 
 The files are in the folder **Fifthwheel inside your Music folder**. Each is named after the day and time it began, such as
 `Fifthwheel 2026-12-25 14.30.05.wav`. Open one with any music player, or drag it into GarageBand.
 
-- **Only Fifthwheel is recorded:** the chords, keys, drums and bass. The microphone, a call, other apps and a real guitar
+- **Only Fifthwheel is recorded:** the chords, keys, drums, bass and loop. The microphone, a call, other apps and a real guitar
   in the room are not.
-- **The volume of dial 16 and the mute do not change the file.** Dials 3, 4 and 5 do.
+- **The volume of dial 16 and the mute do not change the file.** Dials 3, 4 and 5 do, and dials 6 and 7 of Tracks.
 - **Going to another mode ends the recording,** and so does a call that opens Call mode, or unplugging the MiniLab. The file is
   saved each time. To go on, start a new one.
 - **It ends by itself after 60 minutes,** or when the disk is almost full. The page then says so. One minute takes
@@ -184,7 +221,7 @@ Hold dial 1 until the menu shows, then press pad 8, "Effects". What you play goe
 | Pad 14 | Start or stop the beat |
 | Pad 15 | Tap two or more times to set the tempo |
 | Pad 16 | Next instrument for the keys |
-| Dial 1 | Turn: another key. Tap: sticky or held chords. Hold: the menu, for another mode, the bass, to repeat the chords or to record |
+| Dial 1 | Turn: another key. Tap: sticky or held chords. Hold: the menu, for another mode, for Tracks, to repeat the chords or to record |
 | Dial 2 | Tempo |
 | Dials 3, 4 and 5 | Volume of the drums with the bass, the chords and the keys |
 | Dial 6 | Tone: warm, clear or bright |

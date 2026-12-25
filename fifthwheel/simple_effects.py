@@ -12,8 +12,8 @@ TICK = 0.02  # of a dial's way, for one tick of dial 1
 YOURS = "Your own"  # settings that are on no pad
 LENGTHS = {0: ("Half a beat", 0.5), 1: ("Three quarters", 0.75), 2: ("A whole beat", 1.0)}
 TIMES = {1: "Once", 2: "Twice"}
-VOICE = "The voice is one that you recorded. Without one, its dial changes nothing."
-ONLY_VOICE = "It changes only a voice that you recorded. Without one, you hear no change."
+VOICE = "The voice is the one you record with pad 13 of Tracks."
+ONLY_VOICE = "It changes only the voice that you record with pad 13 of Tracks."
 
 
 def percent(dial: Dial) -> str:

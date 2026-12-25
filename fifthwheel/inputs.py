@@ -38,7 +38,8 @@ def inputs(everything: dict[str, Any]) -> list[Input]:
         while name in found:  # two of the same kind
             name, number = f"{plain} ({number})", number + 1
         channels = tuple(
-            CHANNELS.get(channel, channel.upper()) for channel in source["channel_map"].split(",")
+            CHANNELS.get(channel, channel.upper())
+            for channel in source.get("channel_map", "mono").split(",")
         )
         found[name] = Input(name, source["name"], source["index"], channels, source["mute"])
     return list(found.values())

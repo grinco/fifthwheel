@@ -184,7 +184,9 @@ class Loop:
 
     def notes(self, half: int, home: int, safe: Collection[int]) -> list[Heard]:
         """The notes that begin in this half beat, in this key and with these safe notes."""
-        length = self._length() * BAR
+        # Its length is not known before the press, or before 16 bars are full.
+        open_end = self.state is State.RECORDING and half < 2 * (self.start + MOST_BARS * BAR)
+        length = 0 if open_end else self._length() * BAR
         found = []
         for note in [note for layer in (*self.layers, self._new) for note in layer]:
             if not length:

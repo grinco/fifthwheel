@@ -76,13 +76,12 @@ ECHO_CHANNELS = 19, 20  # of the keys, in turn, so that a repeat does not end th
 EXPRESSION = 11  # a second MIDI volume, for what must not touch the dials
 ROOM_DB, ROOM_DOWN_MS, ROOM_UP_MS = 2, 80, 250  # chords and loop make room for the voice
 BASS_HIT = 90  # how hard every bass note is played
-BASS_SHARE = (
-    0.9  # of the volume of the drums, at the middle of its own dial. Never louder than this
-)
-LOOP_SHARE = 0.9  # of what its dial says, to leave room for the rest
+# of the volume of the drums, at the middle of its own dial. Never louder than this
+BASS_SHARE = 0.9
+LOOP_SHARE = 0.8  # of what its dial says, to leave room for the rest
 CHANNELS = 32  # the first 16 are for Jam, Lessons and Code. LOOP_CHANNELS names the others
 CLICK = 37  # the side of a drum stick, for counting in
-TOP_GAIN = 0.51  # with every volume at full, the loudest beat, chord and keys still do not clip
+TOP_GAIN = 0.44  # with every volume at full, the loudest beat, chord, keys and loop do not clip
 CHIME_NOTES, CHIME_MS, CHIME_HIT = (67, 72), 350, 40  # each note, and how hard it is hit
 ALERT_NOTE, ALERT_MS, ALERT_HIT = 76, 200, 50
 AHEAD_MS = 150
@@ -90,7 +89,7 @@ RATE = 48000
 # Very fast playing on Strings with an echo needs more than the usual 256, and then some voices
 # never ended.
 VOICES = 512
-FILE_GAIN = 2 * TOP_GAIN  # of a recording, so that a usual jam is as loud as other music files
+FILE_GAIN = 1.02  # of a recording, so that a usual jam is as loud as other music files
 TOO_LATE_MS = 5  # before it sounds, a chord can no longer be taken back safely
 ANY = ALL = -1  # event types, and channels
 EARLY_MS = 100  # a chord played this little before a beat or bass note was meant for it
@@ -265,14 +264,14 @@ class Synth:
             self._synth, self._sequencer, self._to_synth, self.make_room, self.end_room
         )
         self._loop = LoopPlayer(self._synth, self._sequencer, self._to_synth)
-        self._bass_is_on = False
-        self._drums_are_on = True
         self._room = self._sequencer.register_client("room", lambda *_: None)
         self._repeats = self._sequencer.register_client("echo", lambda *_: None)
         self._echo = Echo()
         self._no_reverb = self._reverb_now()  # the sounds have a little of their own
         self._louder = {"reverb": 0.0, "echo": 0.0}  # dB that each effect adds to the keys
-        self._volumes = {"drums": 0.7, "chords": 0.6, "keys": 0.8, "bass": 0.5}
+        self._bass_is_on = False
+        self._drums_are_on = True
+        self._volumes = {"drums": 0.7, "chords": 0.6, "keys": 0.8, "bass": 0.5, "loop": 0.8}
         self._tones: dict[str, int] | None = None  # of the chord, for the bass
         self._steps: list[Step] = []  # of the bass: the one that sounds, and all after it
         self._chord: list[int] = []
@@ -467,11 +466,9 @@ class Synth:
         if part == "master":
             self._synth.setting("synth.gain", TOP_GAIN * value * value)
             return
-        # The drums and the bass are set in _mix, keys and chords in _level_music.
-        channels = {"loop": LOOP_CHANNELS, "voice": (VOICE,)}
-        share = LOOP_SHARE if part == "loop" else 1
-        for channel in channels.get(part, ()):
-            self._synth.cc(channel, 7, round(127 * value * share))
+        if part == "voice":
+            self._synth.cc(VOICE, 7, round(127 * value))
+            return
         self._volumes[part] = value
         self._level_music()
 
@@ -502,6 +499,9 @@ class Synth:
             self._synth.cc(channel, 7, round(127 * keys))
         for channel in (CHORDS, CHORD_PAD):
             self._synth.cc(channel, 7, self._chord_volume())
+        loop = self._volumes["loop"] * LOOP_SHARE * reverb.lower(self._louder["reverb"])
+        for channel in LOOP_CHANNELS:
+            self._synth.cc(channel, 7, round(127 * loop))
         self._mix()
 
     def tone(self, value: float) -> None:

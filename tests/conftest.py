@@ -144,9 +144,9 @@ class Desktop:
         settings = " ".join(f"{part}=disabled" for part in off)
         (folder / "no-hardware.conf").write_text(f"wireplumber.profiles={{main={{{settings}}}}}")
         version = self.run("wireplumber", "--version")
-        # Versions before 0.5 do not know these settings.
-        assert "0.4." not in version or not Path("/dev/snd").exists(), "it would find the hardware"
-        self.apps.append(self._spawn("wireplumber"))
+        # 0.4 does not know these settings, but has a configuration without the hardware.
+        policy = ("-c", "policy.conf") if "0.4." in version else ()
+        self.apps.append(self._spawn("wireplumber", *policy))
         self._until(lambda: "WirePlumber" in self.run("pw-cli", "ls", "Client"))
         for kind, name in (("sink", "speakers"), ("source", "mic")):  # now it decides that
             self._until(lambda kind=kind, name=name: self.run("pactl", f"set-default-{kind}", name)
@@ -182,9 +182,9 @@ class Desktop:
         )
         return "" if result.returncode else result.stdout or "done"
 
-    def _spawn(self, program):
+    def _spawn(self, *command):
         return subprocess.Popen(
-            [program], env=self.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+            command, env=self.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
         )
 
     def _until(self, check):

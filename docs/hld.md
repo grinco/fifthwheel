@@ -125,7 +125,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   - Call: how many minutes before the end the meeting timer warns, not the length of a call.
   - Focus timer: the two lengths. Never that it counts, so nothing starts by itself.
   - Code: the volume of its sound and the brightness of the page.
-  - Effects (section 4.5): which are on and their settings. With section 4.4 (not built) also the correction for the start of a take. Never the input.
+  - Effects (section 4.5): which are on and their settings. With section 4.4 also the choice of notes and the correction for the start of a take. Never the input.
   - Not remembered: that anything played or was recorded, the loop, a take, the mode, any mute, and the microphone, calls, other apps
     and Claude sessions. A start is silent and opens Jam.
   - A song goes by title and artist, in small letters, so the list may change. Steps done stay in the file even when
@@ -171,7 +171,7 @@ Python adds noticeable delay, only the Device and Sound parts would be rewritten
 **Hold the click on dial 1 for half a second without turning it** and the menu opens, while the
 dial is still held. All 16 pads and the page then show the menu: pad 1 is the first mode, pad 2
 the next, and pads 9-16 repeat them, so the bank does not matter. The current mode is white, the
-others blue and the rest dark. From Jam, pads 5 and 6 are there too: the bass on or off, and repeating the
+others blue and the rest dark. From Jam, pads 5 and 6 are there too: the view Tracks (section 4.3) and repeating the
 chords (section 4). Both stay in Jam. Press a pad to choose. The menu closes 2 s after it opened, or
 when a mode is chosen.
 
@@ -318,7 +318,7 @@ The menu of dial 1, whether a view is open or not. While a call is open, pads 5 
 | 7 or 15 | Record, as before | Dark |
 | 8 or 16 | Effects (section 4.5) | Effects |
 
-- **The bass moves** from pad 5 of the menu to pad 10 of Tracks. It ends with the beat or the chord, so nothing in Jam is left without a way to stop it.
+- **The bass moved** from pad 5 of the menu to pad 10 of Tracks. It ends with the beat or the chord, so nothing in Jam is left without a way to stop it.
 - **While the menu is open, all pads are the menu's,** as in section 3. The pads of the view come back when it closes.
 - **Effects also opens in Call mode** when no call is open.
 - **Back,** in the menu: the pad of the view says "Back to Jam" while the view is open, and the pad of the current mode does the same.
@@ -408,7 +408,7 @@ The menu of dial 1, whether a view is open or not. While a call is open, pads 5 
 
   Only the sources for Blues and Funk give the bars. The other lengths are our own choice.
 - **A bass line can go with the beat** (`bass.py`). Tested in software only: no player has judged the feel.
-  - **The control** is pad 5 or 13 in the menu of dial 1, while Jam is the current mode: "Bass: off" in cyan,
+  - **The control** is pad 10 of the view Tracks (section 4.3): "Bass: off" in cyan,
     "Bass: on" in white. At the first start it is off, so that Jam sounds as before until the player asks, and a real
     bass player has room. The choice is remembered like sticky or held chords, because it plays nothing by itself.
   - **It plays** while the beat and a chord do, whether the player pressed the chord or Repeat plays it. It ends with
@@ -425,7 +425,8 @@ The menu of dial 1, whether a view is open or not. While a call is open, pads 5 
   - **The chord leaves out its own lowest note** while the bass plays. Both are in the same octaves, so
     together they would be muddy, and the bass moves away from the root while the chord does not. That note has two MIDI channels of its
     own, which are silent then. So it is back at once when the bass or the beat stops.
-  - **Dial 3, the drums, sets its loudness,** and is labelled "Drums, bass" while it is on. Drums and bass are one
+  - **Dial 3, the drums, sets its loudness,** and is labelled "Drums, bass" while it is on. Dial 6 of Tracks makes it louder
+    or softer than the drums, from 0 to 200%. At 100%, the first setting, it is as described here. At the most it is as loud as with dial 3 at full. Drums and bass are one
     group: with a guitarist, the player can turn down the chords on dial 4 and keep both. Dial 4 would take the bass away too.
   - **Timing:** the drums and the bass are planned in the same step, for the same millisecond. Measured without a sound card
     in all 48 versions with chords that repeat: 0 ms between the kick and the bass on the first beat of a bar, also when the tempo
@@ -497,7 +498,7 @@ The menu of dial 1, whether a view is open or not. While a call is open, pads 5 
     versions and the beat of Lessons are within 2.8 dB of each other.
   - **No clipping:** with every volume at full, a beat with a chord and three organ keys clipped in
     30 of 36 renders of the old beats. So kicks and toms are held back in Jam, and the top volume of
-    everything went down another 1.6 dB, also in Lessons, and later 1.1 dB more for the bass. Measured once before the bass, in G only, with FluidSynth
+    everything went down another 1.6 dB, also in Lessons, later 1.1 dB more for the bass, and 1.3 dB more for the loop. Measured once before the bass, in G only, with FluidSynth
     2.6.4: none of 388 renders clips (every version at 60, 92, 120 and 160 BPM, with and without a
     fill), nor any of 768 with repeating chords. The closest is 0.13 dB below. The tests render fewer
     each time: every version at 120 and 160 BPM with a fill, and one beat with each instrument. In CI,
@@ -653,7 +654,7 @@ Jam can be recorded to a sound file. Tested in software only.
   recorder can hold up the app's loop. While recording, every thread is asked to let go after 0.5 ms in place of
   Python's usual 5 ms. Measured with a private PipeWire on a computer busy with other work: the usual wake-up was as
   early as without a recording, and about 1 in 100 came 0.3 to 2.5 ms later. Not measured with a real sound card.
-- **With section 4.4 (not built) a voice can be in it too.** It gets there as a note of the synth, so this recorder still opens no microphone. The untouched voice
+- **The voice of section 4.4 is in it too.** It gets there as a note of the synth, so this recorder still opens no microphone. The untouched voice
   is a file of its own next to the jam (section 7).
 - **Only Fifthwheel's own sound** can be in the file, because the recorder opens no microphone, no
   sound device and no stream of PipeWire. Its only input is that list of notes. The chime of the focus timer and the sound of Code are left
@@ -674,7 +675,7 @@ Jam can be recorded to a sound file. Tested in software only.
   as if struck 2 s earlier. Drum hits from before are not. After the end, the last notes get 3 s to fade.
 - **Volume and mute:** dial 16, the speakers and the mute do not change the file, so nobody loses a jam to a
   volume that was low. While Fifthwheel is muted, the page says that the file is not. All other dials do change it.
-- **Loudness:** the file has a volume of its own, twice the loudest of dial 16. With the first settings, two bars of
+- **Loudness:** the file has a volume of its own, a little more than twice the loudest of dial 16. With the first settings, two bars of
   each style then have peaks at 0.36 to 0.44 of full scale, with and without the bass.
   Louder places are turned down 50 ms before they come, to 95% of full scale, and the volume rises again by 1 dB a second. So
   nothing clips, tested with 25 keys and every volume at full.
@@ -689,13 +690,14 @@ Jam can be recorded to a sound file. Tested in software only.
 
 ### 4.3 Tracks
 
-Designed, not built. A view over Jam (section 3.1) for building a song from layers. The player is a beginner, so
+Built without the parts: pad 15 is dark, and its card says "No chorus yet". On a Mac pad 13 is dark too, because the voice needs PipeWire.
+Tested in software only: no player has tried it. A view over Jam (section 3.1) for building a song from layers. The player is a beginner, so
 every step gives something that sounds finished.
 
 | Control | Does |
 |---|---|
 | Pads 1-8 | The chords and styles, as in Jam |
-| Pad 9 | Drums on or off. Silent drums still count, so everything stays in time |
+| Pad 9 | Drums on or off. Silent drums still count, so everything stays in time. The clicks before the first bar are always heard. A beat pad in Jam and another mode turn the drums on again, so that nobody looks for them |
 | Pad 10 | Bass on or off |
 | Pad 11 | Repeat the chords, or stop repeating (section 4) |
 | Pad 12 | Loop: record, play, add a layer |
@@ -707,14 +709,14 @@ every step gives something that sounds finished.
 | Dial 6 | Bass, compared with the drums |
 | Dials 7 and 8 | Volume of the loop and of the voice |
 
-**Hold** is half a second, except for pad 16, and acts at once when that time is up, so the player sees it happen. Beats, fill, tap tempo and the
+**Hold** is half a second, except for pad 16, and acts at once when that time is up, so the player sees it happen. Pads 9 to 12 have no hold and act
+when they are pressed. Pad 16 has one, so its short press counts when it is let go, within half a second. Let go between that and 2 s, it does nothing. Beats, fill, tap tempo and the
 instrument stay in Jam. Closing the view brings them back. The card and light of a pad say what the track does now:
 off, waiting for the bar, recording, playing or silent. Each state has its own word, and waiting blinks.
 
-**The loop** works like a guitarist's loop pedal.
+**The loop** works like a guitarist's loop pedal. `loop.py` holds what it does and which notes it has, without any sound. `loop_sound.py` plays them.
 
-
-| The card says | A press of pad 12 | By itself |
+| State | A press of pad 12 | By itself |
 |---|---|---|
 | Empty | Waiting | |
 | Waiting | Empty | Recording, at the next bar |
@@ -725,17 +727,39 @@ off, waiting for the bar, recording, playing or silent. Each state has its own w
 | Layer | Playing, at once. What was played is kept | A layer goes on, round after round, until the press. All of it lands on the one loop |
 | Playing, with 8 layers | Nothing. The card says "Full: undo with pad 16" | |
 
+The cards say "Loop: empty", "Loop: waiting", "Loop: recording", "Loop: finishing", "Loop: playing", "Layer 2: waiting" and "Layer 2: recording", and
+"Loop: silent" while the beat is off. A line on the page says what to do next.
+
+- **Nothing played** makes no loop and no layer: a press then goes back to "Empty" or "Playing". So do 16 empty bars.
+- **Pad 16 at other moments:** it ends a recording or a layer and takes it away, and another press brings it back. In a layer in which nothing was
+  played yet, it only ends that layer. While the card waits for the bar, the last layer goes and the card still waits, so a
+  layer can be played again with pads 16 and 12 in any order. A removed layer stops sounding at once, the others go on.
+- **The end of the beat, another mode or a lost MiniLab** during a recording or a layer keeps what was played so far.
+
 - **It starts and ends on a bar.** A press makes it wait for the next bar. If the beat is off, the press starts it, and one bar
   counts in. The first layer sets the length: 1, 2, 4, 8 or 16 bars, the smallest of these that holds all bars in which a note was
   played, counting the bar of the press only if a note began in it. The rest of the last bars stays empty. Later layers do not change the length.
+  Nothing is heard again before that press. If it comes a little after the bar, the loop goes on from where it would be by then, so its very first notes are
+  heard from the next round on.
+  A first key up to a quarter of a beat before the bar counts as its first beat, because it was meant for it.
 - **To silence the loop** without losing it, turn dial 7 down.
 - **It keeps notes, not sound:** when, which key, how hard, how long, and which instrument. So it follows the tempo, and there is
   no loss with more layers.
 - **Timing is tidied:** each note moves half of the way to the nearest step of the beat, so a beginner sounds tighter and it still
-  feels played. This amount is our guess, for a player to judge.
+  feels played. This amount is our guess, for a player to judge. A beat in eighths counts as one in sixteenths here, or a sixteenth would be pulled off its place.
 - **It follows the wheel.** In another key, the loop moves by as many semitones as the home note, up or down, whichever is shorter, so by at most 6. Notes can do that; a sung take can not (section 4.4). In another style, a note
-  that is not safe there goes to the nearest one that is. The original stays, so going back changes nothing.
-- **It has its own MIDI channel,** so playing the keys never cuts off a note of the loop. It plays through the same sequencer as the beat and the bass.
+  that is not safe there goes to the nearest one that is, or to the lower of two. The original stays, so going back changes nothing.
+- **It has its own MIDI channels,** one for each instrument (16, 17 and 21 to 24), so neither the keys nor another layer cuts off a note of the loop. It plays through the same
+  sequencer as the beat and the bass, planned in the same steps, so it is on the tape and in a recording.
+- **Timing,** measured without a sound card over 10 minutes of two layers: every note on a beat has the same millisecond as the kick, also
+  while the tempo jumps between 60 and 160 BPM and the wheel turns. At 90 BPM, 900 beats later, the kick and the loop are heard
+  within 6 ms of each other, as at the start, and the beat is where it should be to 1 ms.
+- **Loudness of the loop:** at full, it is 4 dB softer than the keys at full. With every volume at full, eight layers of one held note each, every instrument among them,
+  added up to 0.9 dB to the highest peaks of 1152 renders (every beat, six keys). So the top volume of everything went down 1.3 dB, to 0.44.
+  **With a sung take on top,** also at full, a made-up voice reaches 0.99 of full scale and does not clip. The loudest sound that a take can hold, almost a square wave, reaches 1.18 and clips. That would
+  need 0.37, 1.5 dB less for everything. Not done: it is no voice, and only at full volume.
+  With it, none of 1920 renders in one key clips, with and without eight layers, reverb and echo. The loudest is at 0.97 of full scale.
+- **Effects:** the loop gets the reverb of the keys (section 4.5). It gets no echo, also when its keys were played with one.
 - **It ends** with the beat, and starts from its first bar with the next one. Another mode stops the sound and keeps the loop. A stop of the app
   forgets it: a start is silent, and what the player wants to keep is a recording.
 
@@ -886,7 +910,7 @@ work on the sung take of section 4.4. A view over any mode (section 3.1).
 | Measured, without a sound card | Result |
 |---|---|
 | Loudness with reverb, echo or both at full, six instruments with chords, in stereo and in mono | Within 1 dB of the same music without |
-| Loudest peak with every volume at full: all beats, four tempos with or without bass, the organ | 0.93 of full scale with a full reverb, 0.88 with a full echo, 0.90 with both, 0.91 without |
+| Loudest peak with every volume at full: all beats, four tempos with or without bass, the organ | 0.83 of full scale with a full reverb, 0.76 with a full echo, 0.78 with both, 0.78 without. With a full loop: section 4.3 |
 | Repeats against the tempo, at 60, 92 and 160 BPM | Within 1 ms |
 | Work of one processor core while playing 20 keys a second on the piano | 2% without effects, 3 to 6% with both |
 | The same on Strings, the heaviest | 3 to 4% without effects, 6 to 14% with both |
@@ -896,7 +920,8 @@ work on the sung take of section 4.4. A view over any mode (section 3.1).
 | Warmth on a high tone of 5 kHz: sound that is not an overtone | 112 dB below the tone. With the usual sample rate: 34 dB |
 
 - **Only the equaliser works on other apps.** Reverb and the rest do finished music more harm than good, and tuning cannot work on it.
-- **Channels:** reverb and echo are set for each MIDI channel. The loop has 16, 17 and 21 to 24, the voice 18, and the echo of the keys 19 and 20. The synth has more than enough: 256.
+- **Channels:** reverb and echo are set for each MIDI channel. The loop has 16, 17 and 21 to 24, the voice 18, and the echo of the keys 19 and 20. The synth has 32. Before, it had 256, the first
+  choice of our FluidSynth library. A test jam sounds the same to the last sample with both.
 - On a Mac, the equaliser and the voice are left out for now. Reverb and echo on Fifthwheel's music need nothing from Linux.
 
 ## 5. Code

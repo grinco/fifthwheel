@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import os
 import sys
 from collections.abc import Sequence
 from typing import NotRequired, TypedDict
@@ -72,6 +73,7 @@ async def run(wishes: Wishes, heard: Sequence[bytes] = ()) -> Made | None:
             sys.executable, "-m", "fifthwheel.take",
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
+            env=os.environ | {"OPENBLAS_NUM_THREADS": "1"},  # as fast, and leaves the others alone
         )  # fmt: skip
         assert process.stdin
         async with asyncio.timeout(MOST_SECONDS):

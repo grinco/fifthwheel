@@ -165,6 +165,7 @@ async def test_a_mac_has_only_the_effects_that_need_nothing_from_linux(
     monkeypatch.setattr(system, "MAC", mac)
     async with running(unused_tcp_port) as (app, _):
         effects = app.effects
+        assert app.modes.views == [app.tracks, effects]
         choices = [n for n in range(1, 7) if effects.pads()[n].label]
         assert choices == ([3, 4] if mac else [1, 2, 3, 4, 5, 6])
         assert effects.view()["effect"] == ("Reverb" if mac else "Equaliser")

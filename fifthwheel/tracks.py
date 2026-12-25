@@ -24,7 +24,7 @@ class Tracks:
     def __init__(self, jam: Jam, voice: Voice | None = None) -> None:
         self.jam = jam
         self.voice = voice  # None on a Mac
-        self.dials = {6: Dial("Bass", 0.5, 0, 200), 7: Dial("Loop", 0.7)}
+        self.dials = {6: Dial("Bass", 0.5, 0, 200), 7: Dial("Loop", 0.8)}
         if voice:
             self.dials[8] = Dial("Voice", 0.7)
         self._undo_since: float | None = None  # when pad 16 went down
@@ -135,8 +135,8 @@ class Tracks:
                 "cyan" if self._silent else COLOURS.get(state, "red"), "Loop", self._loop_card(),
                 blink=loop.waits,
             ),
-            VOICE: self.voice.pad_state() if self.voice else PadState("off", "Voice", "Not on a Mac"),
-            PART: PadState("off", "Not built yet", "Chorus: later"),
+            VOICE: self.voice.pad_state() if self.voice else PadState("off", "Not here yet", "No voice yet"),
+            PART: PadState("off", "Not built yet", "No chorus yet"),
             UNDO: self._undo_card(),
         }  # fmt: skip
 

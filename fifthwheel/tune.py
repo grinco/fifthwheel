@@ -66,7 +66,7 @@ def _yin(x: Sound) -> Sound:
     bend = a - 2 * b + g
     lag = at + np.where(bend > 0, 0.5 * (a - g) / np.maximum(bend, 1e-12), 0)
     sung = (c[rows, at] < 0.35) & (power[:, -1] / FRAME > QUIET)
-    return np.where(sung, 69 + 12 * np.log2(RATE / DOWN / lag / 440), np.nan)
+    return np.where(sung, 69 + 12 * np.log2(RATE / DOWN / np.maximum(lag, 1) / 440), np.nan)
 
 
 def runs(sung: NDArray[np.bool_]) -> list[tuple[int, int]]:

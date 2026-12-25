@@ -254,6 +254,7 @@ R   71    256  48000   8.9us  10.7us  0.00  0.00    0    F32LE 1 48000  + fifthw
 def test_the_delay_of_the_devices():
     assert clock_of(TOP, "fluidsynth") == ("speakers", 512, 96000)
     assert clock_of(TOP, "fifthwheel-voice") == ("mic", 128, 44100)
+    assert clock_of(TOP.replace("fluidsynth", "FluidSynth"), "fluidsynth")  # as FluidSynth 2.3 says
     assert clock_of(TOP, "other") is None
     late = {"direction": "Input", "minQuantum": 1.5, "minRate": 96, "minNs": 2_000_000}
     node = {"info": {"props": {"node.name": "speakers"}, "params": {"Latency": [late]}}}

@@ -179,7 +179,8 @@ class Microphone:
             top, dump = await asyncio.gather(
                 self._ask("pw-top", "-b", "-n", "2"), self._ask("pw-dump")
             )
-            nodes, late = json.loads(dump), 0.0
+            # Older versions add another list when something changes meanwhile.
+            nodes, late = json.JSONDecoder().raw_decode(dump.decode())[0], 0.0
             for stream, direction in (("fluidsynth", "Input"), (OWN_NAME, "Output")):
                 device, quantum, rate = clock_of(top.decode(), stream) or ("", QUANTUM, RATE)
                 quantum_ms = 1000 * quantum / rate
@@ -206,12 +207,13 @@ class Microphone:
 def clock_of(top: str, stream: str) -> tuple[str, int, int] | None:
     """From pw-top: the device whose clock this stream follows, its samples a round, and its rate."""
     found = device = None
+    # FluidSynth 2.3 writes its name with capitals.
     for line in top.splitlines():
         words = line.split()
         if len(words) < 10 or not words[1].isdigit():
             continue
         if "+" not in words[9:] and "=" not in words[9:]:
             device = words[-1], int(words[2]), int(words[3])
-        elif words[-1] == stream and device and device[1] and device[2]:
+        elif words[-1].lower() == stream and device and device[1] and device[2]:
             found = device  # the last one, because the first look has no numbers yet
     return found
