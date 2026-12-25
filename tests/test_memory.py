@@ -3,6 +3,8 @@
 import asyncio
 import json
 import logging
+import shutil
+import time
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -242,6 +244,10 @@ async def test_a_new_start_remembers_and_is_silent(unused_tcp_port, tmp_path, wr
         await play(app, fake)
         await until(lambda: writes)  # without a stop, as before a crash
         assert json.loads((tmp_path / "settings.json").read_text()) == writes[-1]
+        crashed = tmp_path / "crashed"  # what a crash would leave, with the beat still playing
+        crashed.mkdir()
+        shutil.copy(tmp_path / "settings.json", crashed)
+        settled = writes[-1]
         fake.keys.send_message(DIAL_1_DOWN)
         await until(lambda: app.modes.open)
         fake.keys.send_message(DIAL_1_UP)
@@ -257,6 +263,10 @@ async def test_a_new_start_remembers_and_is_silent(unused_tcp_port, tmp_path, wr
         assert (app.jam.instrument, app.lessons.song) == (1, SONGS[1])
         assert not app.jam.playing and not app.jam.ringing
         assert app.view()["view"]["style"] == STYLES[1].name
+    async with running(unused_tcp_port, data=crashed) as (app, _fake):
+        assert json.loads(app._settings()) == settled
+        assert app.jam.style == STYLES[1]
+        assert not app.jam.playing and not app.jam.ringing
 
 
 async def test_a_turning_dial_is_written_once_after_it(unused_tcp_port, tmp_path, writes):
@@ -288,7 +298,7 @@ async def test_the_last_change_wins_over_a_slow_write(tmp_path, monkeypatch):
     def slow(file, text):
         if not (tmp_path / "started").exists():
             (tmp_path / "started").touch()
-            program.time.sleep(0.3)
+            time.sleep(0.3)
         save(file, text)
 
     monkeypatch.setattr(memory, "save", slow)
@@ -297,3 +307,21 @@ async def test_the_last_change_wins_over_a_slow_write(tmp_path, monkeypatch):
         await until((tmp_path / "started").exists)
         app.jam.home = 6
     assert json.loads((tmp_path / "settings.json").read_text())["jam"]["key"] == "B"
+
+
+async def test_a_stop_waits_for_the_last_write(tmp_path, monkeypatch):
+    """Nothing has changed since it began, so the stop has nothing of its own to write."""
+    monkeypatch.setattr(program, "REMEMBER_SECONDS", 0.01)
+    save, started = memory.save, []
+
+    def slow(file, text):
+        started.append(text)
+        time.sleep(1.5)
+        save(file, text)
+
+    monkeypatch.setattr(memory, "save", slow)
+    async with running(0, data=tmp_path) as (app, _fake):
+        app.jam.home = 6
+        await until(lambda: started)
+    assert json.loads((tmp_path / "settings.json").read_text())["jam"]["key"] == "B"
+    assert len(started) == 1
