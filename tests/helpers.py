@@ -10,11 +10,15 @@ class FakeSound:
 
     def __init__(self) -> None:
         self.calls: list[tuple] = []
+        self.place: float | None = None  # where the drums are, if they can be heard
 
     def __getattr__(self, name: str):
         if name.startswith("_"):
             raise AttributeError(name)
         return lambda *args: self.calls.append((name, *args))
+
+    def beat_place(self) -> float | None:
+        return self.place
 
     def take(self) -> list[tuple]:
         calls, self.calls = self.calls, []

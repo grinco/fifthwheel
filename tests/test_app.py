@@ -649,6 +649,65 @@ async def test_a_lesson_from_the_menu(rig):
         assert {n: c for n, c in fake.lights.items() if n != 2} == steady
 
 
+async def test_the_count_on_the_page_stays_with_the_drums(rig):
+    """Listen, with a dial that turns and a page that connects later."""
+    app, fake = rig
+    synth, start = app.synth, time.monotonic()
+    synth._heard = True
+    begun = synth._sequencer.get_tick()
+    hits = {}  # when each half beat is heard
+    hit = synth._hit
+    synth._hit = lambda at, drum, velocity: (
+        hits.setdefault(synth._step, at),
+        hit(at, drum, velocity),
+    )
+
+    async def play_in_real_time():
+        rendered = 0
+        while True:
+            wanted = round((time.monotonic() - start) * 48000)
+            synth._synth.get_samples(wanted - rendered)
+            rendered = wanted
+            await asyncio.sleep(0.003)
+
+    async def follow(page, seen):
+        while True:
+            state = json.loads(await page.socket.receive_str())
+            now = (time.monotonic() - start) * 1000 + begun
+            if (count := state["view"].get("count")) and app.lessons.half % 2 == 0:
+                seen.setdefault(app.lessons.half, (now, count))
+
+    app.modes.change(app.lessons)
+    async with aiohttp.ClientSession() as session, asyncio.TaskGroup() as tasks:
+        sound_card = tasks.create_task(play_in_real_time())
+        first, second = {}, {}
+        followers = [tasks.create_task(follow(await open_page(session, app.display.port), first))]
+        fake.pad(13)
+        fake.pad(13, down=False)
+        await until(lambda: app.lessons.listening)
+        tempo = app.lessons.bpm
+        for place in range(20, 80):
+            fake.keys.send_message([0xB0, 74, place])
+            await asyncio.sleep(0.03)
+        followers.append(
+            tasks.create_task(follow(await open_page(session, app.display.port), second))
+        )
+        assert app.lessons.bpm > tempo + 20
+        await until(lambda: app.lessons.last_change == 1, 15)
+        await until(lambda: fake.lights[2] == "white" and fake.lights[1] != "white")
+        fake.pad(14)
+        await until(lambda: not app.lessons.listening)
+        for task in (sound_card, *followers):
+            task.cancel()
+    second.pop(min(second))  # sent on connecting, at any time in the beat
+    late = [now - hits[half] for seen in (first, second) for half, (now, _) in seen.items()]
+    print("late, ms:", [round(ms) for ms in late])  # shown with pytest -s
+    assert min(first) == -8 and len(first) >= 8 and len(second) >= 3
+    assert [c["beat"] for _, (_, c) in sorted(first.items())][:6] == [1, 2, 3, 4, 1, 2]
+    # On average, because the computer may be busy for a moment.
+    assert -50 < sum(late) / len(late) < 50
+
+
 async def talk(app, fake, desktop):
     """Mutes in Call mode, then holds pad 2 until the microphone is open."""
     app.modes.change(app.call)

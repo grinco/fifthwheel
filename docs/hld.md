@@ -110,7 +110,8 @@ when a mode is chosen.
 - **The mixer comes first:** holding dial 9 closes the menu, and pads and page show the mixer.
 - **Blinking pads** are on for 0.25 s and off for 0.25 s, the light and the card at the same rate
   but not in step. Every 0.25 s the app also asks the mode for its pads and page again,
-  so a mode can change them by time passing.
+  so a mode can change them by time passing. While Lessons counts, it is also asked on every half
+  beat (section 4.1).
 - **On the page** each mode has its own section and script. The header, dials and pads are shared.
   Dial 16 is there in every mode. The last line, the same in every mode, names the controls that
   nothing else shows: hold dial 1, tap or hold dial 9, and the bank button.
@@ -136,7 +137,7 @@ keep the lights of the mode they are in, so outside Call mode the bar is the pla
 | Control | Jam | Lessons | Code | Call |
 |---|---|---|---|---|
 | Pads 1-8 | 6 chords, previous or next style | The song's chords, previous or next song | One Claude session each | Call controls (section 6) |
-| Pads 9-16 | 4 beats, fill, start/stop, tap tempo, next instrument for the keys | 4 steps, and pad 14 stops the sound | Quick actions | Off |
+| Pads 9-16 | 4 beats, fill, start/stop, tap tempo, next instrument for the keys | 4 steps, pad 13 plays the round, pad 14 stops the sound | Quick actions | Off |
 | Keys | Safe notes only | Only the notes to press now | Quiet playing | Silent |
 | Dial 1 | Turn the wheel to a new key. Tap: sticky or held chords | Unused | Select session | Not built: headset or speakers |
 | Dial 2 | Tempo | Tempo | Focus timer | Not built: meeting timer |
@@ -251,7 +252,7 @@ Tested in software only: nobody has learned a song with it yet.
 | Step, on pad | What to do | A chord is right when |
 |---|---|---|
 | Pads, 9 | Press the pad that blinks | It is the pad for this chord |
-| Beat, 10 | The same with drums, which start with the first right press | It is also within 0.35 of a beat of a chord change |
+| Beat, 10 | The same with drums. The first chord's pad blinks and starts them, after 4 clicks | It is also within 0.35 of a beat of a chord change |
 | Root, 11 | Play the note the chord is named after on the keys | The root is pressed, in any octave. The full chord then sounds too |
 | Chords, 12 | Play the three notes together | All three are held at once, in any octave and order |
 
@@ -259,6 +260,25 @@ Tested in software only: nobody has learned a song with it yet.
   on, and the player is asked to play the round once more. Any step can be chosen at any time.
 - **With the beat**, a missed chord change is no mistake: the next one, a few beats later, counts
   just as well. The page says "On the beat", "A little early" or "A little late".
+- **The count-in** is one bar of 4 clicks, shown as 1 2 3 4. It counts up because musicians do, and
+  because the next number is the 1 on which to play. The pad that starts it stays silent. It is the
+  chord's own pad and not pad 14, which would need a change of pad bank within those 4 beats. A
+  press more than 0.35 of a beat before the 1 only sounds.
+- **The counter** shows the next chord and the beats left, such as "G in 2", then "G now" in a box.
+  Below it are the beats of the current chord as numbered circles, the current one filled in. The
+  pad to press is lit on the beat and dark after it.
+- **Listen, pad 13,** plays one round in any step: the count-in, the drums and the chords, with the
+  same counter. The ringing chord's pad is white. A chord pad, a key, pad 13 or 14, a step, a song
+  or a mode change stops it at once, and that press does nothing else on a chord pad or a key. It is
+  no attempt, but the round begins again.
+- **Pads, Root and Chords have no counter while the player plays,** because there the song waits.
+- **Sound and picture:** the drum sequencer plays the clicks and drums, and Lessons keeps the time
+  of the first bar on the app's clock. A new tempo changes both from the same moment. If they are
+  more than 30 ms apart, Lessons moves to the sequencer's place. The app wakes on each half beat and
+  pushes it to the page, which works nothing out, so a page that connects late is right too.
+  Measured without a sound card: the page got nearly every beat 2 to 36 ms after the drum. While the tempo
+  swept between 40 and 160 BPM, the count and the drums stayed within 14 ms. The delay of real
+  speakers and of a real screen was not measured.
 - **Keys that are not wanted are silent.** They count as a mistake, and the page names the keys to
   look for. Notes shared by two chords may stay down. The same chord twice needs a new press.
 - **Pads during the keys steps** play their chord, only to hear it.
@@ -266,7 +286,8 @@ Tested in software only: nobody has learned a song with it yet.
   the keys. Steps already done have a tick. They are forgotten when Fifthwheel stops.
 - **Volumes are shared with Jam.** Each song brings its own tempo, and dial 2 changes it.
 - **Lights:** as in Jam: home magenta, majors yellow, minors cyan, the ringing chord white. The pad
-  to press blinks. Steps are white for the current one, green when done and yellow otherwise.
+  to press blinks, or with drums flashes on the beat. Listen is blue, and white while it plays.
+  Steps are white for the current one, green when done and yellow otherwise.
 
 The songs have 3 or 4 chords. The repository holds only titles, artists and chords, never words or
 tunes. Each is one part of the song, simplified, and the tempos are our own choice.

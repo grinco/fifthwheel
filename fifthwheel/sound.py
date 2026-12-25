@@ -5,7 +5,7 @@ import ctypes.util
 import os
 from pathlib import Path
 
-from .beats import BEATS
+from .beats import BEATS, LEAD_SECONDS
 from .instruments import INSTRUMENTS
 from .setup import SOUNDFONT
 
@@ -42,6 +42,7 @@ FILTER = 8  # SoundFont generator number for the filter cutoff
 TONE_DOWN, TONE_UP = 3000, 2400  # cents at either end of the tone dial
 
 KICK, SNARE, HAT, CRASH, RIDE = 36, 38, 42, 49, 51
+CLICK = 37  # the side of a drum stick, for counting in
 # Drum and loudness for each letter of a beat.
 HITS = {
     "k": ((KICK, 105),), "s": ((SNARE, 105),), "g": ((SNARE, 45),),
@@ -56,6 +57,7 @@ class Synth:
     def __init__(self, soundfont: Path = SOUNDFONT, driver: str | None = "pipewire") -> None:
         if not soundfont.exists():
             raise FileNotFoundError(f"No sounds at {soundfont}. Run `fifthwheel --setup`.")
+        self._heard = driver is not None
         self._synth = fluidsynth.Synth(gain=0.4, samplerate=48000.0)
         if driver == "pipewire":
             # FluidSynth expects its caller to have started the PipeWire library. By this name,
@@ -78,7 +80,7 @@ class Synth:
         self._chord: list[int] = []
         self._pattern, self._bpm = 0, 92
         self._next_step: float | None = None  # sequencer time, None when stopped
-        self._step = 0
+        self._step = 0  # half beats since the first bar; below 0 is the count-in
         self._fill_asked = False
         self._fill_from: int | None = None
 
@@ -138,14 +140,26 @@ class Synth:
 
     # Beat
 
-    def beat_start(self, pattern: int, bpm: int) -> None:
+    def beat_start(self, pattern: int, bpm: int, count_in: int = 0) -> None:
+        """Starts the drums, after this many beats of clicks."""
         self._pattern, self._bpm = pattern, bpm
-        self._step, self._fill_asked, self._fill_from = 0, False, None
-        self._next_step = self._sequencer.get_tick() + 20
+        self._step, self._fill_asked, self._fill_from = -2 * count_in, False, None
+        self._next_step = self._sequencer.get_tick() + LEAD_SECONDS * 1000
         self.pump()
 
     def beat_change(self, pattern: int, bpm: int) -> None:
+        if self._next_step is not None:
+            # The new tempo counts from now, not from the next step, or a turned dial adds up.
+            now = self._sequencer.get_tick()
+            self._next_step = now + (self._next_step - now) * self._bpm / bpm
         self._pattern, self._bpm = pattern, bpm
+
+    def beat_place(self) -> float | None:
+        """Beats since the first bar began, by the clock of the sound card; below 0 counts in."""
+        if self._next_step is None or not self._heard:
+            return None
+        ahead = (self._next_step - self._sequencer.get_tick()) * self._bpm / 30000
+        return float(self._step - ahead) / 2
 
     def beat_stop(self) -> None:
         self._next_step = None
@@ -167,6 +181,10 @@ class Synth:
             self._step += 1
 
     def _schedule_step(self, at: int, half_beat: float) -> None:
+        if self._step < 0:
+            if self._step % 2 == 0:
+                self._hit(at, CLICK, 120)
+            return
         if self._fill_from is not None and self._step >= self._fill_from + 2:
             self._hit(at, CRASH, 100)
             self._fill_from = None
