@@ -105,8 +105,9 @@ def test_install_and_remove_on_a_mac(mac, run, tmp_path):
     path = tmp_path / f"home/Library/LaunchAgents/{LABEL}.plist"
     agent = f"gui/{os.getuid()}/{LABEL}"
     orders, said = run("--install-service")
-    assert orders == []  # not started
-    assert f'launchctl bootstrap gui/{os.getuid()} "{path}"' in said
+    assert orders == [f"print {agent}"]  # not started, nor stopped
+    # The stand-in says that an older one is loaded, and launchd refuses a second.
+    assert said.index(f"launchctl bootout {agent}") < said.index("launchctl bootstrap")
     settings = plistlib.loads(path.read_bytes())
     assert settings["ProgramArguments"] == [str(tmp_path / "venv/fifthwheel")]
     assert settings["KeepAlive"] == {"SuccessfulExit": False}
@@ -117,8 +118,9 @@ def test_install_and_remove_on_a_mac(mac, run, tmp_path):
 
 def test_remove_on_a_mac_when_it_is_not_loaded(mac, run, tmp_path):
     make_program(tmp_path / "bin/launchctl", "#!/bin/sh\nexit 113\n")
-    run("--install-service")
-    assert "removed" in run("--remove-service")[1]
+    _, said = run("--install-service")
+    assert f"run: launchctl bootstrap gui/{os.getuid()} " in said and "bootout" not in said
+    assert run("--remove-service")[1].startswith("Removed")
     assert "Nothing to remove" in run("--remove-service")[1]
 
 

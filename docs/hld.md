@@ -872,3 +872,5 @@ where it is code.
 | Mac: the README says that the microphone is always unknown, but Google Meet can confirm a mute | Fixed |
 | Mac: the page did not say that Code cannot show windows | Fixed |
 | Mac: without the extension, the page said that mute acts on the system microphone | Fixed, with a test |
+| Mac login: installing it again shows a command that launchd refuses | Fixed: it first says to unload the old one, with a test |
+| Mac login: the remove command says "stopped" when nothing ran | Fixed, with a test |

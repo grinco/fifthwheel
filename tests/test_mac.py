@@ -118,8 +118,11 @@ async def test_launchd_starts_it_again_after_a_crash_but_not_after_quit():
         assert started.returncode == 0, started.stderr
         await until(answers, 20)
         first = number()
+        assert first
         os.kill(first, signal.SIGKILL)
         await until(lambda: number() not in (None, first) and answers(), 25)
+        again = run(PROGRAM, "--install-service")
+        assert "bootout" in again.stdout
         os.kill(number(), signal.SIGINT)  # what Quit does
         await until(lambda: number() is None, 10)
         await asyncio.sleep(12)  # longer than launchd waits between two starts

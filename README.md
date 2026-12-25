@@ -155,7 +155,8 @@ about the login, as GNOME and KDE do.
 | Stop it and remove the service | `uv run fifthwheel --remove-service` |
 
 **On a Mac** the same command writes a launchd agent to `~/Library/LaunchAgents`. It also starts again
-after a crash, but never gives up. This was only tried on GitHub's Mac.
+after a crash, but never gives up. Run the command again if you move the folder, and then the two
+commands that it shows. This was only tried on GitHub's Mac.
 
 | To | Run |
 |---|---|
