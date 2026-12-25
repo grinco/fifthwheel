@@ -388,7 +388,7 @@ def test_repeating_starts_the_beat_in_the_chosen_version():
     press(jam, 10)
     jam.press_menu(6)
     asked = [call for call in jam.sound.take() if call[0] == "beat_start"]
-    assert asked == [("beat_start", jam.style.pattern(1, busier=True), jam.bpm)]
+    assert asked == [("beat_start", jam.style.pattern(1, busier=True), jam.bpm, 0)]
 
 
 def test_repeating_is_not_remembered():

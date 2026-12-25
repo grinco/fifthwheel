@@ -174,7 +174,7 @@ def test_the_bass_is_in_the_file_exactly_while_it_is_heard(player, switch, begin
     player.jam.handle(DialAt(4, 1), 0)
     player.synth.level("chords", 0)
     if switch.startswith("on") != ("middle" in switch):
-        player.jam.press_menu(5)
+        player.jam.toggle_bass()
     if begins == "with the beat":
         player.jam.press_menu(7)
     player.jam.handle(Pad(1, True, 100), 0)
@@ -185,7 +185,7 @@ def test_the_bass_is_in_the_file_exactly_while_it_is_heard(player, switch, begin
         before = before[:0]
     first = player.play(2000)
     if "middle" in switch:
-        player.jam.press_menu(5)
+        player.jam.toggle_bass()
     player.jam.handle(Pad(2, True, 100), 0)  # the bass goes on with the root of this chord
     second = player.play(3000)
     heard = np.concatenate([before, first, second])
@@ -204,7 +204,7 @@ def test_the_bass_is_in_the_file_exactly_while_it_is_heard(player, switch, begin
 
 def test_a_jam_with_the_bass_matches_what_is_heard(player):
     player.jam.press_menu(7)
-    player.jam.press_menu(5)
+    player.jam.toggle_bass()
     heard = []
     for event in (Pad(14, True, 100), Pad(1, True, 100), DialAt(6, 64), DialAt(6, 127),
                   Pad(2, True, 60), Pad(3, True, 60)):  # fmt: skip

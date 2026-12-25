@@ -161,4 +161,4 @@ async def test_a_call_closes_effects_also_when_it_does_not_change_the_mode(unuse
 async def test_a_mac_has_no_effects_yet(unused_tcp_port, monkeypatch, mac):
     monkeypatch.setattr(system, "MAC", mac)
     async with running(unused_tcp_port) as (app, _):
-        assert bool(app.modes.views) is not mac
+        assert (app.effects in app.modes.views) is not mac
