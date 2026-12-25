@@ -564,8 +564,8 @@ and no new control: the menu leads to practice and back.
 - It holds folder names, states and minutes, and nothing else. `/guitar` does not show it.
 
 **Quick actions** are saved prompts such as "Continue with the next step". There are two sets of
-eight in `fifthwheel/code.py`, and dial 5 picks the set. The first press arms: the pad blinks and
-the page shows the exact text and target. A second press within 3 s sends. Selecting another
+eight in `fifthwheel/code.py`, then the player's own, and dial 5 picks the set. The first press arms: the pad blinks and
+the page shows the exact text and target, above the prompts so that a small window never hides it. A second press within 3 s sends. Selecting another
 session or set, a mode change, or the session leaving Done disarms.
 
 `fifthwheel/terminal.py` is the only code that types into a terminal. It does this, and refuses with
@@ -598,6 +598,21 @@ a reason on the page at the first step that fails:
   screen and Claude give other characters a meaning.
 - Where a GNU screen session is open in a terminal, sending takes about 3 s. GNU screen shows each
   answer on its message line and reads nothing from the window meanwhile.
+
+**The player's own prompts** are in `~/.config/fifthwheel/prompts.toml`, one `[[set]]` table each, read by
+`fifthwheel/own_prompts.py`. The [guide](GUIDE.md#add-your-own-prompts) lists the settings.
+
+- **Every rule above holds for them too.** The characters are checked with the same `SAFE_TEXT` twice: when
+  the file is read, to explain a mistake, and in `terminal.py` before anything is typed. Whether a prompt is
+  harmless in a shell is up to the player. The capital letter at its start helps, because hardly any
+  command has one.
+- **The file is read at the start and each time Code opens.** Leaving Code has disarmed by then, and a text
+  that is being typed does not change and gets no Enter. The set stays chosen by its name, in any
+  capitals. If it is gone, the first set is chosen. The choice is not kept for the next start.
+- **At most 6 sets of 8.** With the two built-in ones, dial 5 then has at least 18 of its 128 positions for
+  each set, and at least 10 for the first and the last, once dial and value have met. Opening Code or the first move of the dial never changes the set.
+- **A mistake** in a prompt leaves only its pad empty, so the others keep their places. A line that cannot be read
+  leaves out its set. The page shows the first mistake and how many more there are, and the log has all.
 
 ## 6. Call
 
@@ -1057,3 +1072,7 @@ where it is code.
 | Meeting timer: the guide said the length never goes into the next call | Fixed: within a minute it does, and so does the time |
 | Meeting timer: its dials could take turns away from the mixer | Not so: the app gives dials 9-15 to the mixer and dial 16 to Jam first, so Call never sees them |
 | Meeting timer: dial 2 keeps its place after a call | As meant: only the length goes to off. The dial is still followed, so the next call starts without a jump |
+| Own prompts: the explanation of a mistake has its own copy of the allowed characters | Kept, with a test that fails when it and `SAFE_TEXT` disagree about any printable character |
+| Own prompts: 18 positions of dial 5 for a set and 9 for the ends do not add up to 128 | Fixed: 18 and 10, measured with the real `Dial` |
+| Own prompts: with sets around it, the test of a wrong set checked no message | Fixed: it checks the words, and the numbers of the set and line |
+| Own prompts: "the letters A to Z" can be read as capitals only | Fixed in the guide |

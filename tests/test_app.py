@@ -88,7 +88,7 @@ async def until(check, seconds=5.0):
 
 
 @contextlib.asynccontextmanager
-async def running(port, audio=None, other_modes=(), data=None, songs=None):
+async def running(port, audio=None, other_modes=(), data=None, songs=None, prompts=None):
     if not sound.SOUNDFONT.exists():
         pytest.skip("the sounds are not downloaded")
     name = f"FakeLab{uuid.uuid4().hex[:6]}"
@@ -98,7 +98,10 @@ async def running(port, audio=None, other_modes=(), data=None, songs=None):
         pytest.skip("no access to MIDI; log in to the desktop")
     folder = tempfile.TemporaryDirectory()  # never the player's own
     data = data or Path(folder.name)
-    app = Fifthwheel(sound.Synth(driver=None), audio, port, name, other_modes, data, songs=songs)
+    app = Fifthwheel(
+        sound.Synth(driver=None), audio, port, name, other_modes, data,
+        songs=songs, prompts=prompts,
+    )  # fmt: skip
     task = asyncio.create_task(app.run())
     await until(lambda: len(fake.lights) == 16)
     yield app, fake
@@ -726,6 +729,30 @@ async def test_own_songs_are_read_when_lessons_opens(unused_tcp_port, tmp_path):
         assert view["song"]["place"] == "19 of 19, your own"
         (mistake,) = view["mistakes"]
         assert mistake.startswith("songs.toml: 'Bad' has beats = 3.")
+
+
+async def test_own_prompts_are_read_when_code_opens(unused_tcp_port, tmp_path):
+    prompts = tmp_path / "prompts.toml"
+    async with (
+        running(unused_tcp_port, prompts=prompts) as (app, fake),
+        aiohttp.ClientSession() as session,
+    ):
+        page = await open_page(session, unused_tcp_port)
+        prompts.write_text('[[set]]\nname = "Mine"\nGo = "Go on"\nBad = "Why?"\n')
+        fake.keys.send_message(DIAL_1_DOWN)
+        await until(lambda: app.modes.open)
+        fake.keys.send_message(DIAL_1_UP)
+        fake.pad(4)
+        fake.pad(4, down=False)
+        await until(lambda: app.modes.current.name == "Code")
+        for position in (0, 127):
+            fake.keys.send_message([0xB0, 77, position])  # dial 5
+        await until(lambda: app.code.view()["set"] == "Mine")
+        state = await page.settle()
+        assert (state["view"]["own"], state["dials"][4]["text"]) == (True, "3 of 3")
+        assert [p["label"] for p in state["pads"][8:11]] == ["Go", "No prompt", "No prompt"]
+        (mistake,) = state["view"]["mistakes"]
+        assert mistake.startswith("prompts.toml: 'Bad' in 'Mine' cannot be typed with ?")
 
 
 async def test_the_count_on_the_page_stays_with_the_drums(rig):

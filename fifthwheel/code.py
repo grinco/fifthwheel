@@ -5,8 +5,9 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import partial
+from pathlib import Path
 
-from . import system, terminal
+from . import own_prompts, system, terminal
 from .device import DialAt, DialTurn, Event, Pad
 from .dial import Dial
 from .pads import PadState
@@ -57,7 +58,6 @@ ACTIONS: dict[str, dict[str, str]] = {
         "What next": "Suggest what to do next and wait for my answer",
     },
 }
-SETS = list(ACTIONS)
 NOT_ON_A_MAC = "Fifthwheel cannot do that on a Mac"
 NEWS = {NEEDS_YOU: "needs you", ERROR: "stopped on an error", DONE: "is done"}  # most urgent first
 
@@ -83,14 +83,17 @@ class Armed:
 class Code:
     name = "Code"
 
-    def __init__(self, sessions: Sessions | None = None) -> None:
+    def __init__(self, sessions: Sessions | None = None, own: Path | None = None) -> None:
+        """`own` is the file with the player's own prompts."""
         self.sessions = sessions or Sessions(terminal.running)
         self.selected: str | None = None
         self.armed: Armed | None = None
         self.message = ""
         self.request: Request | None = None  # for `work`, until it is finished or cancelled
         self.wanted = asyncio.Event()
-        self.set = Dial("Action set", 0, 0, len(SETS) - 1)
+        self.own = own
+        self.sets, self.mistakes = self._read_sets()
+        self.set = Dial("Action set", 0, 0, len(self.sets) - 1)
         self.ticks = 0
         self.now = 0.0
 
@@ -129,12 +132,24 @@ class Code:
                 if self.set.number != old:
                     self.armed = None
 
-    def start(self) -> None: ...
+    def start(self) -> None:
+        """Reads the player's prompts again. stop() has disarmed, so none changes under a press."""
+        chosen = self._set_name.casefold()
+        self.sets, self.mistakes = self._read_sets()
+        names = [name.casefold() for name in self.sets]
+        self.set.high = len(names) - 1
+        self.set.set(names.index(chosen) if chosen in names else 0)
+
+    def _read_sets(self) -> tuple[dict[str, own_prompts.Prompts], list[str]]:
+        """The built-in sets and then the player's own, and the mistakes in those."""
+        own, mistakes = own_prompts.load(self.own, list(ACTIONS)) if self.own else ({}, [])
+        return {name: list(prompts.items()) for name, prompts in ACTIONS.items()} | own, mistakes
 
     def stop(self) -> None:
         """Disarms, and holds back the Enter of anything being typed."""
         self.armed = self.request = None
         self.message, self.ticks = "", 0
+        self.set.position = None  # dial 5 may be turned while Code does not see it
         for session in self.sessions.pads.values():
             session.unseen = False  # the player leaves Code, and saw it there
 
@@ -182,8 +197,10 @@ class Code:
         elif armed and armed.pad == pad:
             self.message = f"Sending to {armed.request.folder}"
             self._ask(armed.request)
+        elif not (prompt := self.sets[self._set_name][pad - PADS - 1])[0]:
+            self.message = f"Pad {pad} has no prompt in this set"
         else:
-            label, text = list(ACTIONS[self._set_name].items())[pad - PADS - 1]
+            label, text = prompt
             session = self.sessions.find(self.selected or "")
             if session is None:
                 self.message = "Not sent. No session is selected"
@@ -230,7 +247,7 @@ class Code:
 
     @property
     def _set_name(self) -> str:
-        return SETS[self.set.number]
+        return list(self.sets)[self.set.number]
 
     def _name(self, session: Session) -> str:
         """The folder, with the window's number when two sessions share the folder."""
@@ -251,33 +268,43 @@ class Code:
             colour, blink = LOOKS[state]
             role = f"{state}, selected" if self._chosen(session) else state
             pads[number] = PadState(colour, role, self._name(session), blink)
-        chosen = self.sessions.find(self.selected or "")
-        ready = chosen and chosen.place and chosen.place.window and chosen.state(self.now) == DONE
-        for number, label in enumerate(ACTIONS[self._set_name], start=PADS + 1):
-            if self.armed and self.armed.pad == number:
+        ready = self._ready()
+        for number, (label, _) in enumerate(self.sets[self._set_name], start=PADS + 1):
+            if not label:
+                pads[number] = PadState("off", "Empty", "No prompt")
+            elif self.armed and self.armed.pad == number:
                 pads[number] = PadState("yellow", "Armed", f"{label}? Again", True)
             else:
                 role = "Action" if ready else "Not now"
                 pads[number] = PadState("cyan" if ready else "off", role, label)
         return pads
 
+    def _ready(self) -> bool:
+        """Whether the selected session can get a prompt now."""
+        chosen = self.sessions.find(self.selected or "")
+        if chosen is None or chosen.place is None or not chosen.place.window:
+            return False
+        return chosen.state(self.now) == DONE
+
     def view(self) -> dict[str, object]:
         """Everything the page shows. The page works nothing out for itself."""
         chosen = self.sessions.find(self.selected or "")
         extra = sum(n > PADS for n in self.sessions.pads)
         armed = self.armed
-        ready = self.pads()[PADS + 1].colour != "off"
         return {
             "title": self._title(),
             "extra": f"{extra} more without a pad" if extra else "",
             "selected": {
                 "name": self._name(chosen), "detail": self._detail(chosen),
             } if chosen else None,
+            "mistakes": self.mistakes,
             "set": self._set_name,
-            "ready": "Ready to send" if ready else _not_ready(),
+            "own": self._set_name not in ACTIONS,
+            "ready": "Ready to send" if self._ready() else _not_ready(),
             "actions": [
                 {"pad": n, "label": label, "text": text, "armed": bool(armed and armed.pad == n)}
-                for n, (label, text) in enumerate(ACTIONS[self._set_name].items(), start=PADS + 1)
+                for n, (label, text) in enumerate(self.sets[self._set_name], start=PADS + 1)
+                if label
             ],
             "armed": {
                 "label": armed.label, "text": armed.request.text, "to": armed.request.folder,
@@ -335,7 +362,7 @@ class Code:
                 here / max(1, len(shown) - 1),
                 self._name(shown[here]) if shown else "None",
             ),
-            5: (self.set.label, self.set.value, self._set_name),
+            5: (self.set.label, self.set.value, f"{self.set.number + 1} of {len(self.sets)}"),
         }
         view: list[dict[str, object]] = []
         for number in range(1, 9):
