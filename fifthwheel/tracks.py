@@ -22,7 +22,7 @@ class Tracks:
 
     def __init__(self, jam: Jam) -> None:
         self.jam = jam
-        self.dials = {6: Dial("Bass", 0.5, 0, 200), 7: Dial("Loop", 0.7)}
+        self.dials = {6: Dial("Bass", 0.5, 0, 200), 7: Dial("Loop", 0.8)}
         self._undo_since: float | None = None  # when pad 16 went down
         self._left = 0  # seconds until it clears, once the pad is held
         for number in self.dials:

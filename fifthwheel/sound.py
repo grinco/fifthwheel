@@ -66,7 +66,7 @@ BASS_HIT = 90  # how hard every bass note is played
 BASS_SHARE = (
     0.9  # of the volume of the drums, at the middle of its own dial. Never louder than this
 )
-LOOP_SHARE = 0.9  # of what its dial says, to leave room for the rest
+LOOP_SHARE = 0.8  # of what its dial says, to leave room for the rest
 CHANNELS = 32  # the first 16 are for Jam, Lessons and Code. LOOP_CHANNELS names the others
 CLICK = 37  # the side of a drum stick, for counting in
 TOP_GAIN = 0.51  # with every volume at full, the loudest beat, chord and keys still do not clip

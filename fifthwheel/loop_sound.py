@@ -28,6 +28,7 @@ class Step:
     half: int
     at: int
     ms: float
+    planned: float  # the same, when its notes were planned last: a new tempo may shorten it
 
 
 @dataclass
@@ -70,13 +71,13 @@ class LoopPlayer:
         """Plans one more half beat, after all the others."""
         now = self._sequencer.get_tick()
         self._steps = [step for step in self._steps if step.at + step.ms > now]
-        step, before = Step(half, at, ms), self._steps[-1:]
+        step, before = Step(half, at, ms, ms), self._steps[-1:]
         self._steps.append(step)
         if before and before[0].at + before[0].ms > at + 1:  # the tempo went up
             before[0].ms = max(0, at - before[0].at)
-            self._again()
+            self._again(new=step)
         else:
-            self._plan(step, now - 1)
+            self._plan(step, now, late=True)
 
     def stop(self) -> None:
         self._sequencer.cancel(self._source, self._to_synth)
@@ -85,7 +86,7 @@ class LoopPlayer:
         for channel in LOOP_CHANNELS:
             self._synth.all_notes_off(channel)
 
-    def _again(self) -> None:
+    def _again(self, new: Step | None = None) -> None:
         self._sequencer.cancel(self._source, self._to_synth)
         now = self._sequencer.get_tick()  # the sound goes on while this runs
         self._sounds = [
@@ -95,18 +96,23 @@ class LoopPlayer:
         for sound in self._sounds:
             sound.off = None
         for step in self._steps:
-            if step.at + step.ms > now:
-                self._plan(step, now)
+            if step is new or step.at + step.planned > now:
+                self._plan(step, now, late=step is new)
 
-    def _plan(self, step: Step, after: int) -> None:
-        """Plans the notes that start later than `after`, and every end in this half beat."""
-        self._sounds = [s for s in self._sounds if s.off is None or s.off > after]
+    def _plan(self, step: Step, now: int, late: bool = False) -> None:
+        """Plans the notes that start in this half beat, and those that end in it.
+
+        After a stall some are late. Those start at once, like the drums.
+        """
+        self._sounds = [s for s in self._sounds if s.off is None or s.off > now]
         sent = [sound for sound in self._sounds if sound.off is not None]
         new = []
         for heard in sorted(self._ask(step.half) if self._ask else []):
             at = step.at + round(heard.when * step.ms)
-            if at <= after:
-                continue
+            if not late:
+                if step.at + round(heard.when * step.planned) <= now:  # it was played already
+                    continue
+                at = max(at, now + 1)
             instrument = INSTRUMENTS[heard.instrument]
             velocity = max(1, round(heard.velocity * instrument.balance))
             ends = (step.half + heard.when) / 2 + heard.beats
@@ -132,6 +138,7 @@ class LoopPlayer:
                 self._sequencer.note_off(
                     sound.off, sound.channel, sound.key, source=self._source, dest=self._to_synth
                 )
+        step.planned = step.ms
         for sound in new:
             self._sequencer.note_on(
                 sound.starts, sound.channel, sound.key, sound.velocity,
