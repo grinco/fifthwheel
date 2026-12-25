@@ -353,6 +353,14 @@ def devices(state):
     return [(d["name"], d["volume"], d["state"]) for d in state["view"]["output"]["devices"]]
 
 
+def in_use(name):
+    """For `Page.shows`: Call mode is on the page, with this device in use."""
+    return lambda state: (
+        state["mode"] == "Call"
+        and (name, "In use") in [(found, now) for found, _, now in devices(state)]
+    )
+
+
 async def test_dial_1_in_the_running_app(desk, unused_tcp_port):
     desk.play(stream(10, 1))
     async with (
@@ -366,7 +374,8 @@ async def test_dial_1_in_the_running_app(desk, unused_tcp_port):
         await until(lambda: app.jam.settings() != key)
         assert app.call.output.choice is None
         app.modes.change(app.call)
-        assert devices(await page.settle()) == [
+        await page.shows(in_use("The speakers"))
+        assert devices(page.state) == [
             ("The speakers", "30%", "In use"),
             ("The headset", "80%", ""),
             ("The dock", "60%", ""),
@@ -376,7 +385,8 @@ async def test_dial_1_in_the_running_app(desk, unused_tcp_port):
         assert desk.commands() == []
         await until(lambda: desk.places() == {10: 4})
         await until(lambda: app.mixer.channels[SPEAKERS].dial.number == 80)  # dial 10 follows
-        assert devices(await page.settle())[1] == ("The headset", "80%", "In use")
+        await page.shows(in_use("The headset"))
+        assert devices(page.state)[1] == ("The headset", "80%", "In use")
         assert desk.commands() == ["set-default-sink headset"]
 
         # Turned while pressed: a device, never the menu. Held still: the menu.
@@ -409,11 +419,11 @@ async def test_dials_1_2_and_3_together_in_a_call(desk, unused_tcp_port):
             if position == 40:
                 fake.keys.send_message(STEP)
         await until(lambda: desk.default() == "headset")
-        view = (await page.settle())["view"]
+        await page.shows(in_use("The headset"))
+        view = page.state["view"]
         assert [d["number"] for d in view["meeting"]["dials"]] == [2, 3]
         assert app.call.timer.minutes > 0
         assert app.call.timer.warn.number > WARN
-        assert view["output"]["devices"][1]["state"] == "In use"
         assert desk.commands() == ["set-default-sink headset"]
 
 
