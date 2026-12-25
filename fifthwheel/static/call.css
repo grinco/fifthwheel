@@ -8,4 +8,11 @@
 .call-side h1 { margin-bottom: 14px; color: var(--text); font-size: 32px; font-weight: 700; }
 .call-warning { margin: 0 0 14px; padding: 10px 14px; border-radius: 8px; background: var(--yellow); color: var(--ink); font-weight: 700; }
 .call-side ul { margin: 0; padding: 0; list-style: none; }
-.call-side li { display: grid; grid-template-columns: 70px 150px 1fr; padding: 11px 0; border-bottom: 1px solid #6a5a78; }
+.call-side li { display: grid; grid-template-columns: 60px 130px 1fr; padding: 11px 0; border-bottom: 1px solid #6a5a78; }
+/* Side by side, so that the newest mark, the last one, still fits on a small screen. */
+.call-parts { display: flex; gap: 28px; }
+.call-marks { flex: 1; min-width: 0; }
+.call-timer { flex: none; width: 200px; }
+.call-timer h1, .call-marks h1 { font-size: 26px; }
+.call-parts p { margin: 0 0 14px; }
+.call-timer .dial { margin-bottom: 10px; }

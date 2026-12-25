@@ -120,6 +120,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
 - **What the player set is remembered** (`memory.py`) in `~/.local/share/fifthwheel/settings.json`:
   - Jam: key, style, beat and its version, instrument, sticky or held chords, and dials 2-8 and 16.
   - Lessons: the song, the step, a tempo of the player's own, and the steps that are done.
+  - Call: how many minutes before the end the meeting timer warns, not the length of a call.
   - Not remembered: that anything played, the mode, any mute, and the microphone, calls, other apps
     and Claude sessions. A start is silent and opens Jam.
   - A song goes by title and artist, in small letters, so the list may change. Steps done stay in the file even when
@@ -200,7 +201,8 @@ same in every mode. It has been tested with a made-up extension, not yet on a re
   the file's syntax.
 
 **During a call, every mode's page keeps a bar at the top with mute and camera state.** Pads
-keep the lights of the mode they are in, so outside Call mode the bar is the place to look.
+keep the lights of the mode they are in, so outside Call mode the bar is the place to look. It also
+says how long the call has lasted, and its warnings include the one before the planned end (section 6.4).
 
 | Control | Jam | Lessons | Code | Call |
 |---|---|---|---|---|
@@ -208,8 +210,8 @@ keep the lights of the mode they are in, so outside Call mode the bar is the pla
 | Pads 9-16 | 4 beats with 2 versions each, fill, start/stop, tap tempo, next instrument for the keys | 4 steps, pad 13 plays the round, pad 14 stops the sound | Quick actions | Off |
 | Keys | Safe notes only | Only the notes to press now | Quiet playing | Silent |
 | Dial 1 | Turn the wheel to a new key. Tap: sticky or held chords | Unused | Select session | Not built: headset or speakers |
-| Dial 2 | Tempo | Tempo | Focus timer | Not built: meeting timer |
-| Dial 3 | Drum volume | Drum volume | Focus break length | Not built: wrap-up warning |
+| Dial 2 | Tempo | Tempo | Focus timer | Planned length of the call (section 6.4) |
+| Dial 3 | Drum volume | Drum volume | Focus break length | Minutes before the end to warn |
 | Dial 4 | Chord volume | Chord volume | "Needs you" alert volume | Not built: type of the last mark |
 | Dial 5 | Keys volume | Keys volume | Quick action set | Unused |
 | Dial 6 | Tone | Unused | Keys volume | Unused |
@@ -248,15 +250,15 @@ keep the lights of the mode they are in, so outside Call mode the bar is the pla
 - Games are programs started below Steam's launcher, which Fifthwheel finds from the process
   tree. This was tested with a made-up game, not a real one. A game it misses falls under dial 15.
 - The page shows the mixer row in place of the first row while dial 9 is held, and for two
-  seconds after a mixer dial moves. Call mode always shows it, because its first row does nothing yet.
+  seconds after a mixer dial moves. Call mode always shows it, and
+  draws dials 2 and 3 beside its timer.
 - Turning a dial never changes mute. Level and mute are separate settings
   in PipeWire. Mic level stops at 5%, so a live light never hides a silent mic.
 
 In Code only dials 1 and 5 are built. The page calls the others "Not used".
 
 The focus timer in Code will count down on the page and play the alert sound at the end, then
-do the same for the break. The meeting timer, when built, does the same in Call, with an on-page warning
-a set number of minutes before the end.
+do the same for the break. The meeting timer in Call never makes a sound (section 6.4).
 
 ## 4. Jam
 
@@ -704,6 +706,23 @@ It is built and tested on a made-up page only. It has never been tried on a real
   the folder and the store version have one id. Two ids could be installed side by side: every
   call would count twice, and both would press the mute button.
 
+### 6.4 The meeting timer
+
+Built in `fifthwheel/meeting.py`, and tested with a made-up clock and a made-up extension.
+
+- **It knows only Google Meet calls**, through the extension. It counts from the first report of a call,
+  so a restart of Fifthwheel during a call starts again at 0. A second open call changes nothing.
+- **Dial 2 sets the planned length:** off, or 5 to 120 minutes in steps of 5. **Dial 3 sets when to
+  warn:** 1 to 15 minutes before the end, 5 at the first start. Without a call dial 2 changes nothing.
+- **The warning is one more line among the warnings of every mode's page:** "5 minutes left.", counting
+  down, then "Time is up." and how far over. It makes no sound, because the others in the call could
+  hear it, and it changes no light.
+- **A gap of less than 60 seconds does not end the call.** Reloading Meet looks like leaving it, and
+  joining again takes some seconds. The price: a new call within those 60 seconds goes on with the old
+  time and length. Longer would make that more likely when one meeting follows another.
+  During the gap the page shows the time only while the extension is lost, because the call may still be
+  on. After it the length is off again, also when the extension stays lost, as after closing Chrome.
+
 ## 7. Safety and privacy
 
 - The server listens on 127.0.0.1 only and rejects requests with another `Host` or a
@@ -1035,3 +1054,6 @@ where it is code.
 | Drums: Jazz "Ballad" fails its own test of the backbeat | Not so: the test passes |
 | Drums: a fill asked for early in beat 4 lasts one beat | Not so: beat 4 is planned already when it sounds, so the next bar gets it |
 | Drums: `pattern_number` repeats the order of `BEATS` | Declined: a test checks them against each other |
+| Meeting timer: the guide said the length never goes into the next call | Fixed: within a minute it does, and so does the time |
+| Meeting timer: its dials could take turns away from the mixer | Not so: the app gives dials 9-15 to the mixer and dial 16 to Jam first, so Call never sees them |
+| Meeting timer: dial 2 keeps its place after a call | As meant: only the length goes to off. The dial is still followed, so the next call starts without a jump |

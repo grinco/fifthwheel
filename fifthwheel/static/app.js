@@ -35,6 +35,7 @@ function draw(state) {
   if (!state.mode) return;
   setStatus(state.connected ? "MiniLab connected" : "MiniLab not found. Plug it in.", !state.connected);
   const { mic, camera, warnings } = state.call;
+  $("call-time").textContent = state.call.timer;
   $("mic").textContent = `Mic ${mic}`;
   $("mic").className = { live: "green", muted: "red", unknown: "off" }[mic];
   $("camera").textContent = camera && `Camera ${camera}`;

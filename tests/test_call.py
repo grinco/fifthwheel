@@ -561,7 +561,7 @@ def test_two_calls_can_only_be_closed(desk):
         desk.settle(1)
         assert "Two calls" in desk.call.notice
     assert desk.meet.take() == []
-    assert "Two calls are open" in desk.call.strip()["warnings"]
+    assert "Two calls are open." in desk.call.strip()["warnings"]
     desk.meet.calls = 1
     desk.settle()
     desk.press(1)

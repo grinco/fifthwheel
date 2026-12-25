@@ -15,11 +15,14 @@ function drawCall(root, state) {
   if (state.microphones.length) sign.append(make("p", "", `Microphone: ${state.microphones.join(", ")}`));
   if (state.camera) sign.append(make("p", "call-camera", `Camera: ${state.camera}`));
 
-  const side = make("div", "call-side", ...state.warnings.map((text) => make("p", "call-warning", text)),
-    make("h1", "", "Latest marks"));
-  if (!state.marks.length) side.append(make("p", "", "None yet. Pads 6, 7 and 8 write down the time and a type."));
-  side.append(make("ul", "", ...state.marks.map((mark) => make("li", "",
+  const timer = make("div", "call-timer", make("h1", "", "Meeting timer"), make("p", "", state.meeting.text),
+    ...state.meeting.dials.map(drawDial));
+  const marks = make("div", "call-marks", make("h1", "", "Latest marks"));
+  if (!state.marks.length) marks.append(make("p", "", "None yet. Pads 6, 7 and 8 write down the time and a type."));
+  marks.append(make("ul", "", ...state.marks.map((mark) => make("li", "",
     make("span", "", mark.time), make("strong", "", mark.type), make("span", "", mark.saved ? "" : "Not saved")))));
+  const side = make("div", "call-side", ...state.warnings.map((text) => make("p", "call-warning", text)),
+    make("div", "call-parts", marks, timer));
 
   sign.setAttribute("role", "status");
   root.classList.add("call");
