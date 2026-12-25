@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import time
 from unittest.mock import Mock
 
 import aiohttp
@@ -160,7 +161,7 @@ async def test_a_volume_changed_in_the_desktop_stays(desk, new):
 
 async def test_the_dial_decides_even_for_the_same_volume(desk):
     await desk.run(2, calls=1)
-    desk.quiet.turned(SPOTIFY, (await desk.pipewire.read())[SPOTIFY])
+    desk.quiet.turned(SPOTIFY, 0.161)
     desk.pipewire.turn(desk.song, 0.161)
     await desk.run(1)
     assert desk.quiet.words() == "Turned down for the call: Games."
@@ -168,8 +169,51 @@ async def test_the_dial_decides_even_for_the_same_volume(desk):
     assert desk.pipewire.level(desk.song) == 0.161
 
 
+@pytest.mark.parametrize("wanted", [0.5, 0.8, 0.16, 0.0])
+@pytest.mark.parametrize("ends", ["before the turn", "before the write", "after the write"])
+@pytest.mark.parametrize("next_song", ["in the call", "after it"])
+async def test_a_turn_as_the_song_ends_counts_for_the_next(desk, wanted, ends, next_song):
+    await desk.run(2, calls=1)
+    old = desk.pipewire.sounds.pop(desk.song)
+    if ends == "before the turn":  # the app looked while the dial turned
+        await desk.look()
+    desk.quiet.turned(SPOTIFY, wanted)
+    if ends == "after the write":
+        desk.pipewire.sounds[desk.song] = old
+        desk.pipewire.turn(desk.song, wanted)
+        del desk.pipewire.sounds[desk.song]
+    await desk.run(1)
+    if next_song == "after it":
+        await desk.run(AFTER, calls=0)
+    song = desk.pipewire.play("Spotify")
+    await desk.run(2)
+    assert desk.pipewire.level(song) == wanted
+    await desk.run(AFTER, calls=0)
+    assert desk.pipewire.level(song) == wanted
+    assert desk.pipewire.level(desk.game) == 0.5
+    await desk.run(2, calls=1)  # the choice was for that call only
+    assert desk.pipewire.level(song) == pytest.approx(wanted * 0.2, abs=0.001)
+
+
+async def test_a_turn_that_fails_at_first_is_made_again(desk):
+    await desk.run(2, calls=1)
+    desk.quiet.turned(SPOTIFY, 0.5)  # and nothing changed
+    await desk.run(1)
+    assert desk.pipewire.level(desk.song) == 0.5
+
+
+async def test_an_old_turn_does_not_come_back(desk):
+    await desk.run(2, calls=1)
+    desk.quiet.turned(SPOTIFY, 0.5)
+    desk.pipewire.turn(desk.song, 0.5)
+    await desk.run(AFTER, calls=0)
+    desk.pipewire.turn(desk.song, 1.0)
+    await desk.run(2, calls=1)
+    assert desk.pipewire.level(desk.song) == 0.2
+
+
 async def test_a_change_before_the_call_is_not_a_change_during_it(desk):
-    desk.quiet.turned(SPOTIFY, (await desk.pipewire.read())[SPOTIFY])
+    desk.quiet.turned(SPOTIFY, 0.6)
     desk.pipewire.turn(desk.song, 0.6)
     await desk.run(1)
     await desk.run(1, calls=1)
@@ -350,6 +394,7 @@ async def test_nothing_goes_down_that_is_not_in_the_file(desk, caplog):
     await desk.run(2, calls=1)
     assert not desk.pipewire.writes
     assert len(caplog.records) == 1
+    assert desk.quiet.words() == ""  # and the page does not say that something did
 
 
 async def test_a_volume_that_does_not_obey_is_not_tried_forever(desk):
@@ -509,6 +554,53 @@ async def test_stopping_in_a_call_turns_it_up_again(private, unused_tcp_port, tm
         await until(lambda: spotify(private)[0] == "14%")
     assert spotify(private) == ("70%", True)
     assert json.loads((tmp_path / "quiet.json").read_text())["owed"] == {}
+
+
+@pytest.mark.parametrize("fails", ["the first look", "every look"])
+async def test_stopping_while_the_audio_system_does_not_answer(
+    private, unused_tcp_port, tmp_path, monkeypatch, fails
+):
+    audio = Audio(private.server)
+    read, failed = audio.read, []
+    async with (
+        running(unused_tcp_port, audio, data=tmp_path) as (app, _fake),
+        aiohttp.ClientSession() as session,
+    ):
+        _chrome = await in_call(session, app)
+        await until(lambda: spotify(private)[0] == "14%")
+
+        async def bad_read():
+            if app.quiet.on or (failed and fails == "the first look"):
+                return await read()
+            failed.append(time.monotonic())
+            return None
+
+        monkeypatch.setattr(audio, "read", bad_read)
+    assert failed
+    assert spotify(private)[0] == ("70%" if fails == "the first look" else "14%")
+    assert failed[-1] - failed[0] <= program.QUIET_STOP_SECONDS
+
+
+async def test_a_dial_without_a_sound_changes_nothing(private, unused_tcp_port, tmp_path):
+    """The page says Idle. The next song is turned down like any other."""
+    async with (
+        running(unused_tcp_port, Audio(private.server), data=tmp_path) as (app, fake),
+        aiohttp.ClientSession() as session,
+    ):
+        _chrome = await in_call(session, app)
+        await until(lambda: spotify(private)[0] == "14%")
+        private.apps.pop().kill()
+        await until(lambda: not app.mixer.channels[SPOTIFY].targets)
+        for position in (20, 40, 60, 80):
+            fake.keys.send_message([0xB0, DIAL_12, position])
+        await until(lambda: app.mixer.channels[SPOTIFY].dial.position == 80)
+        assert not app.mixer.pending
+        assert not app.quiet.chosen
+        private.play("Spotify", "spotify")
+        index = private.pactl("list", "short", "sink-inputs").split()[0]
+        private.pactl("set-sink-input-volume", index, "14%")  # as WirePlumber does
+        await until(lambda: app.view()["quiet"])
+        assert spotify(private)[0] == "14%"
 
 
 async def test_a_start_after_a_crash_in_a_call(private, unused_tcp_port, tmp_path):

@@ -399,5 +399,5 @@ press pad 8), or in a Meet call. Fifthwheel knows about Meet calls only with the
 | No sound at all | Turn up dials 16 and 10, and check that neither is muted. |
 | On a Mac, another instrument sounds too | Quit GarageBand. It hears the MiniLab as well |
 | "Not on a Mac" on a dial or pad | That control [does nothing on a Mac](../README.md#on-a-mac) |
-| Spotify or a game is very quiet after a call | It comes back 15 seconds after the call, or a minute if Chrome was closed. If the app was closed, start Fifthwheel and play something in it |
+| Spotify or a game is very quiet after a call | It comes back 15 seconds after the call, or a minute if Chrome or its extension stopped. If the app was closed, start Fifthwheel and play something in it |
 | A dial and its value differ | That is normal after a start or a mode change. They meet again at either end of the dial |

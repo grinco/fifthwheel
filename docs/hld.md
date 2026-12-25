@@ -1166,3 +1166,8 @@ where it is code.
 | Focus timer: the running app was never tried with dial 3 | Fixed: the test turns it too |
 | Focus timer: it belongs outside Code | Declined: Code owns its two dials, and the app only needs to hear what ended |
 | Focus timer: does a beat alone keep it silent? | Yes, with a test: `jam.playing` is true from the start of the beat to its end, also when Repeat starts it |
+| Music in calls: at a stop, one look that fails leaves the apps at 20% | Fixed: it looks again for up to 3 s, with a test |
+| Music in calls: a turn of dial 12 while Spotify plays nothing is lost | As meant: the dial is idle and changes nothing, in a call or not. The next song is turned down |
+| Music in calls: a turn just as the song ends is lost | True, and fixed: the next song gets that volume, with a test. Only a restart of Fifthwheel before it forgets the turn |
+| Music in calls: after a failed save the page says that music is turned down | Not so: it names only an app that is really at the low volume. A test holds it |
+| Music in calls: Chrome is known by its built-in names, not by those in the player's file | As meant: a Meet call needs a browser with the extension, whatever dial it is on. A test holds it |

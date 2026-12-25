@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import contextlib
 import json
 import logging
 import signal
@@ -47,6 +48,8 @@ AUDIO_SECONDS = 0.02  # the least time between two looks at the volumes
 RETRY_SECONDS = 2.0  # before asking a silent audio system again
 PAGE_SECONDS = 0.03  # the page is redrawn at most this often
 REMEMBER_SECONDS = 2.0  # settings are written when they stay the same this long
+# To turn music up again at a stop. The page can take 10 s more, and systemd waits 20 s for all.
+QUIET_STOP_SECONDS = 3.0
 BLINK_SECONDS = 0.25  # on, then the same off; style.css has the same rate
 
 
@@ -302,7 +305,7 @@ class Fifthwheel:
             for (number, what), value in writes.items():
                 targets = mixer.channels[number].targets
                 if what == "level":
-                    self.quiet.turned(number, targets)
+                    self.quiet.turned(number, value)
                 if not targets and number == MIC:
                     targets = [Target("source", DEFAULT_MIC, 0, False)]
                 for target in targets:
@@ -369,10 +372,14 @@ class Fifthwheel:
     async def _end_quiet(self, audio: Desktop) -> None:
         """The last chance to turn music and games up again. The last look confirms it."""
         self.quiet.end()
-        for _ in range(3):
-            snapshot = await audio.read()
-            if not await self.quiet.apply(audio, snapshot, time.monotonic(), self._save_owed):
-                break
+        with contextlib.suppress(TimeoutError):
+            async with asyncio.timeout(QUIET_STOP_SECONDS):
+                while True:
+                    look = await audio.read()
+                    changed = await self.quiet.apply(audio, look, time.monotonic(), self._save_owed)
+                    if look is not None and not changed and not self.quiet.settling:
+                        return
+                    await asyncio.sleep(QUIET_STOP_SECONDS / 30)
 
     async def _draw(self) -> None:
         while True:

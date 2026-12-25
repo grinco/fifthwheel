@@ -76,6 +76,9 @@ class Quiet:
         self._low: set[str] = set()  # seen turned down
         self._left: set[str] = set()  # left alone for the rest of the call
         self._tries: Counter[str] = Counter()
+        self._playing: dict[int, set[str]] = {}  # by dial, the apps that played last
+        self._wanted: dict[str, float] = {}  # by app, a turn of the dial not seen to work yet
+        self.settling = False  # a sound is too new to be judged
         self._look_at: float | None = None  # when a new sound can be judged
 
     def settings(self) -> dict[str, object]:
@@ -116,16 +119,21 @@ class Quiet:
         self._call = self._waiting = False
         self._tries.clear()
 
-    def turned(self, number: int, targets: list[Target]) -> None:
-        """The player turned a dial, which decides, whatever volume it lands on."""
-        if number in self.dials and (self._call or self._waiting):
-            self._left |= {target.id for target in targets}
+    def turned(self, number: int, level: float) -> None:
+        """The player turned a dial, which decides, whatever volume it lands on.
+
+        The sound may have ended a moment ago. Then the app's next one gets this volume.
+        """
+        if self._call or self._waiting:
+            for app in self._playing.get(number, ()):
+                self.chosen.add(app)
+                self._wanted[app] = level
 
     # The volumes
 
     def update(self, snapshot: Snapshot | None, now: float) -> list[tuple[Target, float]]:
         """The volumes to change, after a look at what is true now."""
-        self.held = set()
+        self.held, self.settling = set(), False
         if snapshot is None:
             return []
         sounds = [(n, t) for n, found in snapshot.items() if n >= CHROME for t in found if t.app]
@@ -138,12 +146,16 @@ class Quiet:
         heard: set[str] = set()  # apps that can be judged
         low: set[str] = set()  # apps with a sound that is still turned down, or may be
         changes = []
+        now_playing: dict[int, set[str]] = {}
         for number, sound in sounds:
             talking = _is_talking(sound)
             mine = number in self.dials and not talking
+            if mine:
+                now_playing.setdefault(number, set()).add(sound.app)
             if now - self._first[sound.id] < SETTLE_SECONDS:
                 due = self._first[sound.id] + SETTLE_SECONDS
                 self._look_at = min(due, self._look_at or due)
+                self.settling = True
                 low.add(sound.app)
                 continue
             before = min(
@@ -161,6 +173,12 @@ class Quiet:
             heard.add(sound.app)
             if sound.id in self._left:
                 self._choose(sound)
+            elif before and sound.app in self._wanted:
+                if not _same(sound.level, self._wanted[sound.app]):
+                    low.add(sound.app)
+                    changes += self._change(sound, self._wanted[sound.app])
+                elif self._call or self._waiting:
+                    self._left.add(sound.id)
             elif before:
                 low.add(sound.app)
                 if self._call or self._waiting:
@@ -171,7 +189,9 @@ class Quiet:
                     changes += self._change(sound, before)
             elif self._call or self._waiting:
                 changes += self._judge(sound, owed.get(sound.app, []), sound.app in ours)
+        self._playing |= now_playing
         for app in heard - low:
+            self._wanted.pop(app, None)
             if app in self.chosen or not (self._call or self._waiting):
                 self.owed.pop(app, None)
         return changes
