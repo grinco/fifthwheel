@@ -58,8 +58,10 @@ class Pattern:
     gain: float
     deep: float  # the gain of the kick and the toms
 
-    def hits(self, half: int, filling: bool, landing: bool) -> list[tuple[float, int, int]]:
-        """What to play in this half beat, counted from the first bar."""
+    def hits(
+        self, half: int, filling: bool, landing: bool, last: bool = False
+    ) -> list[tuple[float, int, int]]:
+        """What to play in this half beat, counted from the first bar. `last` leaves out the beat."""
         bar, place = divmod(half, 2 * BAR)
         now, at, gain = self.bars, half % _halves(self.bars), self.gain
         if filling:
@@ -68,7 +70,7 @@ class Pattern:
             start = 2 * BAR - _halves(self.turn)
             if place >= start:
                 now, at = self.turn, place - start
-        found = [(hit, gain) for hit in now.hits(at)]
+        found = [(hit, gain) for hit in now.hits(at) if not last]
         if landing:
             found += [(hit, min(1, self.gain)) for hit in self.fill.hits(2 * BAR)]
         return [

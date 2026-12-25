@@ -6,7 +6,7 @@ from collections.abc import Callable
 from typing import NamedTuple, Protocol
 
 from . import music
-from .beats import BEATS
+from .beats import BAR, BEATS
 from .device import Click, DialAt, DialTurn, Event, Key, Pad
 from .dial import Dial, Press
 from .instruments import INSTRUMENTS
@@ -14,6 +14,7 @@ from .loop import Heard, Loop, State
 from .memory import QUIET, Saved, is_number
 from .music import Chord
 from .pads import PadState
+from .parts import SONG, Part, Parts, Section, louder
 from .recorder import Recorder
 from .repeat import Repeat
 from .styles import STYLES, Style
@@ -34,6 +35,7 @@ class Sound(Protocol):
     def fill(self) -> None: ...
     def bass(self, on: bool) -> None: ...
     def drums(self, on: bool) -> None: ...
+    def arrange(self, ask: Callable[[int], Section] | None) -> None: ...
     def loop(self, ask: Callable[[int], list[Heard]] | None, removed: bool = False) -> None: ...
     def follow(self, chords: Callable[[int], tuple[list[int], int, int] | None] | None) -> bool: ...
     def end_echo(self) -> None: ...
@@ -92,14 +94,12 @@ class Jam:
         self.held: set[int] = set()
         self.lowest_key = 48  # moves with the octave buttons, which only show in the notes
         self.beat = 0
-        self.busier = False  # the second version of the beat
         self.playing = False
         self.bass = False  # whether a bass line goes with the beat
         self.drums = True  # whether they are heard. They count in any case
         self.muted = False
         self.taps: list[float] = []
-        self.repeat = Repeat()
-        self.loop = Loop()
+        self.parts = Parts()  # verse and chorus, each with its own round of chords and loop
         self._loop_was = self.loop.state
         self._loop_plays = False
         self._coming: Sounding | None = None  # asked for by the drums, but not heard yet
@@ -121,6 +121,7 @@ class Jam:
 
     def handle(self, event: Event, now: float) -> None:
         """`now` is in seconds from any fixed start."""
+        self.keep_up()
         match event:
             case Pad(number, True, velocity) if number <= 6:
                 self._press_chord(number, velocity)
@@ -167,9 +168,10 @@ class Jam:
 
         Whatever is added to Jam and can sound must end here.
         """
+        self.keep_up()
         self._stop_repeating()
-        self.repeat.forget()
         self.loop.beat_ends(self.place)
+        self._forget_rounds()
         self.sound.silence()
         self.ringing, self.playing = None, False
         self.play_loop()
@@ -193,11 +195,16 @@ class Jam:
             self._end_chord()
             return
         new = self._chord(number)
-        self.sound.chord_on(new.voiced, self.dials[7].number, loudness(velocity))
+        self.sound.chord_on(new.voiced, self.dials[7].number, self._hit(velocity, self.parts.now))
         self._sounds(new)
         place = self.sound.beat_place()
         if self.playing and place is not None:
             self.repeat.note(number, place)
+
+    def _hit(self, velocity: int, part: Part | None) -> int:
+        """How hard a chord is played. The chorus is louder, and so is the end of the song."""
+        hit = loudness(velocity)
+        return hit if part is self.parts.verse else louder(hit)
 
     def _chord(self, number: int, beat: int = 0) -> Sounding:
         chord = self.chords()[number - 1]
@@ -253,37 +260,45 @@ class Jam:
             if not self.sticky:
                 self._end_chord()  # no pad is held
             return
+        self._start_repeating()
+        if not self.playing:
+            self.start_beat()
+
+    def _start_repeating(self) -> None:
         place = (self.sound.beat_place() or 0) if self.playing else -1
         pads = [i for i, c in enumerate(self.chords(), start=1) if c.same_sound(self.ringing)]
         self.repeat.start(place, self.style.name, pads[0] if pads else None)
         self.sound.follow(self._next_chord)
-        if not self.playing:
-            self.start_beat()
 
     def _next_chord(self, beat: int) -> tuple[list[int], int, int] | None:
         """For the drums, which ask a little before each beat, and again after a change."""
         if self._coming and self._coming.beat < beat:
             self._hear_coming()
         self._coming = None
-        pad = self.repeat.pad(beat)
+        part = self.parts.at(beat)
+        if part:
+            pad = part.repeat.pad(beat)
+        else:  # the song ends with one chord
+            pad = self.style.home_pad if beat == self.parts.change else None
         if pad is None:
             return None
         self._coming = self._chord(pad, beat)
-        return self._coming.voiced, self.dials[7].number, loudness(REPEAT_HIT)
+        return self._coming.voiced, self.dials[7].number, self._hit(REPEAT_HIT, part)
 
     def _hear_coming(self) -> None:
         if self._coming:
             self._sounds(self._coming)
-            self.repeat.heard(self._coming.beat)
+            if part := self.parts.at(self._coming.beat):
+                part.repeat.heard(self._coming.beat)
         self._coming = None
 
     def tick(self) -> bool:
         """Follows the drums. True when a repeated chord began to sound, or the loop goes on."""
+        looped = self.keep_up()
         place = self.sound.beat_place()
-        looped = False
         if self.playing and place is not None:
             self.loop.tick(place)
-            looped = self.loop.state is not self._loop_was
+            looped |= self.loop.state is not self._loop_was
         if looped:
             self.play_loop()
         if not self._coming or place is None or place < self._coming.beat:
@@ -292,7 +307,10 @@ class Jam:
         return True
 
     def _stop_repeating(self) -> None:
-        """The chord that sounds goes on."""
+        """The chord that sounds goes on. Without a round, no part has an end."""
+        if self.parts.change is not None:
+            self.parts.leave()
+            self.play_loop()
         if not self.repeat.on:
             return
         if self.sound.follow(None):
@@ -303,8 +321,24 @@ class Jam:
     def _repeat_view(self) -> str:
         if not self.repeat.on:
             return ""
-        pad = self.repeat.coming()
+        pad = self.parts.coming(self.style.home_pad)
         return "Chords repeat" + (f". Next: {self.chords()[pad - 1].name}" if pad else "")
+
+    def part_words(self) -> str:
+        """Which part this is, for the pages. Empty before the first press of pad 15."""
+        parts = self.parts
+        if not parts.used:
+            return ""
+        name = parts.now.name
+        if parts.change is None:
+            return name
+        bars = math.ceil((parts.change - self.place) / BAR)
+        if parts.ending(self.place):
+            return "The song ends"
+        if parts.place is not None and parts.place >= 0:
+            return f"Song: {name.lower()}, {parts.place + 1} of {len(SONG)}"
+        then = "The song" if parts.place is not None else f"The {parts.other.name.lower()}"
+        return f"{then} begins in {bars} bar{'' if bars == 1 else 's'}"
 
     def _loop_view(self) -> str:
         shown = self.playing and self.loop.state is not State.EMPTY
@@ -327,10 +361,27 @@ class Jam:
         if self.repeat.on:
             if self.repeat.round and not self.repeat.round.own:
                 self.repeat.start_ready(self.sound.beat_place() or 0, self.style.name)
+            self.parts.new_style(self.place, self.style.name)
+            self.play_loop()
             self.sound.follow(self._next_chord)
 
-    def _choose_beat(self, beat: int, busier: bool = False) -> None:
-        self.beat, self.busier = beat, busier
+    @property
+    def busier(self) -> bool:
+        """Whether this part has the second version of the beat."""
+        return self.parts.now.busier
+
+    @busier.setter
+    def busier(self, busier: bool) -> None:
+        self.parts.now.busier = busier
+
+    def _choose_beat(self, beat: int, busier: bool | None = None) -> None:
+        """Without a version, each part begins with its own: the chorus with the busier one."""
+        self.beat = beat
+        if busier is None:
+            for part in self.parts.both:
+                part.busier = part.first_busier
+        else:
+            self.busier = busier
         self.sound.beat_change(self._pattern, self.bpm)
 
     @property
@@ -342,19 +393,18 @@ class Jam:
             beat = number - 9
             if not self.drums:
                 self.choose_drums(True)
-            self._choose_beat(beat, beat == self.beat and not self.busier)
+            self._choose_beat(beat, not self.busier if beat == self.beat else None)
         elif number == PAD_FILL and self.playing:
             self.sound.fill()
         elif number == PAD_START:
             if self.repeat.on:  # what plays by itself also ends with the beat
                 self._stop_repeating()
                 self._end_chord()
-            self.repeat.forget()
             if self.playing:
-                self.loop.beat_ends(self.place)
-                self.playing = False
-                self.sound.beat_stop()
+                self._stop_beat()
+                self._forget_rounds()
             else:
+                self._forget_rounds()
                 self.start_beat()
         elif number == PAD_TAP:
             self._tap(now)
@@ -365,13 +415,107 @@ class Jam:
     def start_beat(self, count_in: int = 0) -> None:
         """Also starts the loop, if there is one. The clicks are for playing a new one in time."""
         self.playing = True
-        self.loop.beat_starts()
+        if self.parts.used:
+            self.parts.beat_starts(self.style.name)
+            self.sound.arrange(self._section)
+        else:
+            self.loop.beat_starts()
         self.play_loop()
         self.sound.beat_start(self._pattern, self.bpm, count_in)
+
+    def _stop_beat(self) -> None:
+        self.loop.beat_ends(self.place)
+        self.playing = False
+        self.sound.beat_stop()
+
+    def _forget_rounds(self) -> None:
+        """The next beat has other bars. A song of two parts keeps its chords all the same."""
+        for part in self.parts.both:
+            part.repeat.forget(keep=self.parts.used)
+            if self.parts.used:  # now, while the loop still knows where the round was
+                part.begin(0, self.style.name)
 
     def choose_drums(self, on: bool) -> None:
         self.drums = on
         self.sound.drums(on)
+
+    # Verse and chorus. Their pad is in tracks.py
+
+    @property
+    def repeat(self) -> Repeat:
+        """The chords of the part that is heard."""
+        return self.parts.now.repeat
+
+    @property
+    def loop(self) -> Loop:
+        return self.parts.now.loop
+
+    def turn_part(self) -> None:
+        """To the other part: at once while nothing plays, or when the round is over."""
+        self._use_parts()
+        if not self.playing:
+            self.parts.choose(self.parts.other)
+            self.sound.beat_change(self._pattern, self.bpm)
+            return
+        if not self.repeat.on:
+            self._start_repeating()
+        self.parts.turn(self.place, self.style.name)
+        self._parts_changed()
+
+    def play_song(self) -> None:
+        """Verse, verse, chorus and so on. It stops by itself."""
+        self._use_parts()
+        if not self.playing:
+            self.parts.choose(self.parts.verse)
+            self._start_repeating()
+            self.start_beat(count_in=BAR)
+            self.parts.play(-1, self.style.name)
+        else:
+            if not self.repeat.on:
+                self._start_repeating()
+            self.parts.play(self.place, self.style.name)
+        self._parts_changed()
+
+    def _use_parts(self) -> None:
+        if not self.parts.used:
+            self.parts.used = True
+            if not self.playing:
+                self._forget_rounds()
+
+    def leave_song(self) -> None:
+        self.parts.leave()
+        self._parts_changed()
+
+    def _parts_changed(self) -> None:
+        """What is planned already may be of the wrong part."""
+        self.sound.arrange(self._section)
+        self.play_loop()
+        self.sound.follow(self._next_chord)
+
+    def keep_up(self) -> bool:
+        """Goes to the part that is heard now, and ends the song. True when that changed anything.
+
+        Before anything else looks at the part, or a key would be in the loop of the last one.
+        """
+        place = self.sound.beat_place()
+        if not self.playing or place is None:
+            return False
+        changed = self.parts.follow(place, self.style.name)
+        if changed:
+            self.play_loop()
+        if self.parts.over(place):
+            self._stop_repeating()
+            self._end_chord()
+            self._stop_beat()
+            self._forget_rounds()
+            self.parts.choose(self.parts.verse)
+            self.play_loop()
+            changed = True
+        return changed
+
+    def _section(self, half: int) -> Section:
+        part = self.parts.at(half / 2) or self.parts.now
+        return self.parts.section(half / 2, self.style.pattern(self.beat, part.busier))
 
     # The loop. Its pads are in tracks.py
 
@@ -386,13 +530,15 @@ class Jam:
         Notes that sound go on, but not those of a layer that was removed.
         """
         self._loop_was = self.loop.state
-        plays = self.playing and self.loop.can_undo
+        plays = self.playing and any(part.loop.can_undo for part in self.parts.both)
         if plays or self._loop_plays:
             self.sound.loop(self._loop_notes if plays else None, removed)
         self._loop_plays = plays
 
     def _loop_notes(self, half: int) -> list[Heard]:
-        return self.loop.notes(half, music.pitch_class(self.home), self._safe_notes())
+        part = self.parts.at(half / 2)
+        home = music.pitch_class(self.home)
+        return part.loop.notes(half, home, self._safe_notes()) if part else []
 
     def _tap(self, now: float) -> None:
         if self.taps and not TAP_SHORTEST <= now - self.taps[-1] <= TAP_LONGEST:
@@ -453,7 +599,7 @@ class Jam:
             "key": music.name(self.home),
             "style": self.style.name,
             "beat": self.style.beats[self.beat],
-            "busier": self.busier,
+            "busier": self.parts.verse.busier,
             "instrument": INSTRUMENTS[self.instrument].name,
             "sticky": self.sticky,
             "bass": self.bass,
@@ -532,7 +678,9 @@ class Jam:
             "style": self.style.name,
             "wheel": self._wheel(),
             "chord": self.ringing.name if self.ringing else None,
-            "repeat": ". ".join(filter(None, (self._repeat_view(), self._loop_view()))),
+            "repeat": ". ".join(
+                filter(None, (self.part_words(), self._repeat_view(), self._loop_view()))
+            ),
             "chord_mode": "Sticky chords" if self.sticky else "Held chords",
             "guitar": {
                 "ringing": in_key,

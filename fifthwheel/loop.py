@@ -84,7 +84,7 @@ class Loop:
         self.start = 0  # the beat of its first bar
         self._begins = 0  # the bar that a layer waits for
         self._ends = 0.0  # while closing: a key pressed from here on is not in the loop
-        self._full_at: float | None = None  # when 16 bars closed it, until the next press
+        self._full_at: float | None = None  # when it was closed by itself, until the next press
         self._new: list[Note] = []  # the layer being played
         self._held: dict[int, Note] = {}  # by key
         self._back: Kept | None = None  # what pad 16 brings back
@@ -179,16 +179,37 @@ class Loop:
         self.tick(place)
         self._finish(place)
 
-    def beat_starts(self) -> None:
-        """The loop begins with its first bar, on the first bar of the drums."""
+    def beat_starts(self, beat: int = 0, late: int = 0) -> None:
+        """The loop begins with its first bar, on this beat: the first of the drums, or of a part.
+
+        Or so many beats later. Until then its end is heard, as if it had gone round before.
+        """
         # What can come back has all the layers that are left, and maybe more.
         layers, bars, start = self._back or Kept(self.layers, self.bars, self.start)
+        if bars and (late := late % (bars * BAR)):
+            beat += late - bars * BAR
         for note in [note for layer in layers for note in layer]:
-            note.at = (note.at - start) % (bars * BAR) - bars * BAR
-        self.start = 0
+            note.at = (note.at - start) % (bars * BAR) - bars * BAR + beat
+        self.start = beat
         self._full_at = None
         if self._back:
-            self._back = self._back._replace(start=0)
+            self._back = self._back._replace(start=beat)
+
+    def hand_over(self, other: "Loop", beat: int) -> None:
+        """Another part begins on this beat. What was played is kept here, but a loop that still
+        waits for this very bar is recorded in the other part."""
+        if self.waits and not other.full:
+            other.state = State.LAYER_WAITING if other.layers else State.WAITING
+            other._begins = beat
+            other._new, other._held = self._new, self._held  # a first key may be early
+            if other._new:
+                other._back = None
+        if self.waits:
+            self._finish(beat)
+        else:
+            if self._new:
+                other._full_at = beat  # a press just after it was meant to end this one
+            self.beat_ends(beat)
 
     # What is heard
 

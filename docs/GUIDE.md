@@ -66,7 +66,7 @@ The menu has more pads. The other bank has the same ones, from 9 on:
 | 5, in Jam | [Bass](#add-a-bass) on or off |
 | 6, in Jam | [Repeats the chords](#let-the-chords-repeat), or stops that |
 | 7, in Jam | [Records what you play](#record-your-jam), or stops that |
-| 8 | [Effects](#add-a-room-or-an-echo), and back |
+| 8 | Effects: [the equaliser](#the-equaliser), [a room or an echo](#add-a-room-or-an-echo), and back |
 
 **Shift, let go, then the pad.** Do not hold Shift while you press a pad or a key: the MiniLab then changes its own settings, and pads or keys
 may do the wrong thing or nothing. If that happened, hold Shift and press the first pad, to go back to memory 1 of the MiniLab. For the keys, hold Shift
@@ -142,7 +142,7 @@ To go back, tap Shift and press pad 1 again, "Jam". That stops nothing either.
 | Pad 12 | The loop: record it, or play another layer |
 | Pad 13 | Dark. A place for your voice, which is not built yet |
 | Pad 14 | Start or stop the beat, and the loop with it |
-| Pad 15 | Dark. A place for a chorus, which is not built yet |
+| Pad 15 | Press: to the chorus, or back to the verse. Hold: play [a whole song](#a-verse-a-chorus-and-a-whole-song) |
 | Pad 16 | Press: take the last layer away. Press again: bring it back. Hold for 2 seconds: clear the whole loop |
 | Dials 1-5 | As in Jam |
 | Dial 6 | The bass, softer or louder than the drums |
@@ -155,6 +155,27 @@ To go back, tap Shift and press pad 1 again, "Jam". That stops nothing either.
 - **Another mode silences the loop, but keeps it.** Pad 14 in Jam plays it again. When Fifthwheel stops, it is gone, so
   [record your jam](#record-your-jam) to keep it.
 - **No drums in Jam?** If "drums off" is in the line above the dials, press one of the beat pads.
+
+### A verse, a chorus and a whole song
+
+![Tracks while a whole song plays: seven boxes for its parts, two done, the chorus now, and the next verse after it](images/song.png)
+
+A song has a verse and a chorus, and Fifthwheel can play both. Each has its own chords, its own loop and its own version of the beat.
+
+**The quick way:** tap Shift, then press pad 1 for Tracks. Hold pad 15 for half a second. You hear four clicks, and then a whole song plays by itself: verse, verse, chorus, verse, verse,
+chorus, chorus. It ends on the home chord. Play over it on the keys. A press of pad 15 leaves the song, and the part you are in goes on.
+
+**Step by step:**
+
+1. Play your chords over the beat, once round. That is your verse. Or play nothing, for ready-made chords.
+2. Press pad 15. When the round is over, the drums play a fill and the chorus begins. The page says in how many bars. Changed your mind? Press it again.
+3. The chorus has other chords, busier drums, and is a little louder. Press pad 15 again to go back to the verse.
+4. Hold pad 15 to hear it all as a song.
+
+- **Make the chorus your own:** while it plays, play other chords, and press pad 11 to repeat them. A loop that you record there belongs to the chorus.
+- **Pad 16 takes away layers only from the part you hear.** The other part keeps its loop.
+- **A chord pad stops the song,** because then you play the chords.
+- **Your verse and chorus stay** when the beat stops, or in another mode. When Fifthwheel stops, they are gone.
 
 ### Add a bass
 
@@ -321,7 +342,7 @@ The next time Fifthwheel starts, these are as you left them:
 
 - **Jam:** key, style, beat and its version, tempo, instrument, sticky or held chords, bass on or off, and the other dials.
 - **Lessons:** the song, the step, your own tempo, and the ticks.
-- **Effects:** which are on, and their settings.
+- **Effects:** which are on, their settings, your own two curves of the equaliser, and the switch for all effects.
 - **Focus timer:** the minutes of focus and break. It never starts by itself.
 - **Meeting timer:** how many minutes before the end it warns.
 - **Fifthwheel's own volume,** dial 16.
@@ -355,6 +376,34 @@ While you hold dial 9, a card says "On", "Muted" or "Idle". Idle means the app p
 so there is no volume to change. You can [choose other apps for dials 11-14](../README.md#choose-the-apps-for-dials-11-14).
 
 The top right of the page always says whether the microphone is live, muted or unknown.
+
+## The equaliser
+
+![The equaliser over Jam: eight bands with their curve, More bass is chosen, and the switch for all effects is on](images/equaliser.png)
+
+It makes the bass, the voices or the highs of everything you hear louder or softer: music, films, games, calls and
+Fifthwheel itself. It works on the speakers or headset in use, on Linux only. Others in a call never hear it, and it never touches your microphone.
+
+1. Tap Shift, then press pad 8, "Effects". What you play goes on.
+2. If the page shows another effect, press pad 1 to come to the equaliser. Then pad 1 turns it on and off.
+3. Pick a curve on pads 9-14, or turn dials 1-8.
+4. To go back, tap Shift and press pad 8 again. The equaliser stays on.
+
+| Control | Does |
+|---|---|
+| Dials 1-8 | One band each, from deep bass to air. The page shows its frequency. In the middle a band changes nothing, and the dial catches there |
+| Pad 1 | Equaliser on or off |
+| Pad 7 | All effects on or off. "Off" keeps your settings, and the sound is then exactly as without Fifthwheel |
+| Pads 9-14 | Flat, More bass, Less bass, Clear voices, Softer highs, Brighter |
+| Pads 15 and 16 | Your own two curves. Hold for half a second to save the bands as they are now, tap to use them |
+
+- **Louder bands make the rest softer.** That way nothing gets louder by itself. Turn up dial 10 if it is too soft.
+- **The top of the page says "Equaliser on"** in every mode.
+- **Another headset or speaker** gets the same curve. The sound stops for a moment when it changes, and when you turn the equaliser on or off.
+- **At very high sample rates** (192 kHz and more) the equaliser adds a little noise. Off adds none.
+- **Virtual surround and other effects of your system:** the equaliser cannot work on such a sound device, and says so.
+- **A call closes the view,** so that the pads are the call's. The equaliser stays on.
+- **The normal sound comes back** when Fifthwheel stops, also after a crash.
 
 ## Call
 
@@ -575,6 +624,7 @@ press pad 8), or in a call in Meet or Slack. Fifthwheel knows about those only w
 | A chord does not stop | Press its pad again. To have chords stop when you let go, tap dial 1 |
 | No sound at all | Turn up dials 16 and 10, and check that neither is muted. |
 | On a Mac, another instrument sounds too | Quit GarageBand. It hears the MiniLab as well |
+| "Equaliser does not work" | The sound is normal meanwhile. Open Effects to read the reason. It may need PipeWire 1.4 and WirePlumber 0.5, or newer, or another sound device. If no app has any sound, WirePlumber may have stopped: log out and in again |
 | "Calendar not available" | Fifthwheel tries again by itself, after 1 to 30 minutes. If it stays, copy [the address](#the-next-meeting) again |
 | "Not on a Mac" on a dial or pad | That control [does nothing on a Mac](../README.md#on-a-mac) |
 | Spotify or a game is very quiet after a call | It comes back 15 seconds after the call, or a minute if Chrome or its extension stopped. If the app was closed, start Fifthwheel and play something in it |

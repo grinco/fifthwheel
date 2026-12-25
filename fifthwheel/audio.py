@@ -20,6 +20,7 @@ LOOKS, LOOK_SECONDS = 15, 0.1  # at whether another output device has taken over
 FOLLOW_LOOKS = 3  # before moving what did not follow by itself
 FULL = 65536  # what PulseAudio calls 100%
 DEFAULT_MIC = "@DEFAULT_SOURCE@"  # to mute the microphone when none is known
+EQUALISER = "fifthwheel-equaliser"  # the output of chain.py, which WirePlumber puts in the path
 WATCHED = (b"sink", b"source", b"sink-input", b"source-output", b"server")
 
 
@@ -63,9 +64,14 @@ class Audio:
     def __init__(self, server: str | None = None, apps: Apps = APPS) -> None:
         self.apps = apps
         self.outputs: Outputs | None = None  # as last read
-        self._env = {**os.environ, "LC_ALL": "C.UTF-8"}
+        # The default output and the places of its speakers. None also while nobody answers.
+        self.speakers: tuple[str, list[str]] | None = None
+        self.equalised: str | None = None  # the output that the equaliser plays on
+        self.switching = False  # to another output. The equaliser waits for the end of it
+        self.is_effect = False  # the default output is itself a filter, such as virtual surround
+        self.env = {**os.environ, "LC_ALL": "C.UTF-8"}
         if server:
-            self._env["PULSE_SERVER"] = server
+            self.env["PULSE_SERVER"] = server
 
     async def read(self) -> Snapshot | None:
         """What each dial controls now, or None when the audio system does not answer."""
@@ -81,12 +87,20 @@ class Audio:
         texts = await asyncio.gather(
             self._pactl("-f", "json", "info"), self._pactl("-f", "json", "list")
         )
-        self.outputs = None
+        self.outputs = self.speakers = self.equalised = None
+        self.is_effect = False
         if texts[0] is None or texts[1] is None:
             return None
         try:
             info, everything = json.loads(texts[0]), json.loads(texts[1])
             self.outputs = outputs(info, everything)
+            self.speakers = speakers(info, everything)
+            self.equalised = equalised(everything)
+            self.is_effect = any(
+                s["name"] == info["default_sink_name"] != EQUALISER
+                and "node.link-group" in s["properties"]
+                for s in everything["sinks"]
+            )
             return info, everything
         except (ValueError, KeyError) as error:
             log.warning("Could not read the volumes: %r", error)
@@ -96,6 +110,13 @@ class Audio:
         """Makes this device the default. What plays on the one before moves along, and nothing
         else is changed. Returns what went wrong, in words for the page, or nothing.
         """
+        self.switching = True
+        try:
+            return await self._use_output(name)
+        finally:
+            self.switching = False
+
+    async def _use_output(self, name: str) -> str:
         found = await self._look()
         there = {d.id: d.name for d in self.outputs.devices} if self.outputs else {}
         if not found or name not in there:
@@ -198,7 +219,7 @@ class Audio:
         try:
             process = await asyncio.create_subprocess_exec(
                 "pactl", "subscribe",  # as text, because pactl 16 puts no line breaks in its JSON
-                env=self._env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
+                env=self.env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
             )  # fmt: skip
         except FileNotFoundError:
             return
@@ -213,11 +234,21 @@ class Audio:
                 process.terminate()
             await process.wait()
 
+    async def has_smart_filters(self) -> bool | None:
+        """Whether WirePlumber can put a filter before a device, as it does since version 0.5.
+        None when PipeWire does not answer.
+        """
+        answer = await self._run("pw-metadata", "-n", "filters")
+        return None if answer is None else "filters" in answer
+
     async def _pactl(self, *command: str) -> str | None:
+        return await self._run("pactl", *command)
+
+    async def _run(self, *command: str) -> str | None:
         try:
             process = await asyncio.create_subprocess_exec(
-                "pactl", *command,
-                env=self._env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+                *command,
+                env=self.env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
             )  # fmt: skip
         except FileNotFoundError:
             return None
@@ -230,7 +261,7 @@ class Audio:
             return None
         if process.returncode:
             # Usually an app that stopped playing a moment ago.
-            log.debug("pactl %s: %s", " ".join(command), error.decode().strip())
+            log.debug("%s: %s", " ".join(command), error.decode().strip())
             return None
         return output.decode(errors="replace")
 
@@ -268,6 +299,34 @@ def outputs(info: dict[str, Any], everything: dict[str, Any]) -> Outputs:
     )
 
 
+def speakers(info: dict[str, Any], everything: dict[str, Any]) -> tuple[str, list[str]] | None:
+    """The default output, unless that is the equaliser itself, as when nothing else is left."""
+    name = info["default_sink_name"]
+    sink = next((s for s in everything["sinks"] if s["name"] == name != EQUALISER), None)
+    return (name, sink.get("channel_map", "").split(",")) if sink else None
+
+
+def equalised(everything: dict[str, Any]) -> str | None:
+    """The output that the equaliser plays on now. None also when all the apps there go past it."""
+    sinks = {s["index"]: s["name"] for s in everything["sinks"]}
+    places = [s["sink"] for s in everything["sink_inputs"] if _is_equaliser(s["properties"])]
+    device = next((sinks[place] for place in places if place in sinks), None)
+    apps = {
+        sinks.get(stream["sink"])
+        for stream, properties in streams(everything)
+        if "node.link-group" not in properties and not _must_stay(properties)
+    }
+    return None if device in apps and EQUALISER not in apps else device
+
+
+def _must_stay(properties: dict[str, str]) -> bool:
+    return "true" in (properties.get(k) for k in ("node.dont-move", "node.dont-reconnect"))
+
+
+def _is_equaliser(properties: dict[str, str]) -> bool:
+    return properties.get("node.name") == f"{EQUALISER}-out"
+
+
 def _is_there(sink: dict[str, Any]) -> bool:
     # Sound cards, USB and Bluetooth belong to a device. Virtual outputs, such as effects, do not.
     # The flag HARDWARE does not tell: PipeWire gives it to every output.
@@ -278,19 +337,22 @@ def _is_there(sink: dict[str, Any]) -> bool:
 
 def movable(everything: dict[str, Any], device: str) -> list[str]:
     """What plays on this device, also Fifthwheel, except streams that must stay where they are."""
-    index = next((s["index"] for s in everything["sinks"] if s["name"] == device), None)
+    # What goes through the equaliser plays on the device behind it.
+    names = {device, EQUALISER} if equalised(everything) == device else {device}
+    indexes = {s["index"] for s in everything["sinks"] if s["name"] in names}
     return [
         str(stream["index"])
         for stream, properties in streams(everything)
-        if stream["sink"] == index
-        and "true" not in (properties.get(k) for k in ("node.dont-move", "node.dont-reconnect"))
+        if stream["sink"] in indexes and not _must_stay(properties)
     ]
 
 
 def streams(everything: dict[str, Any]) -> Iterator[tuple[dict[str, Any], dict[str, str]]]:
-    """Every sound that plays, with all that is known about its app."""
+    """Every app's sound that plays, with all that is known about the app. Not the equaliser's."""
     clients = {str(client["index"]): client["properties"] for client in everything["clients"]}
     for stream in everything["sink_inputs"]:
+        if _is_equaliser(stream["properties"]):
+            continue
         yield stream, {**clients.get(str(stream["client"]), {}), **stream["properties"]}
 
 

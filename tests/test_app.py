@@ -30,6 +30,7 @@ from fifthwheel.device import BANK_BUTTON, IDENTITY_REQUEST, LIGHT_VALUES, SHIFT
 from fifthwheel.loop import State
 from fifthwheel.loop_sound import LOOP_CHANNELS
 from fifthwheel.meet import ORIGIN
+from fifthwheel.repeat import READY, READY_CHORUS
 
 IDENTITY = recording("full_pass.log")[0]  # the real MiniLab's answer
 COLOURS = {v: k for k, v in LIGHT_VALUES.items()}
@@ -120,14 +121,19 @@ async def running(
         recordings=recordings or Path(folder.name) / "Music",
     )  # fmt: skip
     task = asyncio.create_task(app.run())
-    await until(lambda: len(fake.lights) == 16)
-    yield app, fake
-    task.cancel()
-    await asyncio.gather(task, return_exceptions=True)
-    await app.close()
-    await until(lambda: set(fake.lights.values()) == {"off"})
-    fake.unplug()
-    folder.cleanup()
+    try:
+        await until(lambda: len(fake.lights) == 16)
+        yield app, fake
+    finally:  # also when a test fails: the thread of a recording would keep pytest from ending
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        await app.close()
+        await asyncio.sleep(0.1)
+        lights = set(fake.lights.values())
+        if fake.plugged:
+            fake.unplug()
+        folder.cleanup()
+    assert lights == {"off"}
 
 
 @pytest.fixture(autouse=True)
@@ -613,7 +619,8 @@ def menu_lights(current):
     return lights
 
 
-async def test_menu_opens_while_dial_1_is_held_and_changes_the_mode(two_modes):
+async def test_menu_opens_while_dial_1_is_held_and_changes_the_mode(two_modes, monkeypatch):
+    monkeypatch.setattr("fifthwheel.modes.MENU_SECONDS", 60)  # the next test lets it close
     app, fake, other = two_modes
     async with aiohttp.ClientSession() as session:
         page = await open_page(session, app.display.port)
@@ -1506,6 +1513,78 @@ async def test_a_loop_from_the_keys_in_the_running_app(unused_tcp_port, monkeypa
         assert json.loads(app._settings())["tracks"] == {"Bass": 0.5, "Loop": 0.8}
 
 
+async def test_a_song_plays_to_its_end_in_the_running_app(unused_tcp_port, monkeypatch):
+    """With lights, cards and notes, and without the view, which closes halfway."""
+    monkeypatch.setattr("fifthwheel.sound.Synth", Heard)
+    for module in ("parts", "jam", "tracks"):
+        monkeypatch.setattr(f"fifthwheel.{module}.SONG", ("Verse", "Chorus"))
+    monkeypatch.setattr("fifthwheel.parts.LEAST_BARS", 2)
+    monkeypatch.setitem(READY, "Folk", (2, 1))
+    monkeypatch.setitem(READY_CHORUS, "Folk", (3, 1))
+    async with running(unused_tcp_port) as (app, fake), aiohttp.ClientSession() as session:
+        page = await open_page(session, unused_tcp_port)
+        app.jam.dials[2].set(160)
+        kits = sound.DRUM_CHANNELS.values()
+        place, crashes, passed = app.synth.beat_place, [], app.synth.tape._pass
+
+        def note(at, call):
+            if call[0] == "noteon" and call[1][1] == 49 and call[1][0] in kits:
+                crashes.append(at)
+            passed(at, call)
+
+        app.synth.tape._pass = note
+
+        async def shows(label):
+            await page.shows(lambda state: state["pads"][14]["label"] == label)
+            state = page.state
+            # Not the chords, which may be further already.
+            pads = {p["number"]: p["colour"] for p in state["pads"][6:] if not p["blink"]}
+            await until(lambda: {n: fake.lights[n] for n in pads} == pads)
+            return state
+
+        await open_menu_and_press(app, fake, 1)
+        assert (await shows("Verse"))["pads"][14]["colour"] == "cyan"
+        fake.pad(15)
+        await shows("Song: verse")  # while the pad is still held
+        fake.pad(15, down=False)
+        assert place() < 0  # it counts in
+        await until(lambda: place() > 7.5)
+        assert app.jam.parts.now.name == "Verse"
+        state = await shows("Song: chorus")
+        assert [part["state"] for part in state["over"]["parts"]] == ["done", "now"]
+        assert app.jam.busier
+        await until(lambda: len(crashes) == 1)  # the tape has it up to 25 ms later
+        await until(lambda: app.jam.ringing and app.jam.ringing.name == "D")
+        await open_menu_and_press(app, fake, 1)  # back to Jam, where the song goes on
+        await page.shows(
+            lambda state: state["over"] is None and "2 of 2" in state["view"]["repeat"]
+        )
+        await page.shows(lambda state: "The song ends" in state["view"]["repeat"], 8)
+        assert app.jam.ringing.name == "G" and app.jam.playing
+        await until(lambda: not app.jam.playing)
+        assert len(crashes) == 2 and app.jam.ringing is None
+        assert app.jam.parts.now.name == "Verse"
+        await page.settle()
+        assert page.state["view"]["chord"] is None
+        assert not app.synth.tape._sounding
+
+        # A tap goes to the chorus, and another mode keeps it but stops the sound.
+        await open_menu_and_press(app, fake, 1)
+        fake.pad(14)
+        fake.pad(14, down=False)
+        await until(lambda: app.jam.playing)
+        fake.pad(15)
+        await asyncio.sleep(0.05)
+        fake.pad(15, down=False)
+        await page.shows(lambda state: state["pads"][14]["label"] == "Chorus: waiting")
+        assert page.state["pads"][14]["blink"]
+        await shows("Chorus")
+        await open_menu_and_press(app, fake, 2)
+        assert not app.jam.playing and not app.synth.tape._sounding
+        assert app.synth._arranged is None  # Lessons has beats of its own
+        assert json.loads(app._settings())["jam"]["busier"] is False
+
+
 async def test_a_late_press_does_not_double_the_loop_in_the_running_app(
     unused_tcp_port, monkeypatch
 ):
@@ -1731,3 +1810,54 @@ async def test_shift_twice_asks_nothing_of_a_call(desk):
             await chrome.receive_str(timeout=0.5)
         assert (app.call.mic, muted(desktop), app.link.calls) == ("live", False, 1)
         await chrome.close()
+
+
+@pytest.mark.parametrize("song", [False, True])
+async def test_shift_twice_ends_a_chorus_and_a_song(unused_tcp_port, monkeypatch, song):
+    monkeypatch.setattr("fifthwheel.sound.Synth", Heard)
+    async with running(unused_tcp_port) as (app, fake):
+        jam, started, passed = app.jam, [], app.synth.tape._pass
+        jam.dials[2].set(160)
+
+        def note(at, call):
+            if call[0] == "noteon":
+                started.append(call[1][0])
+            passed(at, call)
+
+        async def tap(pad):
+            fake.pad(pad)
+            await asyncio.sleep(0.05)
+            fake.pad(pad, down=False)
+
+        app.synth.tape._pass = note
+        await open_menu_and_press(app, fake, 7)
+        await until(lambda: app.recorder.on)
+        await open_menu_and_press(app, fake, 1)
+        if song:
+            fake.pad(15)
+            await until(lambda: jam.parts.place is not None)
+            fake.pad(15, down=False)
+        else:
+            await tap(15)
+            await until(lambda: jam.parts.now is jam.parts.chorus)
+            await tap(11)
+        await until(lambda: jam.ringing and jam.repeat.on and app.synth.beat_place() > 1)
+        part = jam.parts.now
+        assert (jam.parts.change is not None) == song
+
+        await shift_twice(app, fake)
+        started.clear()
+        fake.keys.send_message(SHIFT_UP)
+        assert (jam.playing, jam.ringing, jam.repeat.on) == (False, None, False)
+        assert (jam.parts.now, jam.parts.place, jam.parts.change) == (part, None, None)
+        assert app.synth.beat_place() is None and not app.synth.tape._sounding
+        await asyncio.sleep(2)  # more than a bar
+        assert started == [] and app.recorder.on
+
+        # The next start has only the drums, from the first bar of the same part.
+        await tap(14)
+        await until(lambda: (app.synth.beat_place() or 0) > 5)
+        assert set(started) <= set(sound.DRUM_CHANNELS.values())
+        assert started and jam.ringing is None and not jam.repeat.on
+        assert (jam.parts.now, jam.parts.place, jam.parts.change) == (part, None, None)
+        assert app.recorder.on
