@@ -22,7 +22,7 @@ LONGEST_NAME = 30  # of a title or artist, on the page and on pads 7 and 8
 def load(path: Path) -> tuple[list[Song], list[str]]:
     """The good songs, and what is wrong with the others in words for the player."""
     try:
-        text = path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8-sig")  # some editors begin a file with a mark
     except FileNotFoundError:
         return [], []
     except (OSError, ValueError) as error:

@@ -204,3 +204,9 @@ def test_a_changed_file_is_read_when_lessons_opens(file):
     assert lessons.song is SONGS[0]
     assert (lessons.bpm, len(lessons.view()["mistakes"])) == (SONGS[0].bpm, 1)
     assert lessons.pads()[1].label == "Em"
+
+
+def test_the_mark_that_some_editors_put_first(file):
+    file.write_text(song().lstrip(), encoding="utf-8-sig")
+    songs, mistakes = load(file)
+    assert [s.title for s in songs] == ["My Song"] and not mistakes
