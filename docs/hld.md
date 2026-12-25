@@ -49,7 +49,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
 | Desktop | Reads and sets system mute and volumes; types quick actions into GNU screen or tmux |
 | Calls | Talks to the extension, and falls back to system mute when no call can be controlled |
 | Display | Serves two local pages, the main one and `/guitar`, and pushes state to them |
-| Tray | On Linux, an icon in the tray that opens the page in its own window and can quit |
+| Tray | An icon in the tray, or in a Mac's menu bar, that opens the page in its own window and can quit |
 
 - **The page only displays.** It has no buttons and accepts no commands, so everything is
   done on the MiniLab and works with the page closed. The separate clickable mock-ups are
@@ -71,7 +71,19 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   own. Otherwise it would be a part of Fifthwheel's service, and stopping that would close the
   whole browser. The desktop's display settings then come from systemd, as for other apps. This
   needs systemd 250; without `systemd-run` the browser is started directly.
-- **Quit in the menu** is the same normal stop as `Ctrl+C`. systemd starts the service again only
+- **On a Mac the icon is in the menu bar.** AppKit wants the main thread, which asyncio has. So the
+  icon is a small program of its own (`icon_mac_helper.py`, with PyObjC, on a Mac only), and
+  `icon_mac.py` starts it. Two pipes join them: "connected" or "not connected" goes in, "open" or
+  "quit" comes out. It ends when the pipe closes, also when Fifthwheel is killed. If it fails, one
+  line in the log is all that happens.
+  - A left click opens the page and a right click or Control-click shows the menu, as on Linux. The
+    menu also says whether the MiniLab is connected, because a tooltip is slow to come on a Mac.
+  - The picture is the page's own icon and not a "template", which macOS draws in one colour from
+    the shape alone: the wheel would be a plain disc. Its dark disc and light rim show on a light
+    and on a dark menu bar.
+  - `open -n -a "Google Chrome" --args --app=…` opens the window. macOS starts the browser then, so
+    it is no part of Fifthwheel and stays open after it.
+- **Quit in the menu** is the same normal stop as `Ctrl+C`. systemd and launchd start the service again only
   after a failure, so it stays off until the next login.
 - **It can run as a systemd user service** in the desktop session. `fifthwheel --install-service`
   writes and enables it, only when the player asks, and `--remove-service` undoes that. It starts
@@ -96,8 +108,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   - `--install-service` writes a launchd agent (`service_mac.py`). launchd starts Fifthwheel again
     after a crash, at once if it ran for 10 s, and leaves it off after Quit. It never gives up, and
     has no step after a stop as systemd has.
-  - `system.MAC` is the switch for all of this, except the tray icon, which asks for
-    Linux.
+  - `system.MAC` is the switch for all of this.
   - CoreAudio asks for 512 or more samples at once. FluidSynth gives no sound at all if its
     `audio.period-size` times `audio.periods` is less, so the small values for PipeWire are not used.
     Seen on GitHub's Mac: with 256 its clock stood still, with 1024 and 4096 it ran.
@@ -579,7 +590,7 @@ It is built and tested on a made-up page only. It has never been tried on a real
   server can type, unmute the system mic or change any other setting. Only the MiniLab can
   unmute it. This assumes other programs run by the same user are trusted.
 - The tray icon can open the page and quit, and only programs of the same user can reach it, over
-  D-Bus. The server has no address for either.
+  D-Bus. On a Mac only Fifthwheel itself is joined to it, by pipes. The server has no address for either.
 - The extension sends button states and the number of open calls. It never reads or sends
   names, chat, meeting titles or links.
 - From hooks it keeps only session id, folder name, state, tool name and window, in memory. For

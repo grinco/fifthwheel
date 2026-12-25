@@ -7,7 +7,7 @@ import aiohttp
 import pytest
 from test_extension import Tab, chrome_command, started_chrome
 
-from fifthwheel import window
+from fifthwheel import system, window
 from fifthwheel.server import FILES, Display
 
 PAGE = "http://127.0.0.1:1234/"
@@ -37,6 +37,7 @@ def desk(tmp_path, monkeypatch):
                 await asyncio.sleep(0.02)
             raise AssertionError("nothing was opened")
 
+    monkeypatch.setattr(system, "MAC", False)
     monkeypatch.setenv("PATH", str(tmp_path / "bin"))
     monkeypatch.setattr(window, "FLATPAKS", (tmp_path / "flatpak",))
     for name in window.PASS_ON:
@@ -75,6 +76,20 @@ def test_which_browser(desk, caplog):
     assert window.browser(PAGE) == [flatpak, f"--app={PAGE}"]
     chrome = desk.add("google-chrome")
     assert window.browser(PAGE) == [chrome, f"--app={PAGE}"]
+
+
+async def test_on_a_mac_it_asks_macos_for_chrome(desk, tmp_path, monkeypatch):
+    monkeypatch.setattr(system, "MAC", True)
+    folders = tmp_path / "all", tmp_path / "own"
+    monkeypatch.setattr(window, "MAC_APPS", folders)
+    assert window.browser(PAGE) == ["open", PAGE]
+    for path in (folders[0] / "Chromium.app", folders[1] / "Google Chrome.app"):
+        path.mkdir(parents=True)
+        command = ["open", "-n", "-a", str(path), "--args", f"--app={PAGE}"]
+        assert window.browser(PAGE) == command
+    program = desk.add("open")
+    window.open_window(PAGE)
+    assert await desk.opened() == [program, *command[1:], ""]
 
 
 async def test_nothing_the_server_offers_opens_or_quits(unused_tcp_port):

@@ -74,7 +74,6 @@ Quit GarageBand while you use Fifthwheel. It hears the MiniLab too, so you would
 | Muting a microphone that macOS itself cannot mute, such as some USB ones | "Unknown". Mute it in the call |
 | Showing a session's window and sending prompts in Code | The page says that it cannot |
 | `--apps` | A sentence in the terminal |
-| The tray icon | Nothing. Open the page in your browser |
 | The desktop notification about the camera | Only the page warns |
 
 The Chrome extension and the Claude Code hooks need nothing from Linux, but were not tried on a Mac.
@@ -113,8 +112,8 @@ uv run fifthwheel
 ```
 
 Run it on the computer the MiniLab is plugged into, while logged in to its desktop. Then open
-<http://127.0.0.1:8765> there, or click the wheel in the tray. Sound goes to the default output.
-`Ctrl+C` stops it, and so does Quit in the menu of the tray icon.
+<http://127.0.0.1:8765> there, or click the wheel in the tray, or in a Mac's menu bar. Sound goes to the default output.
+`Ctrl+C` stops it, and so does Quit in the menu of that icon.
 
 The [guide](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md) explains every mode with pictures. The least you need to know:
 
@@ -134,6 +133,8 @@ your browser. A right click has Open and Quit. KDE has a tray; GNOME needs the
 Without a tray everything else works the same. You can also
 [install the page as an app](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#the-page-as-an-app).
 Not tried on a real desktop yet.
+
+**On a Mac** the wheel is in the menu bar, and works the same.
 
 ### Start it by itself after login
 
@@ -220,7 +221,7 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy
 
 After a change to `fifthwheel/static/icon.svg`, `uv run tools/icons.py` draws the other icons again.
 
-The tests use a fake MiniLab and play nothing aloud. Those for the tray icon use a private D-Bus. Those for the mixer
+The tests use a fake MiniLab and play nothing aloud. Those for the tray icon use a private D-Bus, and only the `mac` job shows one in a real menu bar. Those for the mixer
 start a private audio system, so they cannot change your volumes. Those for the
 [Chrome extension](https://github.com/grinco/fifthwheel/blob/main/fifthwheel/extension/README.md) use a headless Chrome with a made-up Meet page. Those for
 Code start their own GNU screen and tmux sessions with a made-up Claude. Without the sounds, a MIDI system,
