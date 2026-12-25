@@ -113,7 +113,7 @@ def test_off_is_exact_in_a_recording_too(tmp_path):
 # In a recording
 
 
-@pytest.mark.parametrize("when", ["before", "during"])
+@pytest.mark.parametrize("when", ["never", "before", "during"])
 def test_a_recording_has_the_reverb_and_the_echo(player, when):
     if when == "before":
         everything(player.synth)
@@ -128,8 +128,12 @@ def test_a_recording_has_the_reverb_and_the_echo(player, when):
     heard = np.concatenate(heard)
     file = player.file()
     assert_same_music(heard, file)
-    late = envelope(file, 100)[20:30]  # 2 s: the last repeat, and after it the tail
-    assert late.min() > 0.005 * envelope(file, 100).max()
+    loud = envelope(file, 100) / envelope(file, 100).max()
+    # The last repeat, at 1.6 s, and the tail after it.
+    if when == "never":
+        assert loud[16:18].max() < 0.005 and loud[20:30].max() < 0.001
+    else:
+        assert loud[16:18].max() > 0.02 and loud[20:30].min() > 0.002
 
 
 def test_a_later_recording_starts_with_the_newest_room(synth):
