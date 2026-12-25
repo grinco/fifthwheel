@@ -260,6 +260,7 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
 | Pad 4, Meet only | Raise or lower your hand |
 | Pad 5, Meet only | Leave the call: press twice within 3 seconds |
 | Pads 6, 7 and 8 | Write down the time of an action item, a decision or a question |
+| Dial 1 | Turn: choose the headset, the speakers or another sound device, on Linux only. Hold: the mode menu |
 | Dial 2, Meet only | How long the call should last: off, or 5 to 120 minutes |
 | Dial 3 | How many minutes before the end the page warns: 1 to 15 |
 
@@ -284,6 +285,13 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
     quickly, both the time and the length of the first one go on. To start from 0, wait a minute before you join.
   - If you start Fifthwheel again during a call, it counts from 0.
 
+- **To change the sound device**, turn dial 1 until the page says "Next" behind the one you want, then
+  let it rest for half a second. What plays now moves there, also in the middle of a call. The microphone, every
+  mute and every volume stay as they are. Look at the volume on the page first: another device can be much louder.
+  - Everything that plays on the device you leave moves along, also sound that you once put there by hand.
+  - Sound on a third device stays there.
+  - Unplugged and virtual devices are not in the list. If the switch fails, the page says so.
+  - Some call apps have their own choice of speaker. If the call stays on the old device, choose it there.
 - **Your marks** are in `~/.local/share/fifthwheel/marks/`. They hold the time and the type, nothing
   that was said.
 
