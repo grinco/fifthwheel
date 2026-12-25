@@ -1,5 +1,5 @@
 // Draws the state Fifthwheel sends. It works nothing out and sends nothing back.
-// Each mode draws its own section: mode "Jam" has <section id="jam">, and drawJam in jam.js.
+// Each mode and view draws its own section: "Jam" has <section id="jam">, and drawJam in jam.js.
 "use strict";
 
 function point(radius, degrees) {
@@ -56,14 +56,17 @@ function draw(state) {
   $("dials").replaceChildren(...state.dials.map(drawDial));
   $("pads").replaceChildren(...state.pads.slice(0, 8).map(drawPad));
   $("pads2").replaceChildren(...state.pads.slice(8).map(drawPad));
-  $("mode").textContent = state.mode;
+  $("mode").textContent = state.over ? `${state.mode}: ${state.over.name}` : state.mode;
+  $("views").hidden = Boolean(state.lacks);
   $("lacks").textContent = state.lacks; // on a Mac, in place of the hints about dial 9
   $("lacks").hidden = !state.lacks;
   for (const hint of document.querySelectorAll("#hints .mixer")) hint.hidden = Boolean(state.lacks);
-  const shown = state.menu ? "menu" : state.mode.toLowerCase();
+  // A view that lies over the mode, such as Effects, has a section and a script like a mode.
+  const name = state.over?.name ?? state.mode;
+  const shown = state.menu ? "menu" : name.toLowerCase();
   for (const section of document.querySelectorAll("main > section")) section.hidden = section.id !== shown;
   if (state.menu) drawMenu(state.menu);
-  else window[`draw${state.mode}`]($(shown), state.view, state.focus);
+  else window[`draw${name}`]($(shown), state.over ?? state.view, state.focus);
 }
 
 function setStatus(text, bad) {

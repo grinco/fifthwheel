@@ -412,8 +412,12 @@ class Call:
         self._end_talk()
         self._camera_down = self._leave_until = None
         self.notice = ""
-        self.timer.let_go()
+        self.forget_dials()
         self.output.stop()
+
+    def forget_dials(self) -> None:
+        """They may be turned while Call does not see it."""
+        self.timer.let_go()
 
     # State
 

@@ -20,6 +20,7 @@ from .audio_mac import MacAudio
 from .call import DATA, Call, mute_if_left_open, watch_camera
 from .code import Code, work
 from .device import BankButton, DialAt, MiniLab, Pad, decode
+from .effects import Effects
 from .focus import BREAK
 from .jam import Jam
 from .lessons import Lessons
@@ -91,7 +92,11 @@ class Fifthwheel:
         apps = audio.apps if audio else APPS
         self.quiet = Quiet(apps, quiet and not system.MAC, memory.load(self._owed))
         self.lessons = Lessons(synth, self.jam.dials, songs)
-        self.modes = Modes([self.jam, self.lessons, self.call, self.code, *other_modes])
+        self.effects = Effects()
+        self.modes = Modes(
+            [self.jam, self.lessons, self.call, self.code, *other_modes],
+            [] if system.MAC else [self.effects],  # its one effect, the equaliser, needs PipeWire
+        )
         self.display = Display(port, self.link, self._hear)
         self._restore()
         self._remembered = self._settings()  # so that a start alone writes nothing
@@ -136,6 +141,14 @@ class Fifthwheel:
     def view(self) -> dict[str, object]:
         view = self.modes.current.view()
         dials = cast(list[dict[str, object]], view["dials"])
+        over = self.modes.over
+        laid = over.view() if over else {}
+        if laid:
+            own = cast(list[dict[str, object]], laid["dials"])
+            taken = {d["number"] for d in own}
+            # The mode's other dials of the first row stay. The mixer has its own turn below.
+            stay = [d for d in dials if cast(int, d["number"]) <= 8 and d["number"] not in taken]
+            dials = sorted(own + stay, key=lambda d: cast(int, d["number"]))
         if self.mixer.held or time.monotonic() < self.mixer.show_until:
             dials = self.mixer.dial_view()
         dials = [d for d in dials if d["number"] != OWN]
@@ -145,6 +158,7 @@ class Fifthwheel:
         return {
             "mode": self.modes.current.name,
             "view": view,  # only the current mode's section reads this
+            "over": {"name": over.name, **laid} if over else None,  # and only this view's, this
             "menu": None if self.mixer.held else self.modes.menu(),
             "dials": dials,
             "pads": [{"number": n, **vars(p)} for n, p in sorted(self.pads().items())],
@@ -191,6 +205,7 @@ class Fifthwheel:
         self.call.timer.restore(saved.part("call"))
         self.code.focus.restore(saved.part("focus"))
         self.code.restore(saved.part("code"))
+        self.effects.restore(saved.part("effects"))
         if wrong:
             log.warning("Not everything in %s could be used: %s", self._memory, ", ".join(wrong))
 
@@ -201,6 +216,7 @@ class Fifthwheel:
             "call": self.call.timer.settings(),
             "focus": self.code.focus.settings(),
             "code": self.code.settings(),
+            "effects": self.effects.settings(),
         }
         return json.dumps(settings, indent=1)
 
@@ -364,9 +380,10 @@ class Fifthwheel:
     def _follow_call(self) -> None:
         now = time.monotonic()
         changed = self.call.tick(now)  # first, because it ends push-to-talk when a call ends
+        # A lost extension does not end the call, and Call mode has the warnings.
+        in_call = self.link.calls > 0 or self.link.lost
+        changed |= self.modes.block_views(in_call, now)
         if self.auto_call:
-            # A lost extension does not end the call, and Call mode has the warnings.
-            in_call = self.link.calls > 0 or self.link.lost
             changed |= self.modes.follow_call(in_call, self.call, now)
         if changed:
             self._light_changed.set()
