@@ -8,7 +8,7 @@ import sys
 
 import pytest
 
-from fifthwheel import app, setup
+from fifthwheel import app, setup, system
 
 SOUNDS = b"made-up sounds" * 1000
 RIGHT = hashlib.sha256(SOUNDS).hexdigest()
@@ -61,7 +61,9 @@ def test_a_failed_download_is_explained(file):
 @pytest.mark.parametrize(
     "lacks", [set(), {"fifthwheel.sound"}, {"rtmidi"}, {"pactl"}, {"fifthwheel.sound", "pactl"}]
 )
-def test_says_what_is_missing(monkeypatch, capsys, address, file, lacks):
+@pytest.mark.parametrize("mac", [False, True])
+def test_says_what_is_missing(monkeypatch, capsys, address, file, lacks, mac):
+    monkeypatch.setattr(system, "MAC", mac)
     monkeypatch.setattr(setup, "ADDRESS", address)
     monkeypatch.setattr(setup, "SHA256", RIGHT)
     monkeypatch.setattr(setup, "SOUNDFONT", file)
@@ -71,11 +73,19 @@ def test_says_what_is_missing(monkeypatch, capsys, address, file, lacks):
     with pytest.raises(SystemExit) as stop:
         app.main()
     said = capsys.readouterr().out
-    for name, problem in (
-        ("fifthwheel.sound", setup.NO_FLUIDSYNTH),
-        ("rtmidi", setup.NO_ALSA),
-        ("pactl", setup.NO_PACTL),
-    ):
+    if mac:  # which has no pactl and does not need one
+        lacks = lacks - {"pactl"}
+        problems = {"fifthwheel.sound": setup.NO_FLUIDSYNTH_MAC, "rtmidi": setup.NO_MIDI_MAC}
+        assert system.MAC_LACKS in said
+        assert not any(word in said for word in ("pactl", "ALSA", "Ubuntu"))
+    else:
+        problems = {
+            "fifthwheel.sound": setup.NO_FLUIDSYNTH,
+            "rtmidi": setup.NO_ALSA,
+            "pactl": setup.NO_PACTL,
+        }
+        assert "Mac" not in said
+    for name, problem in problems.items():
         assert (problem in said) == (name in lacks)
     assert ("Nothing is missing" in said) == (stop.value.code == 0) == (not lacks)
 

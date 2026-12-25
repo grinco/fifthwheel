@@ -40,6 +40,7 @@ class Channel:
 class Mixer:
     def __init__(self, own: Own, apps: Apps = APPS) -> None:
         self.own = own
+        self.idle = "Idle"  # the word for a dial that has nothing to change
         labels = {MIC: "Mic", SPEAKERS: "Speakers", OTHERS: "Others"}
         labels |= {number: app.label for number, app in apps.items()}
         self.channels = {n: Channel(Dial(label, 0)) for n, label in sorted(labels.items())}
@@ -187,7 +188,7 @@ class Mixer:
             role = "Muted" if muted else "On"
             colour = "red" if muted else "green"
             if muted is None:
-                role, colour = ("Unknown", "white") if number == MIC else ("Idle", "off")
+                role, colour = ("Unknown", "white") if number == MIC else (self.idle, "off")
             pads[number] = pads[number - 8] = PadState(colour, role, label)
         return pads
 
@@ -196,7 +197,7 @@ class Mixer:
         for number, channel in self.channels.items():
             text = "Muted" if self._muted(number) else f"{channel.dial.number}%"
             if not channel.targets:
-                text = "Unknown" if number == MIC else "Idle"
+                text = "Unknown" if number == MIC else self.idle
             value = channel.dial.value if channel.targets else 0
             view.append(
                 {"number": number, "label": channel.dial.label, "value": value, "text": text}

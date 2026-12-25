@@ -8,6 +8,8 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
+from . import system
+
 COMMIT = "684543d5e5efaef08d02be50dcda8d552478fa60"
 ADDRESS = f"https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/{COMMIT}/GeneralUser-GS.sf2"
 SHA256 = "9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe"
@@ -18,6 +20,15 @@ NO_FLUIDSYNTH = (
     "  brew install fluid-synth\n"
     "  sudo apt install libfluidsynth3       (Ubuntu)\n"
     "  sudo dnf install fluidsynth-libs      (Fedora)"
+)
+NO_FLUIDSYNTH_MAC = (
+    "FluidSynth, which makes the sound, is missing or does not load. Install Homebrew from\n"
+    "https://brew.sh, and then run:\n"
+    "  brew install fluid-synth"
+)
+NO_MIDI_MAC = (
+    "python-rtmidi, which reaches the MiniLab, does not load. Install Fifthwheel again, with\n"
+    "Python 3.12."
 )
 NO_ALSA = (
     "The ALSA library, which reaches the MiniLab, is missing. It is in the package libasound2t64\n"
@@ -31,16 +42,20 @@ NO_PACTL = (
 
 def setup() -> bool:
     """Tells the player what it does. True when nothing is missing."""
+    no_fluidsynth = NO_FLUIDSYNTH_MAC if system.MAC else NO_FLUIDSYNTH
+    no_midi = NO_MIDI_MAC if system.MAC else NO_ALSA
     problems = [
         problem
         for problem in (
             fetch(ADDRESS, SHA256, SOUNDFONT),
-            None if loads("fifthwheel.sound") else NO_FLUIDSYNTH,
-            None if loads("rtmidi") else NO_ALSA,
-            None if shutil.which("pactl") else NO_PACTL,
+            None if loads("fifthwheel.sound") else no_fluidsynth,
+            None if loads("rtmidi") else no_midi,
+            None if system.MAC or shutil.which("pactl") else NO_PACTL,
         )
         if problem
     ]
+    if system.MAC:
+        print(system.MAC_LACKS)
     print("\n\n".join(problems) or "Nothing is missing. Start Fifthwheel with: fifthwheel")
     return not problems
 
@@ -76,7 +91,7 @@ def cannot_start() -> str | None:
     elif not loads("fifthwheel.sound"):
         lacks = "FluidSynth is missing or does not load"
     elif not loads("rtmidi"):
-        lacks = "the ALSA library is missing"
+        lacks = "python-rtmidi does not load" if system.MAC else "the ALSA library is missing"
     elif _sha256(SOUNDFONT) != SHA256:  # takes about 0.03 s, and a damaged file is only silent
         lacks = "the sounds are damaged"
     else:

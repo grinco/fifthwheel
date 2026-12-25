@@ -21,8 +21,11 @@ for name in ("STY", "WINDOW", "TMUX", "TMUX_PANE", "CLAUDE_PID", "CLAUDE_PROJECT
     os.environ.pop(name, None)
 
 
-if sys.platform != "linux":
+if sys.platform == "darwin":
     collect_ignore = ["test_tray.py"]  # the tray icon and its library are only for Linux
+else:
+    # It starts the real program with the real sound output of a Mac. CI names it in its mac job.
+    collect_ignore = ["test_mac.py"]
 
 
 def through_jack(port):

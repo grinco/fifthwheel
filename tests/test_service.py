@@ -6,7 +6,7 @@ import sys
 
 import pytest
 
-from fifthwheel import app
+from fifthwheel import app, system
 from fifthwheel.service import unit
 
 
@@ -88,3 +88,11 @@ def test_systemd_accepts_the_unit(tmp_path, folder):
     # It only warns about a setting it does not know, and may complain about other units.
     assert "fifthwheel" not in result.stderr
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("option", ["--install-service", "--remove-service", "--apps"])
+def test_a_mac_refuses_what_needs_linux(run, tmp_path, monkeypatch, option):
+    monkeypatch.setattr(system, "MAC", True)
+    with pytest.raises(SystemExit, match="Linux only"):
+        run(option)
+    assert not (tmp_path / "config").exists()

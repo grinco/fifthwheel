@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from fifthwheel import call as call_module
+from fifthwheel import system as computer
 from fifthwheel.audio import MIC, OTHERS, Audio, Target
 from fifthwheel.call import Call, marker, mute_if_left_open, watch_camera
 from fifthwheel.device import LIGHT_VALUES, Click, Key, Pad
@@ -394,6 +395,16 @@ def test_joining_a_call_ends_talking(muted):
 
 
 # Losing the extension
+
+
+@pytest.mark.parametrize(("mac", "how"), [(True, "in the call"), (False, "on the system")])
+def test_without_the_extension_it_says_how_to_mute(desk, monkeypatch, mac, how):
+    monkeypatch.setattr(computer, "MAC", mac)
+    desk.meet.join()
+    desk.settle()
+    desk.meet.lose()
+    desk.settle()
+    assert how in " ".join(desk.call.strip()["warnings"])
 
 
 def nothing(desk): ...

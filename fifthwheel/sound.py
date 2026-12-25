@@ -5,18 +5,24 @@ import ctypes.util
 import os
 from pathlib import Path
 
+from . import system
 from .beats import BEATS, LEAD_SECONDS
 from .instruments import INSTRUMENTS
 from .setup import SOUNDFONT
 
-BREW = Path(os.environ.get("HOMEBREW_PREFIX", "/home/linuxbrew/.linuxbrew")) / "opt"
+USUAL_BREW = "/home/linuxbrew/.linuxbrew"
+if system.MAC:  # Apple's own chips, or Intel
+    USUAL_BREW = "/opt/homebrew" if Path("/opt/homebrew/opt").exists() else "/usr/local"
+BREW = Path(os.environ.get("HOMEBREW_PREFIX", USUAL_BREW)) / "opt"
+LIBRARY = "libfluidsynth.dylib" if system.MAC else "libfluidsynth.so"
+DRIVER = "coreaudio" if system.MAC else "pipewire"
 
 # pyfluidsynth looks for the library once, on import, and does not know about Homebrew.
 _find_library = ctypes.util.find_library
 
 
 def _find(name: str) -> str | None:
-    brewed = BREW / "fluid-synth/lib/libfluidsynth.so"
+    brewed = BREW / "fluid-synth/lib" / LIBRARY
     return str(brewed) if "fluidsynth" in name and brewed.exists() else _find_library(name)
 
 
@@ -54,7 +60,7 @@ ANY = -1
 
 
 class Synth:
-    def __init__(self, soundfont: Path = SOUNDFONT, driver: str | None = "pipewire") -> None:
+    def __init__(self, soundfont: Path = SOUNDFONT, driver: str | None = DRIVER) -> None:
         if not soundfont.exists():
             raise FileNotFoundError(f"No sounds at {soundfont}. Run `fifthwheel --setup`.")
         self._heard = driver is not None
@@ -64,8 +70,11 @@ class Synth:
             # it is the copy that came with FluidSynth, from Homebrew or from the system.
             ctypes.CDLL("libpipewire-0.3.so.0").pw_init(None, None)
         if driver:
-            self._synth.setting("audio.period-size", 128)
-            self._synth.setting("audio.periods", 2)
+            # On a Mac their product is only the most that CoreAudio may ask for at once. It asks
+            # for 512 or more, and when that is over the limit there is no sound at all.
+            size, count = (512, 8) if driver == "coreaudio" else (128, 2)
+            self._synth.setting("audio.period-size", size)
+            self._synth.setting("audio.periods", count)
             self._synth.start(driver=driver)
         self._font = self._synth.sfload(str(soundfont))
         for channel, program in ((CHORDS, ELECTRIC_PIANO), (CHORD_PAD, WARM_PAD)):

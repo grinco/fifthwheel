@@ -48,6 +48,9 @@ function draw(state) {
   $("pads").replaceChildren(...state.pads.slice(0, 8).map(drawPad));
   $("pads2").replaceChildren(...state.pads.slice(8).map(drawPad));
   $("mode").textContent = state.mode;
+  $("lacks").textContent = state.lacks; // on a Mac, in place of the hints about dial 9
+  $("lacks").hidden = !state.lacks;
+  for (const hint of document.querySelectorAll("#hints .mixer")) hint.hidden = Boolean(state.lacks);
   const shown = state.menu ? "menu" : state.mode.toLowerCase();
   for (const section of document.querySelectorAll("main > section")) section.hidden = section.id !== shown;
   if (state.menu) drawMenu(state.menu, state.mode);

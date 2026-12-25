@@ -28,7 +28,8 @@ volumes, calls and Claude Code sessions.
 The styles are new, and no player has judged them yet. Nobody has learned a song with Lessons yet.
 The mixer is new: the microphone, speakers and Spotify have been tried for real, games, Chrome
 and Slack have not.
-It runs on a Linux desktop only.
+It runs on a Linux desktop. [On a Mac](#on-a-mac) only Jam and Lessons work, and nobody has tried
+them with a real MiniLab yet.
 
 ## More than jamming
 
@@ -54,6 +55,29 @@ yet. You also need FluidSynth and `pactl`:
 | Fedora | `sudo dnf install fluidsynth-libs pulseaudio-utils` |
 
 Only the Homebrew way has been played on a real MiniLab.
+
+### On a Mac
+
+Jam and Lessons work. This was only tested on GitHub's Mac, which has macOS 26 and an Apple chip, with
+a made-up MiniLab and nobody listening.
+
+1. Install [Homebrew](https://brew.sh): open the Terminal app and paste the command from its page.
+2. In Terminal, run `brew install uv fluid-synth`.
+3. Go on with [the repository](#from-the-repository) below. macOS may ask to install its command
+   line tools for `git`: say yes.
+
+Quit GarageBand while you use Fifthwheel. It hears the MiniLab too, so you would hear both.
+
+| Does not work on a Mac | What you see |
+|---|---|
+| Dials 9-15: the microphone, the speakers and the volumes of apps | "Unknown" for the microphone, and "Linux only" for the others |
+| Muting the microphone | It says "unknown", also when you muted it in macOS. Only a mute in Google Meet shows, through the Chrome extension |
+| Showing a session's window and sending prompts in Code | The page says that it cannot |
+| Starting by itself after login, and `--apps` | A sentence in the terminal |
+| The tray icon | Nothing. Open the page in your browser |
+| The desktop notification about the camera | Only the page warns |
+
+The Chrome extension and the Claude Code hooks need nothing from Linux, but were not tried on a Mac.
 
 ### From the repository
 
@@ -117,7 +141,7 @@ Not tried on a real desktop yet.
 uv run fifthwheel --install-service
 ```
 
-This writes a systemd user service to `~/.config/systemd/user/fifthwheel.service` and switches it
+On Linux only. This writes a systemd user service to `~/.config/systemd/user/fifthwheel.service` and switches it
 on from your next login. It starts again after a crash, but gives up after 5 starts in a minute.
 Run the command again if you move the `fifthwheel` folder or install Fifthwheel another way. It needs a desktop that tells systemd
 about the login, as GNOME and KDE do.
@@ -188,7 +212,8 @@ The tests use a fake MiniLab and play nothing aloud. Those for the tray icon use
 start a private audio system, so they cannot change your volumes. Those for the
 [Chrome extension](https://github.com/grinco/fifthwheel/blob/main/fifthwheel/extension/README.md) use a headless Chrome with a made-up Meet page. Those for
 Code start their own GNU screen and tmux sessions with a made-up Claude. Without the sounds, a MIDI system,
-PipeWire, Chrome, `dbus-daemon`, GNU screen or tmux some are skipped, but not in CI.
+PipeWire, Chrome, `dbus-daemon`, GNU screen or tmux some are skipped, but not in CI. On a Mac, run
+the files that the `mac` job in [ci.yml](https://github.com/grinco/fifthwheel/blob/main/.github/workflows/ci.yml) names.
 
 Changes go through pull requests. The [engineering tenets](https://github.com/grinco/fifthwheel/blob/main/docs/ENGINEERING-TENETS.md) say how
 we work.
