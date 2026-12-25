@@ -55,13 +55,16 @@ class CoreAudio:
         return found != 0  # also when it is not known
 
     def channels(self, device: int, side: str) -> int:
-        """How many the device has on this side. The answer is a list of buffers."""
+        """How many the device has on this side.
+
+        One when it does not say, so that a microphone is never left out: it is unknown then.
+        """
         address = Address("slay", side)
         size = self._size(device, address)
         found = self._get(device, address, (c_uint32 * (size // 4))()) if size >= 8 else None
         if found is None:
-            return 0
-        # A count and a gap, then for each buffer its channels, its size and a 64-bit address.
+            return 1
+        # The answer is a list of buffers. A count and a gap, then for each buffer its channels, its size and a 64-bit address.
         return sum(found[2 + 4 * i] for i in range(found[0]))
 
     def muted(self, device: int, side: str) -> bool | None:

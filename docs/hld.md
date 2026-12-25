@@ -878,3 +878,6 @@ where it is code.
 | Mac: without the extension, the page said that mute acts on the system microphone | Fixed, with a test |
 | Mac login: installing it again shows a command that launchd refuses | Fixed: it first says to unload the old one, with a test |
 | Mac login: the remove command says "stopped" when nothing ran | Fixed, with a test |
+| Mac microphone: a device that does not say how many channels it has is left out, so "muted" could be wrong | Fixed: it counts, and is unknown |
+| Mac microphone: after one failed look nothing is noticed any more | Not so: the app starts listening again after 2 s, as on Linux |
+| Mac speakers without a mute: turned to 0, the dial could not turn them up again | Fixed, with a test |

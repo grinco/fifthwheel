@@ -101,8 +101,10 @@ class MacAudio:
         if level is None:
             return None  # such as a screen, which has its own buttons
         if muted is None:
-            muted = level == 0
-            level = self._loud.get(uid, level) if muted else level
+            if level:
+                self._loud.pop(uid, None)  # turned up elsewhere
+            muted = uid in self._loud
+            level = self._loud.get(uid, level)
         return Target("sink", uid, level, muted, core.name(device))
 
     def _set_level(self, target: Target, level: float) -> None:
@@ -120,9 +122,10 @@ class MacAudio:
             if core.muted(device, side) is not None:
                 core.set_muted(device, side, muted)
             elif side == OUTPUT:
+                level = 0.0 if muted else self._loud.pop(target.id, target.level)
                 if muted:
                     self._loud[target.id] = target.level
-                core.set_level(device, side, 0 if muted else self._loud.get(target.id) or 0.5)
+                core.set_level(device, side, level)
 
     def _called(self, uid: str) -> list[int]:
         return [device for device in self._core.devices() if self._core.uid(device) == uid]

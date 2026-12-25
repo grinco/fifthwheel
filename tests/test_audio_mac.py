@@ -116,6 +116,25 @@ async def test_speakers_without_a_mute_get_volume_0_and_their_volume_back(core):
     assert ((await now()).muted, (await now()).level) == (False, 0.2)
 
 
+async def test_speakers_without_a_mute_can_be_turned_to_0_and_up_again(core):
+    core.sides[2, OUTPUT] = [None, 0.6]
+    audio = MacAudio(core)
+    for level in (0, 0.3):
+        (speakers,) = (await audio.read())[SPEAKERS]
+        await audio.set_level(speakers, level)
+        (speakers,) = (await audio.read())[SPEAKERS]
+        assert (speakers.level, speakers.muted) == (level, False)
+
+
+async def test_speakers_that_were_muted_and_then_turned_up_elsewhere(core):
+    core.sides[2, OUTPUT] = [None, 0.6]
+    audio = MacAudio(core)
+    await audio.set_muted((await audio.read())[SPEAKERS][0], True)
+    core.sides[2, OUTPUT][1] = 0.5
+    (speakers,) = (await audio.read())[SPEAKERS]
+    assert (speakers.level, speakers.muted) == (0.5, False)
+
+
 async def test_speakers_without_a_volume_are_left_alone(core):
     core.sides[2, OUTPUT] = [False, None]
     assert (await MacAudio(core).read())[SPEAKERS] == []
