@@ -181,6 +181,18 @@ Shows your Claude Code sessions, once you have [set it up](../README.md#claude-c
 
 A prompt is sent only when the session is done and nothing is typed there. If not, the page says why.
 
+### Practise while Claude works
+
+1. Give Claude something to do. If you send it with a pad, wait until the page says "Sent": leaving Code
+   mode earlier cancels it.
+2. Hold dial 1 and press pad 1 for Jam or pad 2 for Lessons.
+3. Play. The top of the page says what Claude does, for example "Claude: website is working, 3 min".
+4. A yellow box there says "Claude needs you: website" or "Claude is done: website". Finish what you are
+   playing, then hold dial 1 and press pad 4 to go back to Code. The box is gone once you have been there.
+
+Nothing makes a sound or stops your music. In a Meet call the line is hidden, if you use the
+[Chrome extension](../fifthwheel/extension/README.md).
+
 ## When something is not right
 
 | What you see | What to do |

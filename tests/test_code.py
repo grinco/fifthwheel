@@ -24,6 +24,7 @@ def code():
     code = Code(Sessions(lambda place: True))
     for name in PLACES:
         hear(code, name, "Stop")
+    code.stop()  # as if the player had looked
     return code
 
 
@@ -54,6 +55,46 @@ def test_pads_show_each_session(code):
     assert view["title"] == "docs needs you"
     hear(code, "docs", "StopFailure")
     assert (code.pads()[3].colour, code.pads()[3].blink) == ("red", True)
+
+
+def test_strip_says_news_until_the_player_has_looked(code):
+    assert code.strip() == {"news": "", "rest": ""}  # all Done, and seen
+    hear(code, "web", "UserPromptSubmit")
+    code.tick(200)
+    assert code.strip() == {"news": "", "rest": "Claude: web is working, 3 min"}
+    hear(code, "docs", "PermissionRequest", 200, tool="Bash")
+    hear(code, "web", "Stop", 201)
+    assert code.strip() == {"news": "Claude needs you: docs. Claude is done: web", "rest": ""}
+    hear(code, "web", "Notification", 261, kind="idle_prompt")  # nothing new, and not yet seen
+    assert "Claude is done: web" in code.strip()["news"]
+    code.stop()  # the player was in Code and leaves it
+    assert code.strip() == {"news": "", "rest": "Claude: docs needs you"}
+    hear(code, "docs", "PostToolUse", 262, tool="Bash")
+    hear(code, "docs", "PermissionRequest", 263, tool="Bash")  # a new question
+    assert code.strip()["news"] == "Claude needs you: docs"
+    hear(code, "docs", "UserPromptSubmit", 264)  # answered in the terminal
+    assert code.strip() == {"news": "", "rest": "Claude: docs is working"}
+
+
+@pytest.mark.parametrize("event", ["SessionStart", "Interrupt"])
+def test_what_the_player_did_in_the_terminal_is_no_news(code, event):
+    hear(code, "api", "UserPromptSubmit")
+    hear(code, "api", event, 1)
+    hear(code, "new", "SessionStart", 1, kind="startup")
+    assert code.strip() == {"news": "", "rest": ""}
+
+
+def test_strip_counts_sessions_and_never_names_a_tool(code):
+    for name in PLACES:
+        hear(code, name, "UserPromptSubmit")
+    assert code.strip()["rest"] == "Claude: api is working, and 2 more"
+    code.tick(600)
+    assert code.strip()["rest"] == "Claude: api has said nothing for over 10 min, and 2 more"
+    hear(code, "api", "StopFailure", 600)
+    hear(code, "web", "PermissionRequest", 600, tool="Bash")
+    hear(code, "docs", "PermissionRequest", 600, tool="Bash")
+    news = "Claude needs you: web, and 1 more. Claude stopped on an error: api"
+    assert code.strip() == {"news": news, "rest": ""}
 
 
 def test_pad_selects_and_asks_for_the_window(code):

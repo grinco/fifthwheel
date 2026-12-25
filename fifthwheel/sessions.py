@@ -80,6 +80,7 @@ class Session:
     since: float = 0.0
     heard: float = 0.0
     waiting: list[tuple[str, str]] = field(default_factory=list)  # agent and tool that ask
+    unseen: bool = False  # it asked, ended or failed, and the player has not looked yet
 
     def state(self, now: float) -> str:
         if self.waiting:

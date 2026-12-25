@@ -58,6 +58,7 @@ ACTIONS: dict[str, dict[str, str]] = {
     },
 }
 SETS = list(ACTIONS)
+NEWS = {NEEDS_YOU: "needs you", ERROR: "stopped on an error", DONE: "is done"}  # most urgent first
 
 
 @dataclass(frozen=True)
@@ -95,7 +96,14 @@ class Code:
     # Events
 
     def hear(self, report: Report, now: float) -> None:
+        session = self.sessions.find(report.session)
+        before = session and session.state(now)
         self.sessions.hear(report, now)
+        session = self.sessions.find(report.session)
+        if session and (state := session.state(now)) != before:
+            # The player starts and interrupts a session, so neither is news.
+            own = report.event in ("SessionStart", "Interrupt")
+            session.unseen = state in NEWS and not own
         self._tidy(now)
 
     def tick(self, now: float) -> None:
@@ -124,6 +132,8 @@ class Code:
         """Disarms, and holds back the Enter of anything being typed."""
         self.armed = self.request = None
         self.message, self.ticks = "", 0
+        for session in self.sessions.pads.values():
+            session.unseen = False  # the player leaves Code, and saw it there
 
     def _tidy(self, now: float) -> None:
         self.now = now
@@ -276,11 +286,30 @@ class Code:
 
     def _title(self) -> str:
         sessions = [self.sessions.pads[n] for n in sorted(self.sessions.pads)]
-        for state, words in ((NEEDS_YOU, "needs you"), (ERROR, "stopped on an error")):
+        for state in (NEEDS_YOU, ERROR):
             names = [self._name(s) for s in sessions if s.state(self.now) == state]
             if names:
-                return f"{names[0]} {words}" + (f", and {len(names) - 1} more" * (len(names) > 1))
+                return f"{names[0]} {NEWS[state]}{_more(names)}"
         return "Nothing needs you" if sessions else "No sessions yet"
+
+    def strip(self) -> dict[str, str]:
+        """For the line above Jam and Lessons: what the player has not seen yet, and the rest."""
+        news, rest = [], []
+        sessions = [self.sessions.pads[n] for n in sorted(self.sessions.pads)]
+        for state, words in NEWS.items():
+            here = [s for s in sessions if s.state(self.now) == state]
+            if names := [self._name(s) for s in here if s.unseen]:
+                news.append(f"Claude {words}: {names[0]}{_more(names)}")
+            names = [self._name(s) for s in here if not s.unseen]
+            if names and state != DONE:
+                rest.append(f"{names[0]} {words}{_more(names)}")
+        if busy := [s for s in sessions if s.state(self.now) == WORKING]:
+            minutes = int((self.now - busy[0].since) / 60)
+            names = [self._name(s) for s in busy]
+            rest.append(f"{names[0]} is working{f', {minutes} min' * (minutes > 0)}{_more(names)}")
+        if names := [self._name(s) for s in sessions if s.state(self.now) == UNKNOWN]:
+            rest.append(f"{names[0]} has said nothing for over 10 min{_more(names)}")
+        return {"news": ". ".join(news), "rest": f"Claude: {'. '.join(rest)}" if rest else ""}
 
     def _detail(self, session: Session) -> str:
         state = session.state(self.now)
@@ -310,6 +339,10 @@ class Code:
             label, value, text = used.get(number, ("Free", 0.0, "Not used"))
             view.append({"number": number, "label": label, "value": value, "text": text})
         return view
+
+
+def _more(names: list[str]) -> str:
+    return f", and {len(names) - 1} more" if len(names) > 1 else ""
 
 
 async def work(code: Code, changed: Callable[[], None]) -> None:

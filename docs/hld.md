@@ -366,6 +366,20 @@ tried with a real Claude Code session.
   that screen session is open in a terminal. It uses the window number Claude started with, so
   after renumbering windows it can show the wrong one. Typing does not rely on that number.
 
+**Practising while Claude works.** In Jam and Lessons the page header has one line about the
+sessions, for example "Claude: website is working, 3 min". There is no sound, no change of mode
+and no new control: the menu leads to practice and back.
+
+- **News stands out** in a yellow box with words: "Claude needs you: notes", "Claude stopped on an
+  error: notes" or "Claude is done: website". It stays until the player has been in Code mode,
+  the session's state changes or its terminal closes. After that, a session that still needs an answer or stopped on an error is
+  in the quiet line, and one that is done is not mentioned.
+- Starting a session or pressing Esc in it is no news, because the player did it.
+- Each state names one session and counts the others: "website is working, and 2 more".
+- **In a Meet call the line is hidden.** Without the Chrome extension Fifthwheel does not know about
+  a call, so the line stays.
+- It holds folder names, states and minutes, and nothing else. `/guitar` does not show it.
+
 **Quick actions** are saved prompts such as "Continue with the next step". There are two sets of
 eight in `fifthwheel/code.py`, and dial 5 picks the set. The first press arms: the pad blinks and
 the page shows the exact text and target. A second press within 3 s sends. Selecting another
@@ -785,3 +799,5 @@ where it is code.
 | More songs: the notes of the chords look wrong | Not so: chords are numbered around the wheel of fifths, so one step is a fifth. Tests check the spelling |
 | More songs: the hint for power chords goes by the number of notes | Not a defect: the songs have only chords of three notes and power chords of two |
 | More songs: the test for a dial's end may look at another dial | Not so: the first dial in Lessons is dial 2, and the test failed without the fix |
+| Practice breaks: news is lost when the session's terminal closes | As meant: nothing is left to answer. The design says so now |
+| Practice breaks: "until the session moves on" was not clear | Fixed: until its state changes |
