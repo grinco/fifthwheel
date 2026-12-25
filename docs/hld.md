@@ -25,7 +25,7 @@ useful for detail but is no longer the plan.
 6. A stray touch never does harm.
 
 **Not in this version:** volumes of single apps on a Mac, SSH, call apps other than Google Meet and
-Slack in Chrome, desktop call apps, recording anything but Fifthwheel's own sound and, once section 4.4 is built, a voice that the player chose to record. See section 9.
+Slack in Chrome, desktop call apps, recording anything but Fifthwheel's own sound. Section 4.4 will add one exception: a voice that the player chose to record. See section 9.
 
 ## 2. Shape
 
@@ -319,10 +319,12 @@ The menu of dial 1, whether a view is open or not. While a call is open, pads 5 
 | 8 or 16 | Effects (section 4.5) | Effects |
 
 - **The bass moved** from pad 5 of the menu to pad 10 of Tracks. It ends with the beat or the chord, so nothing in Jam is left without a way to stop it.
-- **Back:** the pad of the view says "Back to Jam" while the view is open, and the pad of the current mode does the same.
+- **While the menu is open, all pads are the menu's,** as in section 3. The pads of the view come back when it closes.
+- **Effects also opens in Call mode** when no call is open.
+- **Back,** in the menu: the pad of the view says "Back to Jam" while the view is open, and the pad of the current mode does the same.
   The page shows both names at the top, "Jam: Tracks". Only one view is open at a time.
-- **The keys, dial 16 and the mixer** never belong to a view. A tap on dial 1 still goes to the mode in Tracks, and does
-  nothing in Effects.
+- **The keys, dial 16 and the mixer** never belong to a view. A tap on dial 1, without a turn, still goes to the mode in Tracks, and does
+  nothing in Effects. Holding it opens the menu in both. Turning it is a dial like the others: the key in Tracks, a setting in Effects.
 - **Opening a view lets go of the pads that are held,** like the menu.
 - **Dials never jump.** After a view opens or closes, the first reading of a dial only shows where it is.
 - **Changing the mode or losing the MiniLab closes the view.**
@@ -652,6 +654,8 @@ Jam can be recorded to a sound file. Tested in software only.
   recorder can hold up the app's loop. While recording, every thread is asked to let go after 0.5 ms in place of
   Python's usual 5 ms. Measured with a private PipeWire on a computer busy with other work: the usual wake-up was as
   early as without a recording, and about 1 in 100 came 0.3 to 2.5 ms later. Not measured with a real sound card.
+- **With section 4.4 (not built) a voice can be in it too.** It gets there as a note of the synth, so this recorder still opens no microphone. The untouched voice
+  is a file of its own next to the jam (section 7).
 - **Only Fifthwheel's own sound** can be in the file, because the recorder opens no microphone, no
   sound device and no stream of PipeWire. Its only input is that list of notes. The chime of the focus timer and the sound of Code are left
   out, because they are no music.
@@ -790,7 +794,8 @@ without further work. Tried without a sound card: a take of 60 s loads in 5 ms, 
 to a hundredth of a millisecond. The alternative, a second player next to the synth, has its own clock and would drift.
 
 - **The start:** what a singer hears comes out of the speakers late, and what they sing goes in late. Both delays are asked from PipeWire
-  at each take, and the take is moved earlier by their sum. The player can correct what is left with dial 4 of Tuning, 100 ms earlier to 100 ms later. That correction is remembered.
+  at each take, and the take is moved earlier by their sum. So the microphone stays open for that long after the last bar, and at most 0.5 s, or the end would be missing. The 0.1 s before the first bar is kept too, for
+  the dial below. A delay that a device does not say counts as 0. The player can correct what is left with dial 4 of Tuning, 100 ms earlier to 100 ms later. That correction is remembered.
 - **The two clocks** of microphone and speakers may differ when they are two devices. In 60 s that is a few milliseconds. Not corrected.
 - **Another tempo:** the take cannot stretch. It falls silent, and the card says "Sung at 92 BPM". Back at that tempo, it plays again.
 - **Another key or style** (this differs from the loop, which is notes): the take is tuned again to the new notes, from the original. More than 3 semitones away from the key it was
@@ -809,6 +814,8 @@ This is the "mapping track": the loop is the track that says which note the voic
 
 **Order of the voice's effects:** tuning, a filter against rumble, softer "s" sounds, evening out, warmth, then reverb and echo. Tuning
 comes first, because it has to hear one clean voice. For the same reason it does not work on finished music.
+
+The filter against rumble and the softer "s" are always on for a voice and have no control. They come with stage 6d.
 
 **The original is never changed.** Every new setting starts from it.
 
@@ -1283,7 +1290,8 @@ rules, timer and code as for Meet apply (`call.js`); only `slack.js` knows Slack
   - No call is open, as far as the extension or Slack's page says, and no other program is using a microphone. A call that Fifthwheel cannot see
     may be going on there. If either begins during a take, the take ends and is thrown away.
   - The system microphone is not muted. Fifthwheel never unmutes it for a take, but says "Microphone muted. Tap dial 9".
-- **It is open only during a take,** with one exception: it opens while the take waits for its bar, at most one bar earlier. That part stays in memory and is dropped before anything else is done with it. While it is open, every mode's page and `/guitar` say
+- **It is open only for a take.** It opens while the take waits for its bar, at most one bar earlier, and for at most 0.5 s after it (section 4.4). What came earlier than 0.1 s before the first bar stays in memory
+  and is dropped before anything else is done with it. While it is open, every mode's page and `/guitar` say
   "Recording your voice", and the pad is lit.
 - **The take is in memory** and, for the synth, in a private folder that is emptied at a stop and at the next start. A file in the player's music folder is made only
   when a recording runs (section 4.2): the jam with the voice in it, and each untouched take that played in it, under the same name with "voice 1", "voice 2" at the end. The page names
@@ -1317,9 +1325,9 @@ Each stage is usable on its own. The order can change after stage 1.
 | 3. Meet extension | Mute and camera, then hand and leave | Used on real calls for one day before stage 4. Pad and Meet agree on mute and camera whichever is pressed first; stopping the extension, the worker or Fifthwheel during push-to-talk leaves the user muted; stopping the extension with the camera on shows the warning |
 | 4. Code | Session lights and quick actions (built, not yet tried with real sessions) | Two live sessions show correct states; every refusal rule is tested |
 | 5. Lessons | Eighteen songs, from pads to real chords (built) | A beginner learns one of them start to finish |
-| 6a. Views and the equaliser | Sections 3.1 and 4.6 | Bands turn while a jam goes on. Off, nothing is in the path of the sound; after a crash the normal sound is back |
+| 6a. Views and the equaliser | Section 3.1, and the equaliser with its own section 4.6 | Bands turn while a jam goes on. Off, nothing is in the path of the sound; after a crash the normal sound is back |
 | 6b. Tracks and the loop | Section 4.3 without the voice and the parts | A loop of two layers stays in time for 10 minutes and follows the wheel |
-| 6c. Voice and tuning | Section 4.4 | A sung line lands on the notes and on the beat, and the microphone is open only during a take |
+| 6c. Voice and tuning | Section 4.4 | A sung line lands on the notes and on the beat, and the microphone is open only as section 7 says |
 | 6d. Reverb, echo, even out, warmth | The rest of section 4.5 | A recording has the same effects as were heard |
 | 6e. Verse and chorus | The rest of section 4.3 | A song of two parts plays from start to end by itself |
 
@@ -1632,6 +1640,12 @@ where it is code.
 | Studio design: what ends a take is not said | Fixed |
 | Studio design: stage 6 is too big, and the equaliser has no section | Fixed: five stages. The equaliser's section comes with its code, which is being measured first |
 | Studio design: what is heard before a take begins, and the log | Fixed: only in memory, and one line in the log for each take |
+| Studio design, second round: section 4.2 does not name the voice as an exception | Fixed |
+| Studio design, second round: no view has a pad to go back | Not so: it is in the menu. Now said |
+| Studio design, second round: menu and view claim the same pads | Fixed: an open menu has all of them |
+| Studio design, second round: dial 1 does nothing in Effects, but chooses the input there | Fixed: a tap does nothing, a turn does |
+| Studio design, second round: moving a take needs sound that is thrown away | True, but at the end and not at the start: the microphone stays open for up to 0.5 s more |
+| Studio design, second round: nobody builds the filter against rumble | Fixed: always on, with stage 6d |
 | Mac login: installing it again shows a command that launchd refuses | Fixed: it first says to unload the old one, with a test |
 | Mac login: the remove command says "stopped" when nothing ran | Fixed, with a test |
 | Mac microphone: a device that does not say how many channels it has is left out, so "muted" could be wrong | Fixed: it counts, and is unknown |

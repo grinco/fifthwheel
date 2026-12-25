@@ -134,6 +134,7 @@ async def test_effects_over_a_jam_that_goes_on(unused_tcp_port, tmp_path):
         state = await page.settle()
         assert (state["mode"], state["over"]["name"]) == ("Jam", "Effects")
         assert (state["over"]["on"], state["over"]["curve_name"]) == (True, "More bass")
+        assert state["effects"] == "Equaliser on"
         assert [d["number"] for d in state["dials"]] == [*range(1, 9), 16]
         assert state["dials"][0]["label"] == BANDS[0][0]
         await until(lambda: fake.lights == cards(state))
@@ -162,3 +163,22 @@ async def test_a_mac_has_no_effects_yet(unused_tcp_port, monkeypatch, mac):
     monkeypatch.setattr(system, "MAC", mac)
     async with running(unused_tcp_port) as (app, _):
         assert (app.effects in app.modes.views) is not mac
+
+
+def test_the_master_switch_keeps_every_setting():
+    effects = Effects()
+    assert effects.all_on and not effects.active("Equaliser") and effects.words() == ""
+    effects.handle(Pad(1, True), 0)
+    assert effects.active("Equaliser") and effects.words() == "Equaliser on"
+    before = effects.equaliser.settings()
+    effects.handle(Pad(7, True), 0)
+    effects.handle(Pad(7, False), 0)
+    assert not effects.active("Equaliser") and effects.words() == ""
+    assert effects.equaliser.settings() == before
+    assert (effects.pads()[7].label, effects.pads()[1].label) == ("Off", "On, but all are off")
+    saved = json.loads(json.dumps(effects.settings()))
+    again = Effects()
+    again.restore(Saved(saved, []))
+    assert not again.all_on and again.equaliser.on
+    again.handle(Pad(1, True), 0)  # only that effect, and the rest stays off
+    assert not again.equaliser.on and not again.all_on

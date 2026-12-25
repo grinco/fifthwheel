@@ -8,6 +8,8 @@ body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; back
 header { display: flex; align-items: center; gap: 28px; padding: 14px 40px; }
 header strong { font-size: 22px; }
 #mode:not(:empty) { padding: 8px 18px; border-radius: 22px; background: var(--text); color: var(--ink); font-weight: 500; }
+#active-effects { flex: none; font-weight: 700; }
+#active-effects:empty { display: none; }
 #mic, #camera { padding: 6px 14px; border-radius: 8px; color: var(--ink); font-weight: 700; }
 #next-meeting { flex: none; font-weight: 700; }
 #next-meeting:empty { display: none; }

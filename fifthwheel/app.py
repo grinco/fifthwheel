@@ -161,6 +161,7 @@ class Fifthwheel:
         return {
             "mode": self.modes.current.name,
             "view": view,  # only the current mode's section reads this
+            "effects": self.effects.words(),
             "over": {"name": over.name, **laid} if over else None,  # and only this view's, this
             "menu": None if self.mixer.held else self.modes.menu(),
             "dials": dials,
