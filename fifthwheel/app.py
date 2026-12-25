@@ -92,10 +92,10 @@ class Fifthwheel:
         apps = audio.apps if audio else APPS
         self.quiet = Quiet(apps, quiet and not system.MAC, memory.load(self._owed))
         self.lessons = Lessons(synth, self.jam.dials, songs)
-        self.effects = Effects()
+        self.effects = Effects(synth)
         self.modes = Modes(
             [self.jam, self.lessons, self.call, self.code, *other_modes],
-            [] if system.MAC else [self.effects],  # its one effect, the equaliser, needs PipeWire
+            [self.effects],
         )
         self.display = Display(port, self.link, self._hear)
         self._restore()

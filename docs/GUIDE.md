@@ -122,6 +122,21 @@ The files are in the folder **Fifthwheel inside your Music folder**. Each is nam
 - **It ends by itself after 60 minutes,** or when the disk is almost full. The page then says so. One minute takes
   about 12 MB and a full hour 690 MB, so delete the files you do not need.
 
+### Add a room or an echo
+
+Hold dial 1 until the menu shows, then press pad 8, "Effects". What you play goes on. The same pad brings Jam back.
+
+1. Press pad 3 for **Reverb**, the sound of a room, or pad 4 for **Echo**, which repeats each key more softly.
+2. Press the same pad again to turn it on, and once more to turn it off and compare.
+3. Pads 9-16 have ready-made settings, such as "Small room" and "Big hall". Or turn dials 1-4. The page names them.
+
+- **Pad 7 turns all effects off** and on again. Off is exactly the sound without them, and keeps your settings.
+- **Reverb** changes the keys and chords. The drums get a little, and the bass nothing extra, so that it stays clear.
+- **Echo** follows the tempo of the beat. It repeats only the keys. After a turn of the tempo, the next key has the new time.
+- **Even out and Warmth,** pads 5 and 6, "Only the voice" and the Voice dial are for a recorded voice. Fifthwheel cannot record one yet, so they change nothing now.
+- **A recording has the reverb and the echo too.**
+- An effect does not make the music noticeably louder: the keys are turned down a little to make up for it.
+
 ### All controls in Jam
 
 | Control | Does |
@@ -243,6 +258,7 @@ The next time Fifthwheel starts, these are as you left them:
 
 - **Jam:** key, style, beat and its version, tempo, instrument, sticky or held chords, bass on or off, and the other dials.
 - **Lessons:** the song, the step, your own tempo, and the ticks.
+- **Effects:** which are on, and their settings.
 - **Focus timer:** the minutes of focus and break. It never starts by itself.
 - **Meeting timer:** how many minutes before the end it warns.
 - **Fifthwheel's own volume,** dial 16.
