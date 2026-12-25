@@ -91,15 +91,15 @@ Ten steps, in this order. Each builds on the one before. If something goes wrong
 
 | | Do this | What you hear or see |
 |---|---|---|
-| 1 | In Jam, press the bank button, then the sixth pad, "Start beat". After a few bars, tap Shift twice | Drums. The first tap shows the menu, the second one stops the drums |
+| 1 | In Jam, press the bank button, then pad 14, "Start beat". That is the sixth pad. After a few bars, tap Shift twice | Drums. The first tap shows the menu, the second one stops the drums |
 | 2 | Tap Shift, then press the sixth pad, "Repeat" | Drums and chords that change by themselves. The page names the next chord |
 | 3 | Tap Shift, then press the fifth pad, "Bass: off" | Low notes join in. The line above the dials says "with bass" |
 | 4 | Tap Shift, then press the eighth pad, "Effects". With the bank for pads 1-8, press pad 3, "Reverb". If its card then says "Off", press it again. Play some keys | Each note fades away slowly, as in a room. Pad 3 turns it off and on, to compare |
-| 5 | Press pad 1, "Equaliser", until its card says "On". Press the bank button, then the second pad, "More bass". This is for Linux only | More bass in everything you hear, and all of it a little softer. The page shows the curve |
+| 5 | Press pad 1, "Equaliser", until its card says "On". Press the bank button, then pad 10, "More bass". This is for Linux only | More bass in everything you hear, and all of it a little softer. The page shows the curve |
 | 6 | Tap Shift and press the first pad, "Jam". Do it again, now for "Tracks". With the bank for pads 9-16, press pad 12, "Loop: empty". Wait for "Loop: recording", play a short tune on the keys, and press pad 12 again | At the end of the bar, your tune comes round again by itself. The card says "Loop: playing" |
 | 7 | Press pad 15, "Verse" | The page counts the bars. Then a drum fill, and the chorus: other chords, busier drums. Your tune is silent, because it belongs to the verse |
 | 8 | Hold pad 15 until its card begins with "Song". Play along on the keys | The page says in how many bars the song begins. Then a whole song plays. The boxes on the page show the part you are in. It ends by itself, on one last chord |
-| 9 | Now your voice, on Linux only. **Put on headphones.** The top right of the page must say "Mic live": if not, tap dial 9. Tap Shift, then press the eighth pad, "Effects". With the bank for pads 1-8, press pad 2, "Tuning". Turn dial 1 slowly to your microphone | The page marks your microphone in the list, and the card of pad 2 says "On" |
+| 9 | Now your voice, on Linux only. **Put on headphones.** The top right of the page must say "Mic live": if not, tap dial 9, the one for your microphone. Tap Shift, then press the eighth pad, "Effects". With the bank for pads 1-8, press pad 2, "Tuning". Turn dial 1 slowly to your microphone | The page marks your microphone in the list, and the card of pad 2 says "On" |
 | 10 | Tap Shift and press the first pad, "Jam". Do it again, now for "Tracks". With the bank for pads 9-16, press pad 11, "Repeat", and then pad 13, "Voice: record". Sing when its card says "Voice: recording", and press it again in your last bar | The card says "Voice: tuning" for a second or two. With the next round you hear yourself, in tune. Pad 13 turns the voice off and on |
 
 If the chords stop, you pressed one of pads 1-6: do step 2 again. More about each: [repeating](#let-the-chords-repeat), [bass](#add-a-bass),
@@ -414,7 +414,7 @@ The next time Fifthwheel starts, these are as you left them:
 - **Tracks:** the volumes of the bass, the loop and the voice, dials 6 to 8. Not the loop or the voice itself.
 - **Lessons:** the song, the step, your own tempo, and the ticks.
 - **Code:** the volume of its sound, and the brightness of the page.
-- **Effects:** which are on, their settings, but never the microphone you chose for your voice, your own two curves of the equaliser, and the switch for all effects.
+- **Effects:** which are on, their settings, your own two curves of the equaliser, and the switch for all effects. Never the microphone you chose for your voice.
 - **Focus timer:** the minutes of focus and break. It never starts by itself.
 - **Meeting timer:** how many minutes before the end it warns.
 - **Fifthwheel's own volume,** dial 16.

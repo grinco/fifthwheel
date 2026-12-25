@@ -40,7 +40,7 @@ volumes, calls and Claude Code sessions.
 | ![Tracks while the player sings: the page says Recording your voice, and drums, bass, chords and a loop play](https://raw.githubusercontent.com/grinco/fifthwheel/main/docs/images/voice.png) | ![The equaliser: eight bands with their curve, and More bass is chosen](https://raw.githubusercontent.com/grinco/fifthwheel/main/docs/images/equaliser.png) |
 | Sing with headphones on. Fifthwheel pulls each note into tune and plays it round after round. On Linux only | Reverb and echo for what you play. On Linux also an equaliser for all that you hear |
 
-- **Chords that repeat.** Play a round once, or let Fifthwheel choose one. Both hands are then free for a melody.
+- **Chords that repeat.** Play a few chords in time with the drums, and they go round by themselves. Or let Fifthwheel choose them. Both hands are then free for a melody.
 - **Tap Shift for the menu,** then press a pad: another mode, Tracks, the bass, a recording or the effects.
 - **Tap Shift twice to stop everything** that Fifthwheel plays.
 - **The page fits its window,** also with a taskbar and window borders on a 1080p screen.
