@@ -366,7 +366,7 @@ If you miss a change, wait for the next "now". In the other three steps nothing 
 play, because the song waits for you.
 
 **Practice, pad 15: play with a band.** After 4 clicks, drums and bass play the song round after round, and you play
-the chords, on the pads or on the keys. The page counts down to each chord. Nothing is a mistake here, and it goes on until you press pad 15 again. Pad 14, Listen, another step or another song also ends it.
+the chords, on the pads or on the keys. The page counts down to each chord. Every key sounds, and the marked ones are the chord. Nothing is a mistake here, and it goes on until you press pad 15 again. Pad 14, Listen, another step or another song also ends it.
 It works in every step. Dial 3 is the volume of the drums and the bass.
 
 You can go to any step with its pad. Pad 14 stops the sound and starts the round again. Dial 2
@@ -700,7 +700,7 @@ press pad 8), or in a call in Meet or Slack. Fifthwheel knows about those only w
 | The page shows only Jam | Tap Shift to [switch modes](#switch-modes). After an update, reload the page too |
 | "MiniLab not found" | Plug it in. Fifthwheel finds it within a few seconds |
 | "Fifthwheel is not running" | [Start it](../README.md#play). The page connects again by itself |
-| A key makes no sound | It is not a safe note, or in Lessons not the note to play. The page shows which keys are |
+| A key makes no sound | It is not a safe note, or in Lessons not the note to play. In Practice every key sounds. The page shows which keys are |
 | Something does not stop | [Tap Shift twice](#stop-everything). For a note of the keys, pressing the same key again helps too |
 | Pads or keys do the wrong thing after Shift was held | [Go back to memory 1](#switch-modes) of the MiniLab |
 | A chord does not stop | Press its pad again. To have chords stop when you let go, tap dial 1 |

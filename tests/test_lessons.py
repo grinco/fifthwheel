@@ -421,16 +421,20 @@ def test_in_practice_nothing_is_a_mistake_and_nothing_is_done(lessons):
     assert here(lessons) == "Pads"
 
 
-def test_in_practice_the_keys_of_this_chord_and_the_next_sound(lessons):
-    choose(lessons, "Riptide")
-    practise(lessons)
-    beats_later(lessons, 1)  # Am, and G comes
-    lessons.sound.take()
-    for note in range(48, 60):
-        lessons.handle(Key(note, 80), 0)
-        lessons.handle(Key(note, 0), 0)
-    played = {call[1] % 12 for call in lessons.sound.take() if call[0] == "key_on"}
-    assert played == {9, 0, 4} | {7, 11, 2}
+def test_in_practice_every_key_sounds_and_the_chord_is_only_marked(lessons):
+    for step in (3, 4):  # where the other keys are silent without Practice
+        choose(lessons, "Riptide", step)
+        practise(lessons)
+        beats_later(lessons, 1)  # Am, and G comes
+        lessons.sound.take()
+        for note in range(48, 73):
+            lessons.handle(Key(note, 80), 0)
+            lessons.handle(Key(note, 0), 0)
+        calls = lessons.sound.take()
+        assert [c[1] for c in calls if c[0] == "key_on"] == list(range(48, 73))
+        assert [c[1] for c in calls if c[0] == "key_off"] == list(range(48, 73))
+        assert {note % 12 for note in marked(lessons)} == {7, 11, 2}
+        assert lessons.feedback == "" and lessons.view()["practising"]
 
 
 @pytest.mark.parametrize("pad", [15, 14, 13, 9, 8])

@@ -289,9 +289,8 @@ class Lessons:
         elif self.listening:
             self._go(self.step)
         elif self.practising:
-            if note % 12 in tones(self.wanted) | tones(self._chord_of(self._place_in_song())):
-                self.held.add(note)
-                self.sound.key_on(note, velocity)
+            self.held.add(note)
+            self.sound.key_on(note, velocity)
         elif self.step in (ROOT, CHORDS):
             if note % 12 in self._wanted_keys():
                 self.held.add(note)
@@ -486,6 +485,7 @@ class Lessons:
             "feedback": self.feedback,
             "count": self._count_view(),
             "keys": self._keys(),
+            "practising": self.practising,
             "dials": self.dial_view(),
         }
 
@@ -527,7 +527,7 @@ class Lessons:
         names = list(self._wanted_keys().values())
         if self.practising:
             return f"Play {self._where()}, or {listed(names)} on the keys", (
-                "Drums and bass go round until you press Practice again, pad 15. Nothing is a mistake."
+                "Drums and bass go round until you press Practice again, pad 15. Every key sounds. Nothing is a mistake."
             )
         if self.step == PADS:
             hint = "It blinks. Take your time, the song waits for you."
