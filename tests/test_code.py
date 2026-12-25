@@ -3,11 +3,13 @@ import json
 import random
 
 import pytest
+from helpers import FakeSound
 
 from fifthwheel import code as code_module
 from fifthwheel import system, terminal
 from fifthwheel.code import ACTIONS, Code, work
 from fifthwheel.device import LIGHT_VALUES, Click, DialAt, DialTurn, Key, Pad
+from fifthwheel.jam import Jam
 from fifthwheel.sessions import Place, Report, Sessions
 from fifthwheel.terminal import SAFE_TEXT, Refused
 
@@ -21,7 +23,7 @@ def hear(code, name, event, now=0.0, **more):
 @pytest.fixture
 def code():
     """Three sessions that are Done, on pads 1-3."""
-    code = Code(Sessions(lambda place: True))
+    code = Code(Jam(FakeSound()), Sessions(lambda place: True))
     for name in PLACES:
         hear(code, name, "Stop")
     code.stop()  # as if the player had looked
@@ -167,7 +169,7 @@ def test_only_a_session_that_is_done_gets_an_action(code, event):
 
 def test_on_a_mac_it_says_that_the_mac_is_why(monkeypatch):
     monkeypatch.setattr(system, "MAC", True)
-    code = Code(Sessions(lambda place: True))
+    code = Code(Jam(FakeSound()), Sessions(lambda place: True))
     code.hear(Report("Stop", "x", "x", place=Place(1, 1)), 0)
     for pads in ([1], [9, 9]):  # show its window, then send an action
         press(code, *pads)
@@ -177,7 +179,7 @@ def test_on_a_mac_it_says_that_the_mac_is_why(monkeypatch):
 
 def test_no_session_or_no_screen_window(monkeypatch):
     monkeypatch.setattr("fifthwheel.system.MAC", False)  # also when this runs on a Mac
-    code = Code(Sessions(lambda place: True))
+    code = Code(Jam(FakeSound()), Sessions(lambda place: True))
     press(code, 1, 9, 9)
     assert "No session" in code.view()["message"]
     code.hear(Report("Stop", "x", "x", place=Place(1, 1)), 0)
@@ -205,7 +207,10 @@ def test_dials_select_a_session_and_a_set(code):
         5: "2 of 2",
         2: "Off",
         3: "5 min",
-        **dict.fromkeys((4, 6, 7, 8), "Not used"),
+        4: "70%",
+        6: "80%",
+        7: "100%",
+        8: "Not used",
     }
 
 
@@ -325,4 +330,4 @@ async def test_one_action_at_a_time(rig):
 
 
 def test_uses_the_real_terminal_by_default():
-    assert Code().sessions._alive is terminal.running
+    assert Code(Jam(FakeSound())).sessions._alive is terminal.running

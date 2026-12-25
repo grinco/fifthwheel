@@ -123,11 +123,13 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   - Lessons: the song, the step, a tempo of the player's own, and the steps that are done.
   - Call: how many minutes before the end the meeting timer warns, not the length of a call.
   - Focus timer: the two lengths. Never that it counts, so nothing starts by itself.
+  - Code: the volume of its sound and the brightness of the page.
   - Not remembered: that anything played, the mode, any mute, and the microphone, calls, other apps
     and Claude sessions. A start is silent and opens Jam.
   - A song goes by title and artist, in small letters, so the list may change. Steps done stay in the file even when
     their song is gone, because it may come back.
   - A volume below 20% starts at 20%, so that nobody starts in silence without knowing why.
+    The sound of Code follows this too, but when the player turned it off, it stays off.
   - The dials do not jump: only the value is kept, and the first move of a dial tells where it is.
   - Every 2 s the app compares the settings with the last look, and writes when they changed and
     then stayed the same. A normal stop writes too. A crash loses the last seconds. A write that fails is tried again. The write is in a
@@ -242,14 +244,14 @@ real call.
 |---|---|---|---|---|
 | Pads 1-8 | 6 chords, previous or next style | The song's chords, previous or next song | One Claude session each | Call controls (section 6) |
 | Pads 9-16 | 4 beats with 2 versions each, fill, start/stop, tap tempo, next instrument for the keys | 4 steps, pad 13 plays the round, pad 14 stops the sound | Quick actions | Off |
-| Keys | Safe notes only | Only the notes to press now | Quiet playing | Silent |
+| Keys | Safe notes only | Only the notes to press now | Safe notes only, as in Jam | Silent |
 | Dial 1 | Turn the wheel to a new key. Tap: sticky or held chords | Unused | Select session | The device that sound comes out of (section 6.5) |
 | Dial 2 | Tempo | Tempo | Focus timer | Planned length of the call (section 6.4) |
 | Dial 3 | Drum volume | Drum volume | Focus break length | Minutes before the end to warn |
-| Dial 4 | Chord volume | Chord volume | Not built: "Needs you" alert volume | Not built: type of the last mark |
+| Dial 4 | Chord volume | Chord volume | Volume of the "Needs you" sound (section 5.2) | Not built: type of the last mark |
 | Dial 5 | Keys volume | Keys volume | Quick action set | Unused |
-| Dial 6 | Tone | Unused | Not built: keys volume | Unused |
-| Dial 7 | Strum speed | Unused | Not built: page brightness | Not built: page brightness |
+| Dial 6 | Tone | Unused | Keys volume | Unused |
+| Dial 7 | Strum speed | Unused | Page brightness (section 5.3) | Not built: page brightness |
 | Dial 8 | Bare, full or seventh chords | Unused | Unused | Unused |
 
 **The second row is a mixer, the same in every mode**, in a call or not:
@@ -289,7 +291,9 @@ real call.
 - Turning a dial never changes mute. Level and mute are separate settings
   in PipeWire. Mic level stops at 5%, so a live light never hides a silent mic.
 
-In Code only dials 1, 2, 3 and 5 are built. The page calls the others "Not used".
+In Code dial 8 is free, and the page calls it "Not used". The keys there play Jam's safe notes with Jam's
+instrument, and dial 6 is the same volume as dial 5 in Jam and Lessons, so there is one volume to
+remember. Keys still held end when Code closes.
 
 The focus timer in Code (section 5.1) counts down on the page and marks each end with a soft sound.
 The meeting timer in Call never makes a sound (section 6.4).
@@ -584,8 +588,8 @@ tried with a real Claude Code session.
     terminal, that terminal switches to Claude's session.
 
 **Practising while Claude works.** In Jam and Lessons the page header has one line about the
-sessions, for example "Claude: website is working, 3 min". There is no sound, no change of mode
-and no new control: the menu leads to practice and back.
+sessions, for example "Claude: website is working, 3 min". There is no change of mode
+and no new control: the menu leads to practice and back. A sound (section 5.2) comes only while nothing plays.
 
 - **News stands out** in a yellow box with words: "Claude needs you: notes", "Claude stopped on an
   error: notes" or "Claude is done: website". It stays until the player has been in Code mode,
@@ -669,6 +673,38 @@ steps of 5. `focus.py` holds the logic, and Code hands it the two dials.
   judged them by ear yet.
 - **No sound** in a known call in Meet or Slack, after the extension was lost in one, while Fifthwheel is muted,
   and while a chord, a key or the beat sounds in Jam or Lessons. The page still shows the change.
+
+### 5.2 The "Needs you" sound
+
+One soft, short note of a marimba says that a session has started to wait for the player. It sounds in every mode.
+Nobody has judged it by ear yet.
+
+- **After 5 s, not at once.** A question answered within that time makes no sound. No hook event reports an
+  approval, so a command that the player approved at once and that then runs longer than 5 s still sounds, once.
+- **Once for each question.** Reminders of the same one are silent. A new question sounds also while an approved
+  command keeps the session at "Needs you", because it may come from another subagent.
+- **No burst:** one note is for every question asked by then, in all sessions. Two notes for questions are at
+  least 5 s apart.
+- **Silent by the rules of the focus timer:** in a known call in Meet or Slack, after the extension was lost in one, while
+  Fifthwheel is muted, and while a chord, a key or the beat sounds. It is then left out, not
+  played later. The page shows who waits.
+- **In a focus it sounds,** because a session that waits holds up the work that the focus is for. **In a break
+  it does not:** the break is for something else, and has its own sound at its end.
+- **Dial 4 is its volume,** down to "Off", and dial 16 counts too. When dial 4 has rested for 0.4 s on another
+  value, the note sounds once, by the same rules for silence, but also in a break.
+- **It starts at 70%.** Weighted for the ear, that is 2 dB softer than the two notes of the focus timer. At 100% it
+  is as loud as a chord of Jam at the first volumes. It has a MIDI channel of its own.
+
+### 5.3 The brightness of the page
+
+Dial 7 goes from 100%, the first value, to 80%. The state carries it, and `style.css` multiplies every
+colour of the page by it, in every mode.
+
+- **80% is the limit** because small text on a red card, such as "Mic muted", then still has a contrast of
+  4.6 to 1. The usual minimum is 4.5. At 70% it would be 3.8. A test works this out from the colours in `style.css`.
+- At 80% a white area gives about 60% of its light.
+- **`/guitar` always keeps its full brightness,** because it is read from two or three metres away.
+- **Dial 7 in Call is not built.** Call's page shows dials 9-16, so it would first need a place for dial 7.
 
 ## 6. Call
 
@@ -1239,6 +1275,10 @@ where it is code.
 | Slack: this design leaves out the empty windows that the extension runs in | Fixed, and a test holds the manifest to it |
 | Slack: the guide says that pad 4 does nothing in a huddle | Fixed: the page says that it cannot |
 | Slack: a huddle counted twice would also lose pad 5 | True, and accepted: mute still works, and Slack's own button leaves |
+| Needs-you sound: a session that asks just before the note gets none of its own | As meant: one note is for all that wait, and the page names them |
+| Needs-you sound: a saved brightness of 0 makes the page black | Not so: 0 is the low end of the dial, which is 80%, with a test |
+| Needs-you sound: `/guitar` could get darker too | Not so: it has its own styles and script |
+| Needs-you sound: `call` also means a phone call in the code | Fixed: renamed |
 | Mac login: installing it again shows a command that launchd refuses | Fixed: it first says to unload the old one, with a test |
 | Mac login: the remove command says "stopped" when nothing ran | Fixed, with a test |
 | Mac microphone: a device that does not say how many channels it has is left out, so "muted" could be wrong | Fixed: it counts, and is unknown |

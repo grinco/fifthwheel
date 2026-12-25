@@ -81,7 +81,7 @@ class Fifthwheel:
         self.meeting = NextMeeting(calendar)
         self.call = Call(self.mixer, self.link, data, meeting=self.meeting)
         self.auto_call = auto_call
-        self.code = Code(own=prompts)
+        self.code = Code(self.jam, own=prompts)
         self._owed = data / "quiet.json"  # the volumes from before a call
         apps = audio.apps if audio else APPS
         self.quiet = Quiet(apps, quiet and not system.MAC, memory.load(self._owed))
@@ -150,6 +150,7 @@ class Fifthwheel:
                 time.monotonic(), self.modes.current.name, bool(call["in_call"])
             ),
             "next_meeting": self.meeting.header(),
+            "brightness": self.code.brightness.number / 100,
             "lacks": system.MAC_LACKS if system.MAC else "",
             "connected": self.minilab.connected,
         }
@@ -179,6 +180,7 @@ class Fifthwheel:
         self.lessons.restore(saved.part("lessons"))
         self.call.timer.restore(saved.part("call"))
         self.code.focus.restore(saved.part("focus"))
+        self.code.restore(saved.part("code"))
         if wrong:
             log.warning("Not everything in %s could be used: %s", self._memory, ", ".join(wrong))
 
@@ -188,6 +190,7 @@ class Fifthwheel:
             "lessons": self.lessons.settings(),
             "call": self.call.timer.settings(),
             "focus": self.code.focus.settings(),
+            "code": self.code.settings(),
         }
         return json.dumps(settings, indent=1)
 
@@ -340,6 +343,8 @@ class Fifthwheel:
                 self._changed.set()
             self._follow_call()
             self._follow_focus(now)
+            if self.code.sound_due(now) and self._may_sound():
+                self.synth.alert(self.code.alert.value)
             # While Lessons counts, wake on the beat and not up to one pump after it.
             wait = self.lessons.due - time.monotonic()
             await asyncio.sleep(max(0, min(PUMP_SECONDS, wait)))
@@ -362,13 +367,17 @@ class Fifthwheel:
         ended = self.code.focus.tick(now)
         if not ended:
             return
+        if self._may_sound():
+            self.synth.chime(rising=ended == BREAK)
+        self._refresh()
+
+    def _may_sound(self) -> bool:
+        """Whether a soft sound would disturb neither a call nor what the player plays."""
         jam, lessons = self.jam, self.lessons
         playing = jam.playing or jam.ringing or jam.held
         playing = playing or lessons.beat_from is not None or lessons.ringing or lessons.held
         # `in_call` also after a lost extension, because the call may go on.
-        if not (playing or self.call.strip()["in_call"] or jam.muted):
-            self.synth.chime(rising=ended == BREAK)
-        self._refresh()
+        return not (playing or self.call.strip()["in_call"] or jam.muted)
 
     async def _save_owed(self, owed: dict[str, object]) -> None:
         text = json.dumps(owed, indent=1)

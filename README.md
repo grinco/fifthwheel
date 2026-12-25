@@ -50,6 +50,7 @@ These are the real screens, with made-up sessions, meetings and marks.
 | Quiet during calls | Spotify and games go down in a call in Google Meet or Slack and come back after it |
 | [Next meeting](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#the-next-meeting) | The minutes until it starts, and a pad that opens its page. Off until you give it your calendar's address |
 | [Focus timer](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#focus-timer) | Minutes of work and then a break, with two soft notes |
+| [A sound when Claude needs you](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#the-sound-when-claude-needs-you) | One soft note after a session has waited 5 seconds for an answer, but not while you play in Jam or Lessons, nor in a call in Google Meet or Slack if you have the extension |
 | [Your own prompts](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#add-your-own-prompts) | More sets of quick actions, from a text file |
 
 These are new. They were tested with made-up devices, apps, calls, calendars and sessions, and nobody has
