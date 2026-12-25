@@ -206,7 +206,7 @@ Shows your Claude Code sessions, once you have [set it up](../README.md#claude-c
 | Dial 5 | Choose the set of prompts |
 
 A prompt is sent only when the session is done and nothing is typed there. If not, the page says why.
-On a Mac no prompt is ever sent, and no window is shown.
+On a Mac, GNU screen must be [the one from Homebrew](../README.md#claude-code-sessions).
 
 Showing the window and sending prompts work for sessions that run in tmux or GNU screen 5. In tmux,
 leave copy mode first (press `q`).

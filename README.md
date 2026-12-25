@@ -58,8 +58,8 @@ Only the Homebrew way has been played on a real MiniLab.
 
 ### On a Mac
 
-Jam, Lessons, and the microphone and speakers work. This was only tested on GitHub's Mac, which has macOS 26 and an Apple chip, with
-a made-up MiniLab and nobody listening.
+Jam, Lessons, Code, and the microphone and speakers work. This was only tested on GitHub's Mac, which has macOS 26 and an Apple chip, with
+a made-up MiniLab, a made-up Claude and nobody listening.
 
 1. Install [Homebrew](https://brew.sh): open the Terminal app and paste the command from its page.
 2. In Terminal, run `brew install uv fluid-synth`.
@@ -72,12 +72,12 @@ Quit GarageBand while you use Fifthwheel. It hears the MiniLab too, so you would
 |---|---|
 | Dials 11-15: the volumes of single apps | "Not on a Mac" |
 | Muting a microphone that macOS itself cannot mute, such as some USB ones | "Unknown". Mute it in the call |
-| Showing a session's window and sending prompts in Code | The page says that it cannot |
+| Sending prompts to a session in the GNU screen that comes with macOS | The page says that it needs [Homebrew's](#claude-code-sessions) |
 | `--apps` | A sentence in the terminal |
 | The tray icon | Nothing. Open the page in your browser |
 | The desktop notification about the camera | Only the page warns |
 
-The Chrome extension and the Claude Code hooks need nothing from Linux, but were not tried on a Mac.
+The Chrome extension needs nothing from Linux, but was not tried on a Mac.
 
 ### From the repository
 
@@ -210,6 +210,10 @@ then tells Fifthwheel when a session works, needs you or is done, but never your
 Quick actions need the session to run in tmux or GNU screen 5. They refuse when Claude's prompt is not
 empty, and its grey suggestions count as text: turn off "Prompt suggestions" in Claude Code's
 `/config` to avoid that. Code mode has not been tried with real sessions yet.
+
+**On a Mac** GNU screen must come from Homebrew: run `brew install screen`, open a new Terminal window,
+check that `screen --version` says 5, and start Claude in a new session. In Apple's own version, 4.00.03, a pad
+shows the window, but no prompt is sent.
 
 ## Develop
 

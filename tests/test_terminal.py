@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from fifthwheel import terminal
+from fifthwheel import system, terminal
 from fifthwheel.code import ACTIONS, Code, work
 from fifthwheel.device import Pad
 from fifthwheel.hook import process
@@ -75,6 +75,8 @@ class Private:
 
 
 class PrivateScreen(Private):
+    program = "screen"
+
     def start(self):
         folder = self.folder
         self.run("-dmS", "test", "sh")
@@ -84,7 +86,7 @@ class PrivateScreen(Private):
 
     def run(self, *args):
         assert os.environ["SCREENDIR"] == str(self.folder / "sockets")
-        command = ["screen", "-c", "/dev/null", *args]
+        command = [self.program, "-c", "/dev/null", *args]
         return subprocess.run(
             command, check=True, capture_output=True, text=True, timeout=15
         ).stdout
@@ -108,7 +110,7 @@ class PrivateScreen(Private):
         return self.command("-Q", "windows", "%n %t|").strip("|").split("|")
 
     def open(self):
-        self.view("screen", "-c", "/dev/null", "-r", self.sty)
+        self.view(self.program, "-c", "/dev/null", "-r", self.sty)
         self.until(lambda: "(Attached)" in self.run("-ls"))
 
     def in_front(self):
@@ -158,7 +160,7 @@ class PrivateTmux(Private):
 @pytest.fixture
 def folder(monkeypatch):
     monkeypatch.setenv("TERM", "xterm")
-    monkeypatch.setenv("LC_ALL", "C.UTF-8")
+    monkeypatch.setenv("LC_ALL", "en_US.UTF-8" if system.MAC else "C.UTF-8")
     # Not tmp_path: the name of a socket must be short.
     with tempfile.TemporaryDirectory(prefix="fw-") as folder:
         yield Path(folder)

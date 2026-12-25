@@ -4,6 +4,7 @@ This is the only code that types into a terminal. When anything cannot be confir
 """
 
 import asyncio
+import ctypes
 import os
 import re
 import secrets
@@ -12,11 +13,16 @@ from collections.abc import Callable
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from . import system
 from .hook import Process, process
 from .sessions import Place
 
-# A systemd service does not have Homebrew's programs on its PATH.
-BREW = Path(os.environ.get("HOMEBREW_PREFIX", "/home/linuxbrew/.linuxbrew")) / "bin"
+# A service does not have Homebrew's programs on its PATH.
+USUAL_BREW = "/home/linuxbrew/.linuxbrew"
+if system.MAC:  # Apple's own chips, or Intel
+    USUAL_BREW = "/opt/homebrew" if Path("/opt/homebrew/bin").exists() else "/usr/local"
+BREW = Path(os.environ.get("HOMEBREW_PREFIX", USUAL_BREW)) / "bin"
+APPLES_SCREEN = Path("/usr/bin/screen")  # version 4.00.03, from 2006
 COMMAND_SECONDS = 2.0
 LOOKS, LOOK_SECONDS = 100, 0.02  # how often to look for something that should appear
 BETWEEN = "/|/"  # two titles; a line end would not always come through
@@ -57,10 +63,30 @@ def _is_below(number: int, above: int) -> bool:
     return True
 
 
-async def _run(name: str, *command: str) -> str:
+def _program(name: str) -> Path:
+    return Path(shutil.which(name) or BREW / name)
+
+
+def _program_of(server: int) -> Path:
+    """The GNU screen program that runs this session.
+
+    A Mac can have two, Apple's and Homebrew's, and neither finds the sessions of the other.
+    """
+    if not system.MAC:
+        return _program("screen")
+    answer = ctypes.create_string_buffer(4096)  # PROC_PIDPATHINFO_MAXSIZE
+    ctypes.CDLL(None).proc_pidpath(ctypes.c_int(server), answer, ctypes.c_uint32(len(answer)))
+    program = Path(os.fsdecode(answer.value))
+    if answer.value and not program.name.startswith("screen"):
+        raise Refused("It is not in the GNU screen session it reported")
+    # Homebrew removes the old version when it installs a new one. Apple's is always there.
+    return program if program.is_file() else BREW / "screen"
+
+
+async def _run(name: str, program: Path, *command: str, codes: tuple[int, ...] = (0,)) -> str:
     """What GNU screen or tmux answers."""
     running = await asyncio.create_subprocess_exec(
-        shutil.which(command[0]) or BREW / command[0], *command[1:],
+        program, *command,
         stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.DEVNULL,
     )  # fmt: skip
@@ -71,7 +97,7 @@ async def _run(name: str, *command: str) -> str:
     finally:
         if running.returncode is None:
             running.kill()
-    if running.returncode:
+    if running.returncode not in codes:
         raise Refused(f"{name} could not find the window")
     return output.decode(errors="replace")
 
@@ -82,6 +108,7 @@ class Screen:
     def __init__(self, place: Place) -> None:
         self.place = place
         self.number = str(place.number)
+        self.server = int(place.sty.partition(".")[0])
 
     async def find(self) -> None:
         """Finds the number of Claude's window now.
@@ -90,6 +117,9 @@ class Screen:
         own terminal gets a made-up title for a moment, and GNU screen says which window has it.
         """
         tty = self._tty()
+        if system.MAC and _program_of(self.server) == APPLES_SCREEN:
+            # It cannot list its windows, and copies only half of each character of the prompt.
+            raise Refused("It is in Apple's old GNU screen. Prompts need the one from Homebrew")
         before = await self._titles()
         mark = f"fifthwheel-{secrets.token_hex(4)}"
         _set_title(tty, mark)
@@ -119,7 +149,8 @@ class Screen:
     async def show(self) -> None:
         """Trusts the number Claude started with, because finding it takes over a second."""
         self._tty()
-        listed = (await self._do("-ls")).splitlines()
+        # Version 4 ends with 1 even when it lists sessions. What counts is the list.
+        listed = (await self._do("-ls", codes=(0, 1))).splitlines()
         sty = self.place.sty
         if not any(sty in line.split() and "attached)" in line.lower() for line in listed):
             raise Refused("Its GNU screen session is not open in a terminal")
@@ -127,12 +158,13 @@ class Screen:
 
     def _tty(self) -> str:
         found = _claude(self.place)
-        if not _is_below(found.parent, int(self.place.sty.partition(".")[0])):
+        if not _is_below(found.parent, self.server):
             raise Refused("It is not in the GNU screen session it reported")
         return found.tty
 
-    async def _do(self, *command: str) -> str:
-        return await _run("GNU screen", "screen", "-S", self.place.sty, *command)
+    async def _do(self, *command: str, codes: tuple[int, ...] = (0,)) -> str:
+        program = _program_of(self.server)
+        return await _run("GNU screen", program, "-S", self.place.sty, *command, codes=codes)
 
     async def _copy(self, *window: str) -> str:
         """The text in a window, or in the current one."""
@@ -220,7 +252,7 @@ class Tmux:
 
     async def _do(self, *command: str) -> str:
         # -u: the prompt is not plain ASCII, and a service may have no language set.
-        return await _run("tmux", "tmux", "-u", "-S", self.place.tmux, *command)
+        return await _run("tmux", _program("tmux"), "-u", "-S", self.place.tmux, *command)
 
 
 def _window(place: Place) -> Screen | Tmux:

@@ -5,7 +5,7 @@ import random
 import pytest
 
 from fifthwheel import code as code_module
-from fifthwheel import system, terminal
+from fifthwheel import terminal
 from fifthwheel.code import ACTIONS, Code, work
 from fifthwheel.device import LIGHT_VALUES, Click, DialAt, DialTurn, Key, Pad
 from fifthwheel.sessions import Place, Report, Sessions
@@ -165,18 +165,7 @@ def test_only_a_session_that_is_done_gets_an_action(code, event):
     assert code.pads()[9].colour == "off"
 
 
-def test_on_a_mac_it_says_that_the_mac_is_why(monkeypatch):
-    monkeypatch.setattr(system, "MAC", True)
-    code = Code(Sessions(lambda place: True))
-    code.hear(Report("Stop", "x", "x", place=Place(1, 1)), 0)
-    for pads in ([1], [9, 9]):  # show its window, then send an action
-        press(code, *pads)
-        assert "on a Mac" in code.view()["message"]
-    assert "on a Mac" in code.view()["ready"]
-
-
-def test_no_session_or_no_screen_window(monkeypatch):
-    monkeypatch.setattr("fifthwheel.system.MAC", False)  # also when this runs on a Mac
+def test_no_session_or_no_screen_window():
     code = Code(Sessions(lambda place: True))
     press(code, 1, 9, 9)
     assert "No session" in code.view()["message"]

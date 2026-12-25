@@ -9,6 +9,8 @@ import json
 import os
 import signal
 import socket
+import stat
+import struct
 import sys
 from collections.abc import Mapping
 from typing import NamedTuple
@@ -26,6 +28,11 @@ class Process(NamedTuple):
 
 
 def process(pid: int) -> Process | None:
+    """What the system says about a process, or None when it is gone or says nothing."""
+    return _process_on_a_mac(pid) if sys.platform == "darwin" else _process_on_linux(pid)
+
+
+def _process_on_linux(pid: int) -> Process | None:
     try:
         with open(f"/proc/{pid}/stat", encoding="utf-8", errors="replace") as file:
             fields = file.read().rpartition(")")[2].split()
@@ -34,6 +41,30 @@ def process(pid: int) -> Process | None:
     parent, group, tty, front, started = (int(fields[i]) for i in (1, 2, 4, 5, 19))
     name = f"/dev/pts/{os.minor(tty)}" if os.major(tty) == 136 else ""
     return Process(parent, started, name, bool(name) and group == front)
+
+
+def _process_on_a_mac(pid: int) -> Process | None:
+    import ctypes  # only here, because Linux does not need it at each event
+
+    system = ctypes.CDLL(None)
+    system.proc_pidinfo.argtypes = (
+        ctypes.c_int, ctypes.c_int, ctypes.c_uint64, ctypes.c_void_p, ctypes.c_int,
+    )  # fmt: skip
+    system.devname.argtypes = (ctypes.c_int32, ctypes.c_uint16)
+    system.devname.restype = ctypes.c_char_p
+    # From <sys/proc_info.h>: proc_bsdinfo is flavour 3, and proc_bsdshortinfo flavour 13
+    layout, short = struct.Struct("=16xI80xI4xiI4x2Q"), struct.Struct("=4xI56x")
+    answer = ctypes.create_string_buffer(layout.size)
+    if system.proc_pidinfo(pid, 3, 0, answer, layout.size) != layout.size:
+        # Of another user's process macOS tells only the parent. Apple's GNU screen starts each
+        # window with one, `login`. Without a start time or terminal it never counts as Claude.
+        if system.proc_pidinfo(pid, 13, 0, answer, short.size) != short.size:
+            return None
+        return Process(short.unpack_from(answer)[0], 0, "", False)
+    parent, group, tty, front, seconds, micros = layout.unpack(answer.raw)
+    name = (system.devname(tty, stat.S_IFCHR) or b"").decode(errors="replace")
+    name = f"/dev/{name}" if name.startswith("ttys") else ""
+    return Process(parent, seconds * 1_000_000 + micros, name, bool(name) and group == front)
 
 
 def place(env: Mapping[str, str]) -> dict[str, object] | None:

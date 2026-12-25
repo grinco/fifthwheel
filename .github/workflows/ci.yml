@@ -95,24 +95,24 @@ jobs:
   # Linux comes first (section 2 of docs/hld.md).
   mac:
     runs-on: macos-26
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --locked
-      - run: brew install --quiet fluid-synth
+      - run: brew install --quiet fluid-synth screen tmux
       # Not from a cache, so that this also tries the download on a Mac.
       - run: uv run fifthwheel --setup
-      # test_mac.py starts the real program. The files left out need PipeWire, systemd,
-      # /proc or Chrome, or hold some tests that do.
+      # test_mac.py starts the real program. The files left out need PipeWire, systemd
+      # or Chrome, or hold some tests that do.
       - name: Test
         run: >
           uv run pytest -rs --durations 5 tests/test_mac.py tests/test_audio_mac.py tests/test_code.py tests/test_device.py
-          tests/test_jam.py tests/test_lessons.py tests/test_lessons_count.py tests/test_meet.py
+          tests/test_hook.py tests/test_jam.py tests/test_lessons.py tests/test_lessons_count.py tests/test_meet.py
           tests/test_mixer.py tests/test_modes.py tests/test_music.py
-          tests/test_sessions.py tests/test_setup.py tests/test_sound.py
+          tests/test_sessions.py tests/test_setup.py tests/test_sound.py tests/test_terminal.py
       - name: Test the whole app, but not the volumes
         run: >
           uv run pytest -rs tests/test_app.py -k "lights_match or replug or silences or recording
