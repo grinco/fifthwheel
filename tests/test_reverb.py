@@ -340,7 +340,7 @@ def test_the_music_makes_room_for_the_voice_also_in_a_recording(player):
 
 
 def test_the_room_ends_with_the_music(synth):
-    synth.make_room(synth._sequencer.get_tick(), [(0.2, 5)])
+    synth.make_room(synth._sequencer.get_tick(), [(0.2, 60)])
     synth.play(500)
     controls = lambda: synth.tape._settings["cc", sound.CHORDS, sound.EXPRESSION][1][2]
     assert controls() == 113

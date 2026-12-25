@@ -111,11 +111,10 @@ def test_an_effect_keeps_the_loudness(name, amount):
     assert take.tolist() == voice(48000).tolist()  # the original is as it was
 
 
-def test_nothing_clips():
-    take = voice(48000) * 3
-    take /= np.abs(take).max()
-    polished = effects.polish(take, 48000, even=1, warm=1, repeat=1, times=4, delay=0.2)
-    assert np.abs(polished).max() <= effects.LOUDEST + 1e-9
+@pytest.mark.parametrize("amounts", [{}, {"even": 1, "warm": 1, "repeat": 1, "times": 4}])
+def test_nothing_clips(amounts):
+    polished = effects.polish(tone(48000, 220, loud=1), 48000, **amounts, delay=0.2)
+    assert 0.5 < np.abs(polished).max() <= effects.LOUDEST + 1e-9
 
 
 @pytest.mark.parametrize("take", [np.zeros(0), np.zeros(1), np.zeros(5000), np.ones(3) * 0.1])

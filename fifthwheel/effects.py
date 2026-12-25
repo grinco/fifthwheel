@@ -130,7 +130,12 @@ class Effects:
         every = ("white", "All effects", "On") if self.all_on else ("cyan", "All effects", "Off")
         others = {
             number: PadState(
-                *(("yellow", "Is on") if effect.on else ("blue", "Is off")), effect.name
+                *(
+                    ("yellow", "Is on" if self.all_on else "All are off")
+                    if effect.on
+                    else ("blue", "Is off")
+                ),
+                effect.name,
             )
             for number, effect in self._effects.items()
         }

@@ -129,7 +129,7 @@ def reverb() -> Simple:
         "Reverb", 3, "The sound of a room around the music.",
         "It changes the keys, the chords and a recorded voice. The drums get a little of it, and the bass none.",
         [(Dial("Music", 0), percent), (Dial("Voice", 0), percent), (Dial("Size", 0), size),
-         (Dial("Brightness", 0), brightness)],
+         (Dial("Tone", 0), brightness)],
         [("Small room", [50, 50, 0, 60]), ("Big room", [50, 50, 45, 50]),
          ("Big hall", [60, 60, 85, 50]), ("Church", [80, 80, 100, 30]),
          ("Bathroom", [90, 90, 10, 100]), ("Far away", [100, 100, 70, 10]),

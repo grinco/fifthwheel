@@ -113,8 +113,10 @@ def test_all_effects_on_again_brings_them_back(sound):
     on = sound.take()
     push(effects, 7)
     assert [name for name, *_ in sound.take()] == ["reverb_off", "echo"]
+    assert effects.pads()[3].role == "All are off"
     push(effects, 7)
     assert sound.take() == on
+    assert effects.pads()[3].role == "Is on"
 
 
 def test_what_is_remembered(sound):
