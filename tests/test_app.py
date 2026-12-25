@@ -19,7 +19,7 @@ import rtmidi
 from helpers import FakeMode, recording
 
 from fifthwheel import sound
-from fifthwheel.app import Fifthwheel
+from fifthwheel.app import Fifthwheel, serve
 from fifthwheel.audio import MIC, SPEAKERS, Audio
 from fifthwheel.call import marker
 from fifthwheel.device import BANK_BUTTON, IDENTITY_REQUEST, LIGHT_VALUES, DialAt
@@ -955,3 +955,31 @@ def test_the_guitar_page_never_mentions_claude():
     static = Path(sound.__file__).parent / "static"
     for file in ("guitar.html", "guitar.js", "shared.js"):
         assert "claude" not in (static / file).read_text().lower()
+
+
+if sys.platform == "linux":  # dbus-fast is not installed elsewhere
+
+    async def test_quit_in_the_tray_ends_the_program_like_a_normal_stop(
+        bus, unused_tcp_port, monkeypatch, tmp_path
+    ):
+        """Without an error, or systemd would start it again (Restart=on-failure)."""
+        from dbus_fast import Variant
+        from test_tray import MENU, Panel
+
+        from fifthwheel import tray
+
+        if not sound.SOUNDFONT.exists():
+            pytest.skip("the sounds are not downloaded")
+        # serve() by itself would play aloud, and look for the real MiniLab.
+        monkeypatch.setattr(sound, "Synth", partial(sound.Synth, driver=None))
+        made_up = partial(Fifthwheel, device_name="No such MiniLab", data=tmp_path)
+        monkeypatch.setattr("fifthwheel.app.Fifthwheel", made_up)
+        monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+        panel = await Panel().start(bus.address)
+        program = asyncio.create_task(serve(unused_tcp_port))
+        await until(lambda: panel.icons)
+        clicked = (tray.QUIT, "clicked", Variant("s", ""), 0)
+        await panel.ask("Event", "isvu", *clicked, interface=MENU)
+        await asyncio.wait_for(program, 5)
+        assert program.exception() is None
+        await panel.stop()

@@ -1,0 +1,15 @@
+{
+  "name": "Fifthwheel",
+  "description": "What the pads, dials and keys of the MiniLab do now",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#231a2e",
+  "theme_color": "#231a2e",
+  "icons": [
+    { "src": "icon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "icon-512.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}

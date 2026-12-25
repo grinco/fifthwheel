@@ -9,13 +9,20 @@ import pytest
 import rtmidi
 
 sys.path.insert(0, str(Path(__file__).parent))
+import helpers  # noqa: F401 - it keeps the address of the session bus, which is gone below
 
 # So that no mistake in a test can reach the real volumes or microphone.
 os.environ["PULSE_SERVER"] = os.environ["PIPEWIRE_RUNTIME_DIR"] = "/nonexistent"
 # Nor the user's own GNU screen, tmux and Claude Code, which these tests may be running in.
 os.environ["SCREENDIR"] = os.environ["CLAUDE_CONFIG_DIR"] = "/nonexistent"
+# Nor the desktop, its tray and its systemd. Without an address, some programs guess the real one.
+os.environ["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=/nonexistent"
 for name in ("STY", "WINDOW", "TMUX", "TMUX_PANE", "CLAUDE_PID", "CLAUDE_PROJECT_DIR"):
     os.environ.pop(name, None)
+
+
+if sys.platform != "linux":
+    collect_ignore = ["test_tray.py"]  # the tray icon and its library are only for Linux
 
 
 def through_jack(port):
@@ -140,3 +147,31 @@ def desktop(tmp_path_factory):
     desktop = Desktop(tmp_path_factory.mktemp("desk"))
     yield desktop
     desktop.stop()
+
+
+# No folders with services, so nothing of the real desktop can start on it.
+BUS = """<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig><type>session</type><listen>unix:path={path}</listen>
+<policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/>
+<allow own="*"/></policy></busconfig>"""
+
+
+@pytest.fixture
+def bus(tmp_path, monkeypatch):
+    """A private D-Bus. The user's own, and the icons in their tray, are never used."""
+    if not shutil.which("dbus-daemon"):
+        pytest.skip("dbus-daemon is not installed")
+    (tmp_path / "bus.conf").write_text(BUS.format(path=tmp_path / "bus"))
+    process = subprocess.Popen(
+        ["dbus-daemon", f"--config-file={tmp_path}/bus.conf", "--nofork", "--print-address"],
+        stdout=subprocess.PIPE, text=True,
+    )  # fmt: skip
+    address = process.stdout.readline().strip()
+    assert str(tmp_path) in address
+    monkeypatch.setenv("DBUS_SESSION_BUS_ADDRESS", address)
+    process.address = address
+    yield process
+    process.kill()
+    process.wait()
+    process.stdout.close()

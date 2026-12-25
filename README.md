@@ -89,7 +89,8 @@ uv run fifthwheel
 ```
 
 Run it on the computer the MiniLab is plugged into, while logged in to its desktop. Then open
-<http://127.0.0.1:8765> there. Sound goes to the default output. `Ctrl+C` stops it.
+<http://127.0.0.1:8765> there, or click the wheel in the tray. Sound goes to the default output.
+`Ctrl+C` stops it, and so does Quit in the menu of the tray icon.
 
 The [guide](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md) explains every mode with pictures. The least you need to know:
 
@@ -99,6 +100,16 @@ The [guide](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md) explai
 | Switch chords between sticky and hold | Tap dial 1 |
 | Switch modes | Hold dial 1 down for half a second, then press pad 1, 2, 3 or 4 |
 | Mute the microphone | Tap dial 9 |
+
+### The tray icon and the window
+
+While Fifthwheel runs, a small wheel is in the tray. A click on it opens the page in a window of its
+own, without tabs or an address bar, if you have Chrome or Chromium. Otherwise the page opens in
+your browser. A right click has Open and Quit. KDE has a tray; GNOME needs the
+[AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/).
+Without a tray everything else works the same. You can also
+[install the page as an app](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#the-page-as-an-app).
+Not tried on a real desktop yet.
 
 ### Start it by itself after login
 
@@ -114,7 +125,7 @@ about the login, as GNOME and KDE do.
 | To | Run |
 |---|---|
 | Start it now, after stopping any other Fifthwheel | `systemctl --user start fifthwheel` |
-| Stop it until the next login | `systemctl --user stop fifthwheel` |
+| Stop it until the next login | `systemctl --user stop fifthwheel`, or Quit in the tray |
 | See what it says | `journalctl --user -u fifthwheel` |
 | Try again after it gave up | `systemctl --user reset-failed fifthwheel`, then start it |
 | Stop it and remove the service | `uv run fifthwheel --remove-service` |
@@ -171,11 +182,13 @@ uv run tools/test.py   # all tests, in three processes; or plain `uv run pytest`
 uv run ruff check . && uv run ruff format --check . && uv run mypy
 ```
 
-The tests use a fake MiniLab and play nothing aloud. Those for the mixer
+After a change to `fifthwheel/static/icon.svg`, `uv run tools/icons.py` draws the other icons again.
+
+The tests use a fake MiniLab and play nothing aloud. Those for the tray icon use a private D-Bus. Those for the mixer
 start a private audio system, so they cannot change your volumes. Those for the
 [Chrome extension](https://github.com/grinco/fifthwheel/blob/main/fifthwheel/extension/README.md) use a headless Chrome with a made-up Meet page. Those for
 Code start their own GNU screen and tmux sessions with a made-up Claude. Without the sounds, a MIDI system,
-PipeWire, Chrome, GNU screen or tmux some are skipped, but not in CI.
+PipeWire, Chrome, `dbus-daemon`, GNU screen or tmux some are skipped, but not in CI.
 
 Changes go through pull requests. The [engineering tenets](https://github.com/grinco/fifthwheel/blob/main/docs/ENGINEERING-TENETS.md) say how
 we work.

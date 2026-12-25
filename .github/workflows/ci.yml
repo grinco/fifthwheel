@@ -50,7 +50,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -yqq --no-install-recommends jackd2 libfluidsynth3 \
-            pipewire pipewire-pulse pulseaudio-utils tmux
+            pipewire pipewire-pulse pulseaudio-utils tmux dbus-daemon
       # Ubuntu's GNU screen 4 cannot copy a window with Claude's prompt in it. Homebrew has 5.
       - name: Install GNU screen 5
         run: |

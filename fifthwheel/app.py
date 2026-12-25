@@ -296,6 +296,14 @@ async def serve(port: int) -> None:
     file = config_file()
     app = Fifthwheel(Synth(), Audio(apps=load(file)), port, auto_call=auto_call_mode(file))
     running = asyncio.create_task(app.run())
+    icon = None
+    if sys.platform == "linux":
+        from .tray import show_icon
+
+        # A task of its own, so that nothing that goes wrong with it can stop the app.
+        icon = asyncio.create_task(
+            show_icon(port, lambda: app.minilab.connected, quit=running.cancel)
+        )
     for number in (signal.SIGINT, signal.SIGTERM):
         asyncio.get_running_loop().add_signal_handler(number, running.cancel)
     try:
@@ -303,6 +311,8 @@ async def serve(port: int) -> None:
     except asyncio.CancelledError:
         log.info("Stopping")
     finally:
+        if icon:
+            icon.cancel()
         await app.close()
 
 

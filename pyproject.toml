@@ -14,7 +14,12 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Topic :: Multimedia :: Sound/Audio :: MIDI",
 ]
-dependencies = ["aiohttp>=3.10", "pyfluidsynth>=1.4", "python-rtmidi>=1.5.8"]
+dependencies = [
+    "aiohttp>=3.10",
+    "dbus-fast>=5.2 ; sys_platform == 'linux'",
+    "pyfluidsynth>=1.4",
+    "python-rtmidi>=1.5.8",
+]
 
 [project.urls]
 Homepage = "https://github.com/grinco/fifthwheel"

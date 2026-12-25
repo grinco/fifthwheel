@@ -1,8 +1,12 @@
+import os
 from pathlib import Path
 
 from fifthwheel.pads import PadState
 
 FIXTURES = Path(__file__).parent / "fixtures"
+# Only for Chrome from flatpak, which does not start without the user's session bus. conftest.py
+# imports this before it takes the address away from everything else.
+SESSION_BUS = os.environ.get("DBUS_SESSION_BUS_ADDRESS")
 
 
 class FakeSound:

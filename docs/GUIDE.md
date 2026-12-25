@@ -4,6 +4,28 @@ You play and control everything on the MiniLab. The page at <http://127.0.0.1:87
 what is happening: clicking on it does nothing. To start Fifthwheel, see the
 [README](../README.md#play).
 
+## Open the page
+
+While Fifthwheel runs on Linux, a small wheel is in the tray, near the clock.
+
+| To | Do this |
+|---|---|
+| Open the page in its own window | Click the wheel. Each click opens another window |
+| See whether the MiniLab is connected | Point at the wheel |
+| Stop Fifthwheel | Right click the wheel and choose "Quit Fifthwheel". If it starts by itself, it is back after the next login |
+
+No wheel? Fifthwheel works the same without it: open <http://127.0.0.1:8765> in a browser.
+
+### The page as an app
+
+You can also give the page its own place among your apps. Fifthwheel must be running, then and each
+time you open the app: the app is only the page.
+
+- **Chrome:** open <http://127.0.0.1:8765>, then the three dots, "Cast, save and share" and "Install
+  page as app". An icon for it may also be at the end of the address bar.
+- **Safari on a Mac** (macOS Sonoma or newer): open the page, then File and "Add to Dock". The page
+  must be on the same Mac, and Fifthwheel itself only runs on Linux so far.
+
 ## The four things that are hard to guess
 
 | To | Do this |
