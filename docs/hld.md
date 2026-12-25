@@ -370,6 +370,8 @@ a set number of minutes before the end.
     30 of 36 renders of the old beats. So kicks and toms are held back in Jam, and the top volume of
     everything went down another 1.6 dB, also in Lessons. Now none of 388 renders clips: every
     version at 60, 92, 120 and 160 BPM, with and without a fill. The closest is 0.13 dB below.
+    That is with FluidSynth 2.6.4. In CI, with Ubuntu's 2.3.4, some versions reach up to 1.4 dB over with
+    everything at full. No other mix was measured.
   - **Sources:** [rock and half-time](https://en.wikipedia.org/wiki/Drum_beat),
     [kick on all four](https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/07%3A_Popular_Music/7.02%3A_Drumbeats),
     [floor tom and snare](https://drumeo.com/beat/?p=30547),
