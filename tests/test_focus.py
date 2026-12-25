@@ -224,11 +224,14 @@ async def test_the_timer_in_the_running_app(rig, tmp_path):
         fake.keys.send_message([0xB0, FOCUS_DIAL, 30])  # in Jam this is the tempo
         await shown("say", "choose the minutes")
         await choose(app, fake, 4)
+        for position in range(61):
+            fake.keys.send_message([0xB0, BREAK_DIAL, position])
         for position in range(54):
             fake.keys.send_message([0xB0, FOCUS_DIAL, position])
         await until(lambda: focus.running == FOCUS)
         await shown("short", "Focus 24:5")
         assert page.state["dials"][1]["text"] == "25 min"
+        assert page.state["dials"][2]["text"] == "15 min"
 
         await choose(app, fake, 2)  # it goes on in Lessons
         pass_minutes(app, 5)
@@ -236,13 +239,13 @@ async def test_the_timer_in_the_running_app(rig, tmp_path):
         assert not app.chimes
         pass_minutes(app, 20)
         await until(lambda: focus.running == BREAK)
-        await shown("short", "Break 4:5")
+        await shown("short", "Break 14:5")
         assert app.modes.current is app.lessons  # never changes mode by itself
-        pass_minutes(app, 5)
+        pass_minutes(app, 15)
         await until(lambda: focus.over)
         assert app.chimes == [False, True]
         await shown("short", "Break over")
-    assert json.loads(app._settings())["focus"] == {"focus": 25, "break": 5}
+    assert json.loads(app._settings())["focus"] == {"focus": 25, "break": 15}
 
 
 async def end_a_focus(app):

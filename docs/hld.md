@@ -1130,3 +1130,7 @@ where it is code.
 | Sound device: the guide did not say that sound put on the old device by hand moves too | Fixed |
 | Sound device: a switch left nothing in the log | Fixed: one line for a switch that worked and one for each way it can fail |
 | Sound device: `isinstance` in `app.py` decides whether there is a choice | Declined: there are two platforms, and it is one line |
+| Focus timer: in the guide, "muted (dial 16)" can be read as turned down | Fixed: it names dial 9 and pad 8. Pressing dial 16, as the review proposed, does nothing |
+| Focus timer: the running app was never tried with dial 3 | Fixed: the test turns it too |
+| Focus timer: it belongs outside Code | Declined: Code owns its two dials, and the app only needs to hear what ended |
+| Focus timer: does a beat alone keep it silent? | Yes, with a test: `jam.playing` is true from the start of the beat to its end, also when Repeat starts it |

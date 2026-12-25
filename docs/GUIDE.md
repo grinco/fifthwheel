@@ -379,8 +379,8 @@ It counts down while you work, and then a break. You need no Claude session for 
 | Start afresh with another length | Turn dial 2 there and let go |
 | Make the break longer or shorter | Turn dial 3, also during the break |
 
-There is no sound while something plays in Jam or Lessons, while Fifthwheel is muted (dial 16), or in
-a Meet call. Fifthwheel knows about Meet calls only with the
+There is no sound while something plays in Jam or Lessons, while Fifthwheel is muted (hold dial 9 and
+press pad 8), or in a Meet call. Fifthwheel knows about Meet calls only with the
 [Chrome extension](../fifthwheel/extension/README.md), and not about other calls: mute it there.
 
 ## When something is not right
