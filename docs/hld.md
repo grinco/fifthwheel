@@ -88,7 +88,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   What needs Linux is off: the volumes and the microphone (`pactl`), the camera notification, the
   login service (systemd), `--apps`, and showing windows and sending prompts in Code (`/proc`).
   - The page and the terminal say so in one sentence. The system microphone is always "unknown"
-    there. Only Google Meet itself, through the extension, can make the page say "muted" (6.2).
+    there. Only Google Meet or Slack itself, through the extension, can make the page say "muted" (6.2).
   - `system.MAC` is the switch for all of this, except the tray icon, which asks for
     Linux. The app then simply runs without its Desktop part.
   - CoreAudio asks for 512 or more samples at once. FluidSynth gives no sound at all if its
