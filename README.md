@@ -19,7 +19,7 @@ volumes, calls and Claude Code sessions.
 - **A screen for the guitarist.** It shows the chord, its shape and where to put the capo. A
   bass player sees the root and fifth.
 - **A drummer.** Four beats for each style, each in a simple and a busier version, a fill and tap tempo.
-- **A bass player,** if you have none. A bass line for every beat follows your chords. Turn it on in Tracks.
+- **A bass player,** if you have none. A bass line for every beat follows your chords. Turn it on with Shift, then pad 5.
 - **A loop from the keys.** Play a few bars, and they come round again in time with the drums. Play up to eight layers over each other.
 - **Chords that repeat.** Play a round once, and it goes on by itself in time with the drums. Both hands are
   then free for a melody.
@@ -143,7 +143,8 @@ The [guide](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md) explai
 |---|---|
 | Play | Pads 1-6 are chords. For drums, press the bank button and then the sixth pad, which is pad 14 |
 | Switch chords between sticky and hold | Tap dial 1 |
-| Switch modes | Hold dial 1 down for half a second, then press pad 1, 2, 3 or 4 |
+| Switch modes | Tap Shift, let go, then press pad 1, 2, 3 or 4 |
+| Stop everything | Tap Shift twice |
 | Mute the microphone | Tap dial 9 |
 
 ### The tray icon and the window

@@ -168,14 +168,30 @@ Python adds noticeable delay, only the Device and Sound parts would be rewritten
 
 ## 3. Modes
 
-**Hold the click on dial 1 for half a second without turning it** and the menu opens, while the
-dial is still held. All 16 pads and the page then show the menu: pad 1 is the first mode, pad 2
+**Tap Shift** and the menu opens when the key is let go, however long it was down. Or hold the click on
+dial 1 for half a second without turning it, and it opens while the dial is still held. All 16 pads and the page then show the menu: pad 1 is the first mode, pad 2
 the next, and pads 9-16 repeat them, so the bank does not matter. The current mode is white, the
-others blue and the rest dark. From Jam, pads 5 and 6 are there too: the view Tracks (section 4.3) and repeating the
-chords (section 4). Both stay in Jam. Press a pad to choose. The menu closes 2 s after it opened, or
-when a mode is chosen.
+others blue and the rest dark. From Jam, pads 5, 6 and 7 are there too: the bass, repeating the chords (section 4) and
+a recording (section 4.2), and pad 1 opens the view Tracks. All of these stay in Jam; section 3.1 has the whole table. Press a pad
+to choose. The menu closes when something is chosen, or by itself: 2 s after dial 1 opened it, and 5 s after
+Shift did, because the hand moves from Shift to the pads.
 
-From Jam, pad 7 is there too: it starts or stops a recording (section 4.2).
+**Shift again, while the menu is open, stops everything** at the press and closes the menu, however it was opened. Tested in
+software only.
+
+- **What stops:** the beat, chords, also sticky and repeated ones, the loop, the keys, their echo and a round of Lessons. The loop
+  keeps its layers, as when the beat stops, and the view stays open.
+- **What goes on:** a recording, the focus timer, a prompt that is armed or being typed, and calls. No mute and no volume changes. In Call there is nothing to
+  stop, so the menu only closes.
+- **One method for each mode does it,** `stop_playing`. Whatever is added to a mode and can sound must end there. `stop`, for a
+  change of the mode, calls it too.
+- **No pad while Shift is down.** The MiniLab then uses its pads and keys itself (section 8), so the page always says "tap Shift, then" the pad.
+- **At the press of Shift every pad that is held counts as let go,** because the MiniLab may not send the real release while
+  Shift is down. So push-to-talk ends at once.
+- **Nothing opens later** when the MiniLab was lost, or the mode changed, between press and release. A release that never comes leaves
+  nothing behind but that the next one opens the menu.
+- **While dial 9 is held** the pads are the mixer's, and Shift opens nothing and stops nothing. Over a view it opens the same menu
+  as over a mode.
 
 - **A tap on dial 1 shorter than half a second belongs to the mode.** In Jam it switches between
   sticky and held chords. Opening the menu never counts as a tap.
@@ -191,7 +207,7 @@ From Jam, pad 7 is there too: it starts or stops a recording (section 4.2).
   beat (section 4.1).
 - **On the page** each mode has its own section and script. The header, dials and pads are shared.
   Dial 16 is there in every mode. The last line, the same in every mode, names the controls that
-  nothing else shows: hold dial 1, tap or hold dial 9, and the bank button.
+  nothing else shows: tap Shift, once or twice, tap or hold dial 9, and the bank button. Dial 1 is in the guide.
 
 Jam, Lessons, Call and Code are in the menu. It has been tested with a fake MiniLab, not yet on the real one.
 
@@ -308,17 +324,19 @@ Designed, not built. A view opens on top of the current mode and changes only wh
 closing one stops nothing:** the beat, the chords, the keys and a recording go on. That is why Tracks and Effects are not modes:
 changing the mode stops the music, and nobody can set an effect without hearing it.
 
-The menu of dial 1, whether a view is open or not. While a call is open, pads 5 and 8 are dark; all else, also the choice of modes, stays:
+The menu, whether a view is open or not. While a call is open, pad 8, and pad 1 in Jam, are dark and say "Not during a call"; all else stays:
 
 | Menu pad | In Jam | In Lessons, Call and Code |
 |---|---|---|
-| 1-4 or 9-12 | The modes, as before | The same |
-| 5 or 13 | Tracks (section 4.3) | Dark |
+| 1 or 9 | Without a view: "Tracks" (section 4.3). With one: "Jam", which closes it | Jam, without a view |
+| 2-4 or 10-12 | The other modes | The modes. The pad of the current one closes a view, or only the menu |
+| 5 or 13 | "Bass: on" or "Bass: off" (section 4). Pad 10 in Tracks does the same | Dark |
 | 6 or 14 | "Repeat" or "Stop repeating", as before (section 4). Pad 11 in Tracks does the same | Dark |
 | 7 or 15 | Record, as before | Dark |
 | 8 or 16 | Effects (section 4.5) | Effects |
 
-- **The bass moved** from pad 5 of the menu to pad 10 of Tracks. It ends with the beat or the chord, so nothing in Jam is left without a way to stop it.
+- **Shift, then pad 1, goes back and forth** between Jam and Tracks. The player asked for this, and for bass, repeat and record
+  one pad after Shift. The pad of the current mode had nothing useful to do in the menu.
 - **While the menu is open, all pads are the menu's,** as in section 3. The pads of the view come back when it closes.
 - **Effects also opens in Call mode** when no call is open.
 - **Back,** in the menu: the pad of the view says "Back to Jam" while the view is open, and the pad of the current mode does the same.
@@ -370,7 +388,7 @@ The menu of dial 1, whether a view is open or not. While a call is open, pads 5 
   read 15 or less out of 127 and the hardest 107, so soft hits are raised.
 - **Chords can repeat by themselves,** so that both hands are free for the keys (`repeat.py`). Tested in
   software only.
-  - **The control** is pad 6 or 14 in the menu of dial 1, while Jam is the current mode: "Repeat" in cyan,
+  - **The control** is pad 6 or 14 in the menu, while Jam is the current mode, and pad 11 of Tracks: "Repeat" in cyan,
     then "Stop repeating" in white. It never stops the music.
   - **What repeats** is what was played over the beat, each chord on its nearest beat, in whole bars from
     the bar of the first chord. When the last bars are the same round twice, of 1, 2, 4, 8 or 12 bars,
@@ -408,7 +426,7 @@ The menu of dial 1, whether a view is open or not. While a call is open, pads 5 
 
   Only the sources for Blues and Funk give the bars. The other lengths are our own choice.
 - **A bass line can go with the beat** (`bass.py`). Tested in software only: no player has judged the feel.
-  - **The control** is pad 10 of the view Tracks (section 4.3): "Bass: off" in cyan,
+  - **The control** is pad 5 or 13 in the menu, while Jam is the current mode, and pad 10 of Tracks (section 4.3): "Bass: off" in cyan,
     "Bass: on" in white. At the first start it is off, so that Jam sounds as before until the player asks, and a real
     bass player has room. The choice is remembered like sticky or held chords, because it plays nothing by itself.
   - **It plays** while the beat and a chord do, whether the player pressed the chord or Repeat plays it. It ends with
@@ -644,7 +662,7 @@ lengths of Bad Moon Rising are now confirmed, but it was not needed for this lis
 
 Jam can be recorded to a sound file. Tested in software only.
 
-- **The control** is pad 7 or 15 in the menu of dial 1, while Jam is the current mode: "Record" in cyan,
+- **The control** is pad 7 or 15 in the menu, while Jam is the current mode: "Record" in cyan,
   then "Stop recording" in white. Nothing else starts one.
 - **How:** everything Jam plays goes to FluidSynth as notes and settings. `tape.py` writes these down
   with the time of the sound card's clock. While recording, a thread (`recorder.py`) plays them on a second FluidSynth that has
@@ -679,7 +697,7 @@ Jam can be recorded to a sound file. Tested in software only.
   each style then have peaks at 0.36 to 0.44 of full scale, with and without the bass.
   Louder places are turned down 50 ms before they come, to 95% of full scale, and the volume rises again by 1 dB a second. So
   nothing clips, tested with 25 keys and every volume at full.
-- **It ends** with pad 7, another mode, a call that opens Call mode, a lost MiniLab or a normal stop. All but pad 7 end the music too, so nothing is
+- **It ends** with pad 7, another mode, a call that opens Call mode, a lost MiniLab or a normal stop, but not with Shift twice. All but pad 7 end the music too, so nothing is
   lost. If it went on in a call, the page would say "Recording", as if the call were recorded. Each start makes a new file. After a restart nothing records.
 - **It ends by itself** after 60 minutes, which is 690 MB, or when less than 1 GB is free on the disk, and does not start then either. The music
   goes on, and the page says why it ended.
@@ -689,6 +707,8 @@ Jam can be recorded to a sound file. Tested in software only.
   Jam until the next recording, elsewhere for a minute. There is no link, and the server never gives out the file.
 
 ### 4.3 Tracks
+
+It opens with pad 1 in the menu while Jam is the current mode, and the same pad goes back to Jam.
 
 Built without the voice (pad 13 and dial 8) and the parts (pad 15): those pads are dark, and their cards say "No voice yet" and "No chorus yet".
 Tested in software only: no player has tried it. A view over Jam (section 3.1) for building a song from layers. The player is a beginner, so
@@ -786,7 +806,7 @@ live version stays an open question in issue #123.
 
 **The steps**
 
-1. Hold dial 1, press pad 8 for Effects, then pad 2 for Tuning, and turn dial 1 to an input. It starts at "Off", and each input has the name that the desktop gives it.
+1. Tap Shift, press pad 8 for Effects, then pad 2 for Tuning, and turn dial 1 to an input. It starts at "Off", and each input has the name that the desktop gives it.
    Without an input, pad 13 of Tracks is dark and its card says "Choose an input in Effects".
 2. In Tracks, press pad 13. It waits for the next bar and records while the music plays. Another press ends the take on the nearest bar. A take is at most 16 bars, or as many whole bars as fit in 60 s.
 3. The page says "Tuning", and the take plays from the next time the round begins.
@@ -1393,11 +1413,17 @@ Each stage is usable on its own. The order can change after stage 1.
 | Pads 1-8 | Notes 36-43 on channel 10, with velocity and pressure |
 | Pads 9-16 | Controllers 22-29 on channel 1: 127 on press, 0 on release |
 | Bank button | SysEx `F0 00 20 6B 7F 42 02 00 00 2F vv F7`, `vv` = 7F on press, 00 on release. It does not say which bank is now active |
+| Shift | SysEx `F0 00 20 6B 7F 42 02 00 00 2E vv F7`, `vv` = 7F on press, 00 on release. Tried on 25 December 2026. A normal tap lasts about 0.7 s |
 | Dials 1-8 | Controllers 112, 74, 71, 76, 77, 93, 73, 75 |
 | Dials 9-16 | Controllers 114, 18, 19, 16, 17, 91, 79, 72 |
 | Clicks | Dial 1: controller 113. Dial 9: controller 115. 127 on press, 0 on release |
 | Strips | Pitch bend, and controller 1 for modulation |
 
+- **Shift has uses inside the MiniLab,** by [its manual](https://www.bax-shop.be/downloads/products/9000-0030-7769/minilab-mkii_manual_1_1_en.pdf) (version 1.1, sections 2.1, 3.2.1 and 4.2): while it is held, one pad lights up
+  to show the current memory, a pad recalls another of the 8 memories, and a key sets the MIDI channel of the keys. Fifthwheel cannot prevent
+  that. So it sends all lights again after each press and release of Shift.
+- **Fifthwheel expects memory 1.** By the manual, the MiniLab loads it when it gets power, and it cannot be overwritten. In it pads 1-8 play
+  notes and pads 9-16 control, like in the table above. That the real device was in memory 1 for this table was not written down, and the way back, Shift with the first pad, was not tried.
 - **Dials 1 and 9 are relative**, centred on 64. The other 14 are absolute, 0-127, and stop
   sending at the ends. The first reading only shows where a dial is. After that, value and dial
   each cover the same share of what is left, so nothing jumps and both reach the ends together.

@@ -51,7 +51,7 @@ TAPS_KEPT = 4
 KEY_COUNT = 25
 KEY_NAMES = [music.name(home) for home in range(music.HOME_MIN, music.HOME_MAX + 1)]
 VOLUMES = (3, 4, 5, 16)
-MENU_REPEAT, MENU_RECORD = 6, 7  # the pads in the menu of dial 1
+MENU_BASS, MENU_REPEAT, MENU_RECORD = 5, 6, 7  # the pads in the menu
 REPEAT_HIT = 25  # how hard repeated chords are played, softer than most melodies
 
 
@@ -155,19 +155,26 @@ class Jam:
         """Ends every sound, for a mode change, a lost device or shutdown."""
         if self.recorder:
             self.recorder.stop(time.monotonic())
+        self.stop_playing()
+        if not self.drums:
+            self.choose_drums(True)
+        self._press.release()
+        self.taps.clear()
+        self.forget_dials()
+
+    def stop_playing(self) -> None:
+        """Ends every sound, and nothing else: a recording goes on, and the loop keeps its layers.
+
+        Whatever is added to Jam and can sound must end here.
+        """
         self._stop_repeating()
         self.repeat.forget()
         self.loop.beat_ends(self.place)
         self.sound.silence()
         self.ringing, self.playing = None, False
         self.play_loop()
-        if not self.drums:
-            self.choose_drums(True)
         self.held.clear()
         self.chord_pad = None
-        self._press.release()
-        self.taps.clear()
-        self.forget_dials()
 
     def forget_dials(self) -> None:
         """They may be turned while Jam does not see it."""
@@ -213,10 +220,13 @@ class Jam:
     # The menu, and repeating
 
     def menu_pads(self) -> dict[int, PadState]:
-        """What Jam adds to the menu of dial 1."""
+        """What Jam adds to the menu."""
         on = self.repeat.on
         label = "Stop repeating" if on else "Repeat"
         pads = {
+            MENU_BASS: PadState(
+                "white" if self.bass else "cyan", "Beat", f"Bass: {'on' if self.bass else 'off'}"
+            ),
             MENU_REPEAT: PadState("white" if on else "cyan", "Chords", label),
         }
         if self.recorder:
@@ -228,6 +238,8 @@ class Jam:
     def press_menu(self, number: int) -> None:
         if number == MENU_RECORD and self.recorder:
             self.recorder.toggle(time.monotonic())
+        if number == MENU_BASS:
+            self.toggle_bass()
         if number == MENU_REPEAT:
             self.toggle_repeat()
 

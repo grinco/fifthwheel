@@ -108,11 +108,15 @@ class Lessons:
         self._go(PADS)
 
     def stop(self) -> None:
-        """Ends every sound. The song, the step and what is done stay."""
+        """The song, the step and what is done stay."""
+        self.stop_playing()
+        self.forget_dials()
+
+    def stop_playing(self) -> None:
+        """Ends every sound and the round."""
         self._go(self.step)
         self.sound.silence()
         self.held.clear()
-        self.forget_dials()
 
     def forget_dials(self) -> None:
         """They may be turned while Lessons does not see it."""

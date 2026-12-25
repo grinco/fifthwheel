@@ -8,6 +8,7 @@ from fifthwheel.device import (
     Key,
     MiniLab,
     Pad,
+    Shift,
     decode,
     light_message,
 )  # fmt: skip
@@ -39,6 +40,12 @@ def test_recording_presses_match_releases():
 def test_bank_button_presses_and_releases():
     seen = events("bank_and_mod.log")
     assert sum(isinstance(e, BankButton) for e in seen) == 24
+
+
+def test_shift_as_the_real_minilab_sends_it():
+    sent = "F0 00 20 6B 7F 42 02 00 00 2E 7F F7"
+    assert decode(list(bytes.fromhex(sent))) == Shift(True)
+    assert decode(list(bytes.fromhex(sent.replace("7F F7", "00 F7")))) == Shift(False)
 
 
 def test_details():

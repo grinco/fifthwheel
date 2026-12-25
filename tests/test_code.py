@@ -331,3 +331,12 @@ async def test_one_action_at_a_time(rig):
 
 def test_uses_the_real_terminal_by_default():
     assert Code(Jam(FakeSound())).sessions._alive is terminal.running
+
+
+def test_stopping_what_plays_ends_the_keys_and_keeps_what_is_armed(code):
+    code.handle(Key(67, 90), 0)
+    press(code, 9)
+    code.jam.sound.take()
+    code.stop_playing()
+    assert code.jam.sound.take() == [("key_off", 67), ("end_echo",)]
+    assert code.armed and not code.jam.held

@@ -6,7 +6,7 @@ function effectsTitle(state) {
   const pad = state.pad ?? 1;
   const hint = heard ? `Pad ${pad} turns it off, to compare.`
     : `You hear the normal sound. Pad ${state.all_on ? pad : 7} turns ${state.all_on ? "it" : "all effects"} on.`;
-  return el("div", "effects-title", el("h1", "", state.effect), el("strong", heard ? "effects-on" : "effects-off", heard ? "On" : state.on ? "On, but all effects are off" : "Off"), el("strong", "", state.curve_name), el("span", "", hint), el("span", "effects-back", "Back: hold dial 1, then pad 8"));
+  return el("div", "effects-title", el("h1", "", state.effect), el("strong", heard ? "effects-on" : "effects-off", heard ? "On" : state.on ? "On, but all effects are off" : "Off"), el("strong", "", state.curve_name), el("span", "", hint), el("span", "effects-back", "Back: tap Shift, then pad 8"));
 }
 
 const CURVE = { left: 80, right: 1190, top: 10, bottom: 300, most: 18 }; // dB at the top

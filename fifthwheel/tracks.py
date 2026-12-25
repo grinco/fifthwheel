@@ -18,7 +18,7 @@ COLOURS = {State.EMPTY: "cyan", State.CLOSING: "white", State.PLAYING: "white"} 
 
 class Tracks:
     name = "Tracks"
-    menu_pad = 5
+    menu_pad = 1  # the one of Jam, so that it goes to Tracks and back
 
     def __init__(self, jam: Jam) -> None:
         self.jam = jam
