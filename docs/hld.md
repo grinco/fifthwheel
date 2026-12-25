@@ -121,6 +121,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   - Jam: key, style, beat and its version, instrument, sticky or held chords, and dials 2-8 and 16.
   - Lessons: the song, the step, a tempo of the player's own, and the steps that are done.
   - Call: how many minutes before the end the meeting timer warns, not the length of a call.
+  - Focus timer: the two lengths. Never that it counts, so nothing starts by itself.
   - Not remembered: that anything played, the mode, any mute, and the microphone, calls, other apps
     and Claude sessions. A start is silent and opens Jam.
   - A song goes by title and artist, in small letters, so the list may change. Steps done stay in the file even when
@@ -255,10 +256,10 @@ says how long the call has lasted, and its warnings include the one before the p
 - Turning a dial never changes mute. Level and mute are separate settings
   in PipeWire. Mic level stops at 5%, so a live light never hides a silent mic.
 
-In Code only dials 1 and 5 are built. The page calls the others "Not used".
+In Code only dials 1, 2, 3 and 5 are built. The page calls the others "Not used".
 
-The focus timer in Code will count down on the page and play the alert sound at the end, then
-do the same for the break. The meeting timer in Call never makes a sound (section 6.4).
+The focus timer in Code (section 5.1) counts down on the page and marks each end with a soft sound.
+The meeting timer in Call never makes a sound (section 6.4).
 
 ## 4. Jam
 
@@ -613,6 +614,28 @@ a reason on the page at the first step that fails:
   each set, and at least 10 for the first and the last, once dial and value have met. Opening Code or the first move of the dial never changes the set.
 - **A mistake** in a prompt leaves only its pad empty, so the others keep their places. A line that cannot be read
   leaves out its set. The page shows the first mistake and how many more there are, and the log has all.
+
+### 5.1 Focus timer
+
+Dial 2 sets the focus: off, or 5 to 60 minutes. Dial 3 sets the break: 5 to 30 minutes. Both go in
+steps of 5. `focus.py` holds the logic, and Code hands it the two dials.
+
+- **There is no start button.** The countdown starts when dial 2 has rested for 2 s, and stops at once at 0.
+  When nothing counts, any touch of dial 2 starts it, also one that leaves the length as it is.
+- While a focus or its break counts, dial 2 starts a new focus only if it rests on another length. A
+  brush of the dial changes nothing.
+- Dial 3 also changes a break that has begun. Nothing ends while a dial is still turning.
+- **The break starts by itself** after the focus. After the break the timer waits, and the page says
+  how to start again.
+- **It goes on in every mode**, by the clock. The header shows it everywhere, and Code shows it
+  larger. While the computer sleeps, it stands still.
+- In a break the page suggests Jam or Lessons, in Code and Call. It never changes the mode.
+- **Two soft notes** mark each end: down for the focus, up for the break. They have a MIDI channel of
+  their own, so they touch neither held notes nor the beat nor the keys' instrument. Dial 16 is their
+  volume. Weighted for the ear, they are softer than a chord of Jam at the first volumes. Nobody has
+  judged them by ear yet.
+- **No sound** in a known Meet call, after the extension was lost in one, while Fifthwheel is muted,
+  and while a chord, a key or the beat sounds in Jam or Lessons. The page still shows the change.
 
 ## 6. Call
 

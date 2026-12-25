@@ -40,6 +40,8 @@ function draw(state) {
   $("mic").className = { live: "green", muted: "red", unknown: "off" }[mic];
   $("camera").textContent = camera && `Camera ${camera}`;
   $("camera").className = { on: "green", off: "red", unknown: "off" }[camera] ?? "";
+  $("focus-short").textContent = state.focus.short;
+  $("focus-hint").textContent = state.focus.hint;
   $("claude-news").textContent = state.claude?.news ?? "";
   $("claude-rest").textContent = state.claude?.rest ?? "";
   $("warnings").textContent = warnings.join(" ");
@@ -55,7 +57,7 @@ function draw(state) {
   const shown = state.menu ? "menu" : state.mode.toLowerCase();
   for (const section of document.querySelectorAll("main > section")) section.hidden = section.id !== shown;
   if (state.menu) drawMenu(state.menu);
-  else window[`draw${state.mode}`]($(shown), state.view);
+  else window[`draw${state.mode}`]($(shown), state.view, state.focus);
 }
 
 function setStatus(text, bad) {

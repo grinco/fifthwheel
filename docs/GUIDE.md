@@ -213,6 +213,7 @@ The next time Fifthwheel starts, these are as you left them:
 
 - **Jam:** key, style, beat and its version, tempo, instrument, sticky or held chords, and the other dials.
 - **Lessons:** the song, the step, your own tempo, and the ticks.
+- **Focus timer:** the minutes of focus and break. It never starts by itself.
 - **Fifthwheel's own volume,** dial 16.
 
 It always starts in Jam, with nothing playing and Fifthwheel not muted. A volume below 20% starts at 20%, so
@@ -306,6 +307,7 @@ Shows your Claude Code sessions, once you have [set it up](../README.md#claude-c
 | Pads 1-8 | One session each: working, needs you, done or error. Press to select it and show its window |
 | Pads 9-16 | Send a ready-made prompt to the selected session: press once to check, again within 3 seconds to send |
 | Dial 1 | Select a session |
+| Dials 2 and 3 | [Focus timer](#focus-timer): minutes of focus and of the break |
 | Dial 5 | Choose the set of prompts. There are two, and you can [add your own](#add-your-own-prompts) |
 
 A prompt is sent only when the session is done and nothing is typed there. If not, the page says why.
@@ -358,6 +360,28 @@ another set, add another `[[set]]` part below it.
 
 Nothing makes a sound or stops your music. In a Meet call the line is hidden, if you use the
 [Chrome extension](../fifthwheel/extension/README.md).
+
+### Focus timer
+
+It counts down while you work, and then a break. You need no Claude session for it.
+
+1. In Code, turn dial 3 to the minutes of the break, 5 to 30.
+2. Turn dial 2 to the minutes of focus, 5 to 60, and let go. It starts after 2 seconds.
+3. Go to any mode. The time left is at the top of the page.
+4. When the focus ends, you hear two soft notes, going down, and the break starts by itself. A good moment to
+   play: hold dial 1, then press pad 1 for Jam or pad 2 for Lessons.
+5. When the break ends, the two notes go up and the page says "Break over". To focus again, go to Code
+   and turn dial 2 a little.
+
+| To | Do this in Code |
+|---|---|
+| Stop it | Turn dial 2 all the way down, to "Off" |
+| Start afresh with another length | Turn dial 2 there and let go |
+| Make the break longer or shorter | Turn dial 3, also during the break |
+
+There is no sound while something plays in Jam or Lessons, while Fifthwheel is muted (dial 16), or in
+a Meet call. Fifthwheel knows about Meet calls only with the
+[Chrome extension](../fifthwheel/extension/README.md), and not about other calls: mute it there.
 
 ## When something is not right
 

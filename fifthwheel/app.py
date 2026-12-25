@@ -19,6 +19,7 @@ from .audio_mac import MacAudio
 from .call import DATA, Call, mute_if_left_open, watch_camera
 from .code import Code, work
 from .device import BankButton, DialAt, MiniLab, Pad, decode
+from .focus import BREAK
 from .jam import Jam
 from .lessons import Lessons
 from .meet import Link
@@ -133,6 +134,9 @@ class Fifthwheel:
             "pads": [{"number": n, **vars(p)} for n, p in sorted(self.pads().items())],
             "call": call,  # for the bar on every mode's page
             "claude": self.code.strip() if practising else None,
+            "focus": self.code.focus.view(
+                time.monotonic(), self.modes.current.name, bool(call["in_call"])
+            ),
             "lacks": system.MAC_LACKS if system.MAC else "",
             "connected": self.minilab.connected,
         }
@@ -161,6 +165,7 @@ class Fifthwheel:
         self.jam.restore(saved.part("jam"))
         self.lessons.restore(saved.part("lessons"))
         self.call.timer.restore(saved.part("call"))
+        self.code.focus.restore(saved.part("focus"))
         if wrong:
             log.warning("Not everything in %s could be used: %s", self._memory, ", ".join(wrong))
 
@@ -169,6 +174,7 @@ class Fifthwheel:
             "jam": self.jam.settings(),
             "lessons": self.lessons.settings(),
             "call": self.call.timer.settings(),
+            "focus": self.code.focus.settings(),
         }
         return json.dumps(settings, indent=1)
 
@@ -315,6 +321,7 @@ class Fifthwheel:
                 self._light_changed.set()
                 self._changed.set()
             self._follow_call()
+            self._follow_focus(now)
             # While Lessons counts, wake on the beat and not up to one pump after it.
             wait = self.lessons.due - time.monotonic()
             await asyncio.sleep(max(0, min(PUMP_SECONDS, wait)))
@@ -331,6 +338,19 @@ class Fifthwheel:
             self._changed.set()
         if self.mixer.pending:
             self._audio_changed.set()
+
+    def _follow_focus(self, now: float) -> None:
+        """The end of a focus or a break has a soft sound, where that disturbs nobody."""
+        ended = self.code.focus.tick(now)
+        if not ended:
+            return
+        jam, lessons = self.jam, self.lessons
+        playing = jam.playing or jam.ringing or jam.held
+        playing = playing or lessons.beat_from is not None or lessons.ringing or lessons.held
+        # `in_call` also after a lost extension, because the call may go on.
+        if not (playing or self.call.strip()["in_call"] or jam.muted):
+            self.synth.chime(rising=ended == BREAK)
+        self._refresh()
 
     async def _draw(self) -> None:
         while True:
