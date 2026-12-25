@@ -327,7 +327,7 @@ class Synth:
 
     def reverb(self, music: float, voice: float, size: float, brightness: float) -> None:
         shares = {
-            **dict.fromkeys((KEYS, *ECHO_CHANNELS), 1.0),
+            **dict.fromkeys((KEYS, *ECHO_CHANNELS, *LOOP_CHANNELS), 1.0),
             **dict.fromkeys((CHORDS, CHORD_PAD), reverb.CHORDS_SHARE),
             **dict.fromkeys((CHORD_ROOT, CHORD_PAD_ROOT), reverb.ROOT_SHARE),
             **dict.fromkeys(DRUM_CHANNELS.values(), reverb.DRUMS_SHARE),
