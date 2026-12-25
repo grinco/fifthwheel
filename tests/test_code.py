@@ -175,7 +175,8 @@ def test_on_a_mac_it_says_that_the_mac_is_why(monkeypatch):
     assert "on a Mac" in code.view()["ready"]
 
 
-def test_no_session_or_no_screen_window():
+def test_no_session_or_no_screen_window(monkeypatch):
+    monkeypatch.setattr("fifthwheel.system.MAC", False)  # also when this runs on a Mac
     code = Code(Sessions(lambda place: True))
     press(code, 1, 9, 9)
     assert "No session" in code.view()["message"]
