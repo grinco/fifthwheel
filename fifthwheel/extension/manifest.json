@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Fifthwheel for calls",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Lets the MiniLab mute you, switch the camera and leave in Google Meet and Slack huddles. Sends only button states and which site.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7WiAEErFqawuL0CYpPF7eVKI2AaB1CEThN65vZ6fYGOQrY6TxNyEZgc/A7laK1JDuDQuD7bFxwCVTA9gUkYfuWRdH16HOV9NCwhA8ro/M1ovyACVNkoF2zrvqZrrJ8U3idsCU/OVBtQIUptrrT/w+JSUGIWuxxnY6FUHtF80WfBZpvCE5gJYBzsdC/KjhoZ2D6Ar35HAxDqwqVvIQ7j82zXhK3st67OSHF0S3BASalKYvxXbMa8/8T8afomaTOvf49uVlYF8YElHIpIyta3vn/gFzWXj9uswiORHyQkbXFIHp39kcy+YBsEonCzwO1o9onEbRUiLHWEbvO25Y+Gu0wIDAQAB",
   "minimum_chrome_version": "116",
@@ -10,6 +10,10 @@
     "32": "icons/icon32.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Does Fifthwheel work?",
+    "default_popup": "popup.html"
   },
   "background": {
     "service_worker": "worker.js"

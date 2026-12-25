@@ -119,6 +119,13 @@ class Chrome:
         await self.ask("Page.navigate", tab.session, url=site + path)
         return tab
 
+    async def window(self):
+        """The page behind the extension's icon, in a tab."""
+        made = await self.ask("Target.createTarget", url=f"{meet.ORIGIN}/popup.html")
+        target = made["targetId"]
+        attached = await self.ask("Target.attachToTarget", targetId=target, flatten=True)
+        return Window(self, target, attached["sessionId"])
+
     async def workers(self):
         targets = (await self.ask("Target.getTargets"))["targetInfos"]
         return [
@@ -172,6 +179,20 @@ class Tab:
 
     async def close(self):
         await self.chrome.ask("Target.closeTarget", targetId=self.target)
+
+
+class Window(Tab):
+    async def text(self):
+        return await self.run("document.querySelector('main')?.innerText ?? ''")
+
+    async def says(self, *wanted, seconds=8.0):
+        """Waits until all of it is there, and gives the whole text."""
+        for _ in range(int(seconds / 0.05)):
+            text = (await self.text()).replace("\t", " ")
+            if all(part in text for part in wanted):
+                return text
+            await asyncio.sleep(0.05)
+        raise AssertionError(f"{wanted} is not in {text!r}")
 
 
 async def until_loaded(tab):
@@ -246,6 +267,7 @@ async def rig(unused_tcp_port, tmp_path):
     assert worker.count(":8765/") == 1
     (copy / "worker.js").write_text(worker.replace(":8765/", f":{unused_tcp_port}/"))
     rig = Rig()
+    rig.folder = copy
     chrome = await started_chrome(command, tmp_path, copy)
     try:
         await rig.start(chrome, unused_tcp_port)
@@ -646,3 +668,98 @@ async def test_a_huddle_and_a_meet_call(rig):
     await meet_tab.close()
     await until(lambda: (rig.link.calls, rig.link.site) == (1, "Slack"))
     assert not rig.link.lost
+
+
+# The window behind the extension's icon
+
+
+async def test_the_window_follows_a_call_and_names_a_missing_button(rig, monkeypatch):
+    heard, parse = [], meet.parse
+    monkeypatch.setattr(meet, "parse", lambda text: heard.append(json.loads(text)) or parse(text))
+    window = await rig.chrome.window()
+    tab = await rig.chrome.open("/lobby")
+    text = await window.says("Connected to Fifthwheel.", "Google Meet: no call found")
+    assert "Microphone" not in text
+    await tab.run("join()")
+    text = await window.says("Google Meet: a call is open")
+    for line in ("Microphone Muted", "Camera Off", "Raise hand Down", "Leave Found"):
+        assert line in text
+    assert "no call found" not in text
+
+    for name in ("mic", "camera", "hand"):
+        await tab.run(f"flip('{name}')")
+    await window.says("Microphone On", "Camera On", "Raise hand Raised")
+    await tab.run("get('hand').removeAttribute('aria-pressed')")
+    await window.says("Raise hand Found, but not clear if it is on")
+    await tab.run("get('hand').remove()")
+    await tab.run("add('camera', 'true')")
+    await window.says("Raise hand Not found", "Camera Found 2 times, so not used", "Microphone On")
+    await until(lambda: (rig.link.camera, rig.link.hand) == ("unknown", "unknown"))
+    await tab.run("get('leave').remove()")
+    await window.says("Google Meet: no call found", "may have changed its buttons")
+
+    # It only shows, and Fifthwheel hears no more than before.
+    assert await tab.run("presses") == {"mic": 0, "camera": 0, "hand": 0, "leave": 0}
+    assert await window.run("document.querySelectorAll('button, a, input, form').length") == 0
+    assert any(message["calls"] for message in heard)
+    for message in heard:
+        assert set(message) == {"calls"}
+        for call in message["calls"]:
+            assert set(call) == {"site", "mic", "camera", "hand"}
+
+
+async def test_the_window_while_something_is_not_running(rig):
+    await rig.call()
+    window = await rig.chrome.window()
+    await window.says("Connected to Fifthwheel.")
+    await rig.display.stop()
+    await window.says("Not connected to Fifthwheel. Is it running", "a call is open")
+    await rig.start(rig.chrome, rig.port)
+    await window.says("Connected to Fifthwheel.")
+
+    # The worker stops. The window says that it does not know, and then asks the new one.
+    (worker,) = await rig.chrome.workers()
+    await rig.chrome.ask("Target.closeTarget", targetId=worker)
+    await window.says("Checking...", seconds=0.4)  # sooner than anything connects again
+    await window.says("Connected to Fifthwheel.", "Microphone Muted")
+
+
+async def test_the_window_when_no_page_has_reported(rig):
+    """A tab from before the installation has no script until it is loaded again."""
+    ident = meet.ORIGIN.removeprefix("chrome-extension://")
+    await rig.chrome.ask("Extensions.uninstall", id=ident)
+    tab = await rig.chrome.open()
+    await until_loaded(tab)
+    await rig.chrome.ask("Extensions.loadUnpacked", path=str(rig.folder))
+    window = await rig.chrome.window()
+    assert "Checking..." in await window.says("e")  # its worker has just started
+    await window.says("No Google Meet or Slack tab has reported. If one is open, reload it.")
+    await asyncio.sleep(2.5)
+    assert not rig.link._outbox  # looking is no reason to connect, which would clear a warning
+    await rig.chrome.ask("Page.reload", tab.session)
+    await window.says("Connected to Fifthwheel.", "Google Meet: a call is open")
+    await tab.close()
+    await window.says("No Google Meet or Slack tab has reported.")
+
+
+async def test_the_window_in_a_huddle(rig):
+    window = await rig.chrome.window()
+    tab = await rig.huddle()
+    text = await window.says("Slack: a call is open", "Microphone Muted", "Raise hand Not in Slack")
+    assert "no call found" not in text  # although the Slack tab itself has none
+    await tab.run("get('camera').remove()")
+    await window.says("Camera Not found")
+    await rig.chrome.open()
+    text = await window.says("Google Meet: a call is open", "Slack: a call is open")
+    await tab.run("leave()")
+    await window.says("Slack: no call found", "Google Meet: a call is open")
+
+
+async def test_the_window_needs_no_permission(rig):
+    window = await rig.chrome.window()
+    await window.says("No Google Meet")
+    script = "chrome.permissions.getAll().then((all) => { granted = all }); 0"
+    await window.run(script)
+    await asyncio.sleep(0.3)
+    granted = await window.run("granted")
+    assert granted == {"origins": [f"{SLACK}/*", f"{MEET}/*"], "permissions": []}

@@ -272,6 +272,8 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
   button in Meet or Slack, so you see in the call that you are muted.
 - **This has never been tried in a real Meet call or a real huddle.** Keep the mouse ready the first time, and
   look at the call itself to see whether you are muted.
+- **Does it work?** Click the extension's icon in Chrome. It says whether Fifthwheel is connected, whether a call is
+  open, and which buttons it found.
 - **Slack must be in English.** In another language pad 1 mutes only your system microphone.
 - **Leave a huddle with pad 5 or Slack's Leave button.** If you only close its window, Fifthwheel takes that for the
   end of the call, even if the huddle goes on in the Slack tab. **Slack may then still hear you**, music comes back,

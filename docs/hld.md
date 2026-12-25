@@ -811,6 +811,15 @@ It is built and tested on made-up pages only. It has never been tried on a real 
   `fifthwheel --extension` prints its folder. Its manifest pins a `key`, so its id is the same on
   every install. It asks for no permissions beyond running on those two sites and in the empty
   windows that Slack opens.
+- **A click on its icon opens a small window** (`popup.html`) that says in words whether Fifthwheel is
+  connected, whether a call is open, and for each button whether it was found and its state. "Unknown" on
+  Fifthwheel's page does not say why; this does.
+  - It only shows: no buttons, nothing saved, no permission. The page script counts the buttons. The worker
+    does not pass that number on to Fifthwheel.
+  - Opening it does not connect the worker to Fifthwheel, because a new connection would clear the warning about a lost one.
+    So without a Meet or Slack tab it cannot say whether Fifthwheel runs.
+  - It cannot see a tab that was open before the installation, because that needs a permission. It
+    says that no tab has reported, and to reload it. While the worker starts, it says "Checking...".
 - **It is ready for the Chrome Web Store, but not in it.** `tools/pack_extension.py` makes the
   package, and [its page](CHROME-STORE.md) has the texts, the privacy policy and the owner's steps.
   The store gives its own key at the first upload. That key then replaces the pinned one, so that
@@ -1279,6 +1288,10 @@ where it is code.
 | Needs-you sound: a saved brightness of 0 makes the page black | Not so: 0 is the low end of the dial, which is 80%, with a test |
 | Needs-you sound: `/guitar` could get darker too | Not so: it has its own styles and script |
 | Needs-you sound: `call` also means a phone call in the code | Fixed: renamed |
+| Extension window: after a failed try it says "Not connected" and not "Looking" while it tries again | As meant: that is what the player can act on, and it changes within 2 s of a connection |
+| Extension window: "If one is open, reload it" also shows when no tab is open | As meant: without a permission it cannot tell, and the sentence says "if" |
+| Extension window: this design seems to say that Fifthwheel counts the buttons | Fixed |
+| Extension window: its help leaves out "Found 2 times" and "Not in Slack" | Fixed |
 | Mac login: installing it again shows a command that launchd refuses | Fixed: it first says to unload the old one, with a test |
 | Mac login: the remove command says "stopped" when nothing ran | Fixed, with a test |
 | Mac microphone: a device that does not say how many channels it has is left out, so "muted" could be wrong | Fixed: it counts, and is unknown |

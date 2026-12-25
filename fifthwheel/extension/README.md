@@ -35,11 +35,28 @@ reload the Meet and Slack tabs.
 folder. `flatpak info --show-permissions com.google.Chrome` lists what it sees. Any other Chrome can
 load the folder that `uv run fifthwheel --extension` prints, without a copy.
 
+## Does it work?
+
+Click the extension's icon in Chrome. If it is not there, click the puzzle piece and pin it. A small
+window says in words whether Fifthwheel is connected, whether a call is open, and for each button
+what its state is, or that it was not found. It follows every change while it is open, and only shows.
+
+| It says | Do this |
+|---|---|
+| "No Google Meet or Slack tab has reported" | Reload the tab. A tab from before the installation has no script yet |
+| "Not connected to Fifthwheel" | Start Fifthwheel |
+| "no call found", but you are in one | Reload the tab. If that does not help, the site may have changed its buttons |
+| "Not found", "Found 2 times", or "not clear if it is on" | The site has changed that button, and Fifthwheel does not press it. [Open an issue](https://github.com/grinco/fifthwheel/issues) and name the button |
+| "Not in Slack" | Nothing: Slack has no button for raising a hand |
+
 ## First real test in Meet
 
 Use a call with nobody else in it, or with one person who knows. Have the mouse ready.
 
 - [ ] In the lobby, Fifthwheel shows no call. After joining, it shows one.
+- [ ] After joining, click the extension's icon. It says that Fifthwheel is connected and a call is open, and
+      gives a state for the microphone and the camera. If not, stop here and note what it says. The hand may be
+      "not clear", see below.
 - [ ] Mute and camera match Meet, both when pressed on the pads and when clicked in Meet.
 - [ ] They still match after Meet has hidden its row of buttons, with the call in the small
       floating window, and while you present.
@@ -49,7 +66,9 @@ Use a call with nobody else in it, or with one person who knows. Have the mouse 
 - [ ] While holding to talk, stop Fifthwheel. Meet mutes.
 - [ ] With the Meet tab hidden behind another tab for ten minutes, unplug the MiniLab while
       holding to talk. Meet mutes within 3 s.
-- [ ] Raise hand works and matches. Leave works.
+- [ ] Raise hand works and matches. It may not: the [table below](#what-it-looks-for-in-meet) says why. The pad then
+      says "Unknown" and presses nothing, and the icon's window says "not clear if it is on". Note which.
+- [ ] Leave works.
 - [ ] With two calls open, mute acts on both and unmute does nothing.
 - [ ] Nothing stays unknown for longer than about 3 s.
 
@@ -59,6 +78,8 @@ Slack must be open in Chrome, in English. Use a huddle with nobody else in it, o
 who knows. Have the mouse ready.
 
 - [ ] In the window before "Start Huddle", Fifthwheel shows no call. After it, it shows one call, not two.
+- [ ] In the huddle, click the extension's icon in the Slack tab. It says "Slack: a call is open", with a state for the
+      microphone and the camera. If not, stop here and note what it says.
 - [ ] Mute and camera match Slack, both when pressed on the pads and when clicked in Slack.
 - [ ] Hold to talk opens the microphone, and letting go mutes. Try quick taps too.
 - [ ] While holding to talk, stop Fifthwheel. Slack mutes.
@@ -79,10 +100,10 @@ state is unknown and it is never pressed. All of it is in [meet.js](meet.js).
 
 | Button | Found by | State in | How sure |
 |---|---|---|---|
-| Leave, which also means "in a call" | `jsname="CQylAd"` | | Good: at least six other projects use it, with test pages in four languages |
-| Microphone | `jsname="hw0c9"` | `data-is-muted` | Fair: from [one other extension](https://github.com/ChrisRegado/streamdeck-googlemeet), last changed in July 2026 |
-| Camera | `jsname="psRWwc"` | `data-is-muted` | Fair: the same source |
-| Raise hand | `jsname="FpSaz"` | `aria-pressed` | Fair: the same source |
+| Leave, which also means "in a call" | `jsname="CQylAd"` | | Good: many projects use it, with test pages in four languages. Two saw it on the real page in autumn 2026 |
+| Microphone | `jsname="hw0c9"` | `data-is-muted` | Good: [one project](https://github.com/Eden7600/sound_snoofer/blob/main/openspec/changes/google-meet-controls/observations.md) measured it in a real call in October 2026, and [others](https://github.com/ChrisRegado/streamdeck-googlemeet) use it |
+| Camera | `jsname="psRWwc"` | `data-is-muted` | Good: the same sources |
+| Raise hand | `jsname="FpSaz"` | `aria-pressed` | The button is good. The state is doubtful: [streamdeck-googlemeet](https://github.com/ChrisRegado/streamdeck-googlemeet) reads it there, but [megingjord](https://github.com/ralphm/megingjord/blob/main/extension/meet.js) says in September 2026 that Meet does not use it. If so, the hand is unknown and never pressed |
 
 Meet's keyboard shortcuts are not used. They switch without showing which way.
 
