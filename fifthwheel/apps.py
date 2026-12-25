@@ -62,22 +62,27 @@ def quiet_in_calls(path: Path) -> bool:
     return _switch(path, "quiet_in_calls", "A call turns music and games down")
 
 
-def _switch(path: Path, name: str, on: str) -> bool:
-    """On, unless the file says false. A mistake elsewhere in the file does not change it."""
+def on_tablet(path: Path) -> bool:
+    """Whether the network may see the music pages. Off, unless the file says true."""
+    return _switch(path, "tablet", "The pages stay on this computer", usual=False)
+
+
+def _switch(path: Path, name: str, on: str, usual: bool = True) -> bool:
+    """As usual, unless the file says otherwise. A mistake elsewhere in the file does not change it."""
     try:
         with path.open("rb") as file:
-            wanted = tomllib.load(file).get(name, True)
+            wanted = tomllib.load(file).get(name, usual)
     except (OSError, ValueError):
-        return True  # load() says what is wrong with the file
+        return usual  # load() says what is wrong with the file
     if not isinstance(wanted, bool):
         log.error("%s: %s in %s can only be true or false", on, name, path)
-        return True
+        return usual
     return wanted
 
 
 def choose(config: dict[str, Any]) -> Apps:
     """Raises Mistake, in words for the player, when something is wrong."""
-    if unknown := set(config) - {"dials", "auto_call_mode", "quiet_in_calls", "calendar"}:
+    if unknown := set(config) - {"dials", "auto_call_mode", "quiet_in_calls", "calendar", "tablet"}:
         log.warning("Settings that Fifthwheel does not know: %s", ", ".join(sorted(unknown)))
     dials = config.get("dials", {})
     if not isinstance(dials, dict):

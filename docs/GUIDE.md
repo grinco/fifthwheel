@@ -329,6 +329,23 @@ The touch strips never do anything, because bending could turn a safe note into 
 Open <http://127.0.0.1:8765/guitar> on a second monitor or in a second window of the same computer.
 It shows the chord, its shape and the capo, large enough to read from a distance.
 In Lessons it shows the chords of the song, and what a bass can play on each beat as a tab.
+
+**On a tablet or a phone** in the same network. This is off until you turn it on:
+
+1. Put this at the top of `~/.config/fifthwheel/config.toml`, above any `[dials...]` section, and start Fifthwheel again:
+
+   ```toml
+   tablet = true
+   ```
+
+2. Click "Open to your network" at the bottom of the page, and scan the QR code with the tablet.
+3. Keep the page as a bookmark. The address stays the same until your computer gets another number in the network.
+
+The tablet shows Jam and Lessons, and nothing about calls, Claude Code or other apps. It cannot change anything. For the main page
+instead of the one for guitar and bass, remove `guitar` from the end of the address. Whoever has the address can look, so do not show
+the QR code in a call, and leave this off in a network of strangers.
+If the tablet finds nothing, a firewall may block port 8766.
+
 With a real bass player, turn off [the bass](#add-a-bass) of Fifthwheel. This page says "with bass" while it is on.
 
 ## Lessons

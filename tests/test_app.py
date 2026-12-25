@@ -106,6 +106,7 @@ async def running(
     calendar="",
     recordings=None,
     driver=None,
+    tablet=None,
 ):
     if not sound.SOUNDFONT.exists():
         pytest.skip("the sounds are not downloaded")
@@ -120,6 +121,7 @@ async def running(
         sound.Synth(driver=driver), audio, port, name, other_modes, data,
         songs=songs, prompts=prompts, calendar=calendar,
         recordings=recordings or Path(folder.name) / "Music",
+        tablet=tablet,
     )  # fmt: skip
     task = asyncio.create_task(app.run())
     try:

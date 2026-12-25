@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from . import memory, service, service_mac, system
-from .apps import APPS, Apps, auto_call_mode, config_file, describe, load, quiet_in_calls
+from .apps import APPS, Apps, auto_call_mode, config_file, describe, load, on_tablet, quiet_in_calls
 from .audio import DEFAULT_MIC, MIC, Audio, Desktop, Target
 from .audio_mac import MacAudio
 from .call import DATA, Call, mute_if_left_open, watch_camera
@@ -38,8 +38,9 @@ from .recorder import Recorder, music_folder
 from .server import Display
 from .sessions import Report
 from .setup import cannot_start, setup
+from .tablet import Tablet, public
 from .tracks import Tracks
-from .voice import Problem, Voice
+from .voice import Problem, State, Voice
 
 if TYPE_CHECKING:
     from .sound import Synth  # needs FluidSynth, which may be missing until after --setup
@@ -76,6 +77,7 @@ class Fifthwheel:
         prompts: Path | None = None,  # and the one with their own prompts for Code
         calendar: str = "",  # its secret address. "" leaves the next meeting out
         recordings: Path | None = None,  # the folder for them. None leaves recording out
+        tablet: int | None = None,  # the port for the network. None keeps the pages here
     ) -> None:
         self.synth = synth
         self.audio = audio
@@ -109,7 +111,8 @@ class Fifthwheel:
             [self.jam, self.lessons, self.call, self.code, *other_modes],
             [self.tracks, self.effects],
         )
-        self.display = Display(port, self.link, self._hear)
+        self.tablet = Tablet(tablet, data, self._refresh) if tablet else None
+        self.display = Display(port, self.link, self._hear, self.tablet)
         self._restore()
         self._remembered = self._settings()  # so that a start alone writes nothing
         self._write_failed = False
@@ -194,7 +197,13 @@ class Fifthwheel:
             "brightness": self.code.brightness.number / 100,
             "lacks": system.MAC_LACKS if system.MAC else "",
             "connected": self.minilab.connected,
+            "network": self.tablet.words() if self.tablet else "",
         }
+
+    def _recorded(self) -> bool:
+        """Whether a file or a sung take is being made now."""
+        sung = self.voice is not None and self.voice.state is State.RECORDING
+        return sung or (self.recorder is not None and self.recorder.on)
 
     def _recording(self) -> str:
         """What is recorded now, for every mode's page and for the page of the guitar."""
@@ -296,6 +305,8 @@ class Fifthwheel:
         if self.audio:
             await mute_if_left_open(self.audio, self.data)
         await self.display.start()
+        if self.tablet:
+            await self.tablet.start()
         log.info("Open http://127.0.0.1:%s", self.display.port)
         self._changed.set()
         async with asyncio.TaskGroup() as tasks:
@@ -305,6 +316,8 @@ class Fifthwheel:
             tasks.create_task(self._light())
             tasks.create_task(self._blink())
             tasks.create_task(self._draw())
+            if self.tablet:
+                tasks.create_task(self.tablet.run())
             tasks.create_task(self._remember())
             if not system.MAC:
                 tasks.create_task(watch_camera(self.call))
@@ -489,7 +502,10 @@ class Fifthwheel:
         while True:
             await self._changed.wait()
             self._changed.clear()
-            await self.display.show(self.view())
+            view = self.view()
+            if self.tablet:
+                self.tablet.put(public(view, self.modes.current.pads(), self._recorded()))
+            await self.display.show(view)
             await asyncio.sleep(PAGE_SECONDS)
 
     async def close(self) -> None:
@@ -510,6 +526,8 @@ class Fifthwheel:
             await asyncio.sleep(LIGHT_SECONDS)
         self.minilab.close()
         await self.display.stop()
+        if self.tablet:
+            await self.tablet.stop()
         self.synth.close()
 
 
@@ -540,6 +558,7 @@ async def serve(port: int) -> None:
         prompts=prompts,
         calendar=address(file),
         recordings=music_folder(),
+        tablet=port + 1 if on_tablet(file) else None,
     )
     running = asyncio.create_task(app.run())
     icon = None

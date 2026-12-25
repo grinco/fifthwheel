@@ -23,6 +23,7 @@ dependencies = [
     "pyfluidsynth>=1.4",
     "python-rtmidi>=1.5.8",
     "recurring-ical-events>=3.10",
+    "segno>=1.6",
 ]
 
 [project.urls]

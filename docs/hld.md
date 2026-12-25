@@ -51,6 +51,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
 | Calls | Talks to the extension, and falls back to system mute when no call can be controlled |
 | Next meeting | Reads the player's calendar, if asked to, and opens a meeting's link (section 6.6) |
 | Display | Serves two local pages, the main one and `/guitar`, and pushes state to them |
+| Tablet | Serves the music part of both to the home network, if the player turns it on (section 7) |
 | Tray | On Linux, an icon in the tray that opens the page in its own window and can quit |
 
 - **The page only displays.** It has no buttons and accepts no commands, so everything is
@@ -567,7 +568,7 @@ The menu, whether a view is open or not. While a call is open, pad 8, and pad 1 
   three metres away. The last chord stays after it stops, marked as stopped, until the key or
   style changes. A chord that rings on through such a change keeps the shape it was played with.
   In Lessons it shows the song (section 4.1).
-  It opens only on this computer; showing it on a tablet needs a security design first.
+  It opens on this computer, and on a tablet if the player allows it (section 7).
 
 ### 4.1 Lessons
 
@@ -600,7 +601,7 @@ Tested in software only: nobody has learned a song with it yet.
   it is pressed again. No chord sounds by itself. The player plays them on the pads or the keys, and the counter and the
   marked keys show what comes. Nothing is a mistake and no step gets a tick. The bass follows the song and not
   the player (`Sound.bass_song`), so a wrong chord never moves it. Every key sounds. The marked ones are the chord, as a
-  help: silent keys felt like a fault to the player here (issue #159). They stay in Jam and in the steps Root and Chords. Pads 13 and 14, a step, a song or a mode change also end it.
+  help: silent keys felt like a fault to the player here (issue #159). Outside Practice, keys stay silent as before. Pads 13 and 14, a step, a song or a mode change also end it.
 - **For a guitar and a bass** (issue #160), Lessons sends `stand` with its view: the chord now, the next one and the beats until
   it, the whole round, the guitar shape, and the line of Practice's bass as a tab. `/guitar` shows it in every step, and
   the main page shows the shape and the tab during Practice.
@@ -1538,7 +1539,7 @@ rules, timer and code as for Meet apply (`call.js`); only `slack.js` knows Slack
 
 ## 7. Safety and privacy
 
-- The server listens on 127.0.0.1 only and rejects requests with another `Host` or a
+- The server listens on 127.0.0.1 only (a tablet has [its own](#on-a-tablet)) and rejects requests with another `Host` or a
   foreign `Origin`. Hook requests must carry a custom header, which a web page cannot add
   without permission from the server.
 - The extension connects by WebSocket to the same address. The server accepts it only with
@@ -1608,6 +1609,31 @@ rules, timer and code as for Meet apply (`call.js`); only `slack.js` knows Slack
 - A hook request with any `Origin` is refused, even the page's own.
 - Setup (`uv run fifthwheel-hooks`) shows the change to `~/.claude/settings.json`, asks first, and
   keeps a backup.
+
+### On a tablet
+
+Issue #161. A tablet as a music stand needs the pages in the home network. `tablet = true` in `config.toml` turns that on. It is off
+otherwise, also when the file cannot be read.
+
+- **A server of its own** (`tablet.py`) listens on the next port, 8766. It has only the two pages, their files and their state.
+  The addresses of the extension and of the Claude Code sessions are not in it, so no mistake in a check can open them. The
+  first server still listens on 127.0.0.1 only.
+- **Only to look at.** Whatever a page sends is ignored, as on this computer.
+- **Only the music.** `public()` names what goes out: in Jam and Lessons the mode's own view, dials and pads, whether
+  the MiniLab is connected and whether a recording is being made. Something new on the page stays here until it is added there. In other modes the
+  tablet only hears "not in Jam or Lessons", because "Call" would say that the player is in one. The mixer and the views Tracks and
+  Effects can name apps and microphones, so they are left out too.
+- **A secret in the address,** 128 random bits. Any other address gets a 404. It is kept in the data folder in a file that only the
+  player can read, so the tablet can keep a bookmark. To make a new one, delete `tablet-address` there and start again.
+- **The address is shown only on `/tablet`** of this computer, with a QR code (made by `segno`, here). It is not on the main page and not in
+  the log, because the screen may be shared.
+- **Names are refused:** `Host` must be the number and port of the connection itself. A web page elsewhere that points its own name at this
+  computer would arrive with that name. `Origin` must be the same. Only addresses of private networks are served, and at most 8 pages at a time.
+- **The main page says it is on,** and how many pages are open.
+- **What is left:** it is plain http, so somebody who can listen in on the network can learn the address and see the music pages. That
+  is accepted for music in a home network. In a network of strangers, leave it off.
+- **The firewall** is the player's. Fifthwheel never changes it. Fedora Workstation lets this port through by default.
+- **A slow tablet** has a task of its own, so it never holds back the page here.
 
 ## 8. Stages
 
