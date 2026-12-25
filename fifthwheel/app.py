@@ -18,6 +18,7 @@ from .apps import APPS, Apps, auto_call_mode, config_file, describe, load, quiet
 from .audio import DEFAULT_MIC, MIC, Audio, Desktop, Target
 from .audio_mac import MacAudio
 from .call import DATA, Call, mute_if_left_open, watch_camera
+from .chain import follow_effects
 from .code import Code, work
 from .device import BankButton, DialAt, MiniLab, Pad, decode
 from .effects import Effects
@@ -269,6 +270,7 @@ class Fifthwheel:
                 tasks.create_task(self._mix(self.audio))
             if isinstance(self.audio, Audio):  # not on a Mac
                 tasks.create_task(follow_choice(self.call.output, self.audio, self._refresh))
+                tasks.create_task(follow_effects(self.effects, self.audio, self._refresh))
 
     async def _watch_device(self) -> None:
         while True:

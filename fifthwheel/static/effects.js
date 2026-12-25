@@ -2,11 +2,12 @@
 "use strict";
 
 function effectsTitle(state) {
-  const heard = state.on && state.all_on;
+  const failed = state.on && state.all_on && state.failed;
+  const heard = state.on && state.all_on && !failed;
   const pad = state.pad ?? 1;
-  const hint = heard ? `Pad ${pad} turns it off, to compare.`
+  const hint = failed ? "You hear the normal sound." : heard ? `Pad ${pad} turns it off, to compare.`
     : `You hear the normal sound. Pad ${state.all_on ? pad : 7} turns ${state.all_on ? "it" : "all effects"} on.`;
-  return el("div", "effects-title", el("h1", "", state.effect), el("strong", heard ? "effects-on" : "effects-off", heard ? "On" : state.on ? "On, but all effects are off" : "Off"), el("strong", "", state.curve_name), el("span", "", hint), el("span", "effects-back", "Back: hold dial 1, then pad 8"));
+  return el("div", "effects-title", el("h1", "", state.effect), el("strong", heard ? "effects-on" : "effects-off", failed ? "Does not work" : heard ? "On" : state.on ? "On, but all effects are off" : "Off"), el("strong", "", state.curve_name), el("span", "", hint), el("span", "effects-back", "Back: hold dial 1, then pad 8"));
 }
 
 const CURVE = { left: 80, right: 1190, top: 10, bottom: 300, most: 18 }; // dB at the top
@@ -19,7 +20,8 @@ function drawEffects(root, state) {
   const { left, right, top, bottom, most } = CURVE;
   const x = (at) => left + at * (right - left);
   const y = (gain) => (top + bottom) / 2 - (Math.max(-most, Math.min(most, gain)) / most) * ((bottom - top) / 2);
-  const heard = state.on && state.all_on;
+  const failed = state.on && state.all_on && state.failed;
+  const heard = state.on && state.all_on && !failed;
   const chart = svg("svg", { viewBox: "0 0 1200 356", role: "img",
     "aria-label": `Curve: ${state.bands.map((band) => `${band.name} ${band.gain} dB`).join(", ")}` });
   for (const [gain, text] of [[12, "+12 dB"], [0, "Flat"], [-12, "-12 dB"]]) {
@@ -36,5 +38,5 @@ function drawEffects(root, state) {
   root.replaceChildren(
     effectsTitle(state),
     chart,
-    el("p", "", state.message));
+    el("p", failed ? "effects-failed" : "", failed ? state.state : state.message));
 }
