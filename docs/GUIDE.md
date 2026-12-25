@@ -71,7 +71,9 @@ The menu has more pads. The other bank has the same ones, from 9 on:
 | 5, in Jam | [Bass](#add-a-bass) on or off |
 | 6, in Jam | [Repeats the chords](#let-the-chords-repeat), or stops that |
 | 7, in Jam | [Records what you play](#record-your-jam), or stops that |
-| 8 | Effects: [the equaliser](#the-equaliser), [a room or an echo](#add-a-room-or-an-echo), and back |
+| 8, in every mode | Effects: [the equaliser](#the-equaliser), [a room or an echo](#add-a-room-or-an-echo), [tuning for your voice](#sing-in-tune), and back |
+
+During a call in Meet or Slack, Tracks and Effects do not open, if you use the Chrome extension.
 
 **Shift, let go, then the pad.** Do not hold Shift while you press a pad or a key: the MiniLab then changes its own settings, and pads or keys
 may do the wrong thing or nothing. If that happened, hold Shift and press the first pad, to go back to memory 1 of the MiniLab. For the keys, hold Shift
@@ -81,6 +83,27 @@ and press the key marked 1. Or unplug the MiniLab and plug it in again, which al
 
 The menu closes by itself, and you stay in the mode you were in. The name of the mode is at the top
 left of the page.
+
+## Try the new things
+
+Ten steps, in this order. Each builds on the one before. If something goes wrong, tap Shift twice and go on from step 2.
+**The cards on the page tell you which pads you have.** If a pad does not do what its step says, press the bank button and try again.
+
+| | Do this | What you hear or see |
+|---|---|---|
+| 1 | In Jam, press the bank button, then the sixth pad, "Start beat". After a few bars, tap Shift twice | Drums. The first tap shows the menu, the second one stops the drums |
+| 2 | Tap Shift, then press the sixth pad, "Repeat" | Drums and chords that change by themselves. The page names the next chord |
+| 3 | Tap Shift, then press the fifth pad, "Bass: off" | Low notes join in. The line above the dials says "with bass" |
+| 4 | Tap Shift, then press the eighth pad, "Effects". With the bank for pads 1-8, press pad 3, "Reverb". If its card then says "Off", press it again. Play some keys | Each note fades away slowly, as in a room. Pad 3 turns it off and on, to compare |
+| 5 | Press pad 1, "Equaliser", until its card says "On". Press the bank button, then the second pad, "More bass". This is for Linux only | More bass in everything you hear, and all of it a little softer. The page shows the curve |
+| 6 | Tap Shift and press the first pad, "Jam". Do it again, now for "Tracks". With the bank for pads 9-16, press pad 12, "Loop: empty". Wait for "Loop: recording", play a short tune on the keys, and press pad 12 again | At the end of the bar, your tune comes round again by itself. The card says "Loop: playing" |
+| 7 | Press pad 15, "Verse" | The page counts the bars. Then a drum fill, and the chorus: other chords, busier drums. Your tune is silent, because it belongs to the verse |
+| 8 | Hold pad 15 until its card begins with "Song". Play along on the keys | The page says in how many bars the song begins. Then a whole song plays. The boxes on the page show the part you are in. It ends by itself, on one last chord |
+| 9 | Now your voice, on Linux only. **Put on headphones.** The top right of the page must say "Mic live": if not, tap dial 9. Tap Shift, then press the eighth pad, "Effects". With the bank for pads 1-8, press pad 2, "Tuning". Turn dial 1 slowly to your microphone | The page marks your microphone in the list, and the card of pad 2 says "On" |
+| 10 | Tap Shift and press the first pad, "Jam". Do it again, now for "Tracks". With the bank for pads 9-16, press pad 11, "Repeat", and then pad 13, "Voice: record". Sing when its card says "Voice: recording", and press it again in your last bar | The card says "Voice: tuning" for a second or two. With the next round you hear yourself, in tune. Pad 13 turns the voice off and on |
+
+If the chords stop, you pressed one of pads 1-6: do step 2 again. More about each: [repeating](#let-the-chords-repeat), [bass](#add-a-bass),
+[room and echo](#add-a-room-or-an-echo), [equaliser](#the-equaliser), [Tracks](#tracks-build-a-song-in-layers), [the song](#a-verse-a-chorus-and-a-whole-song) and [your voice](#sing-in-tune).
 
 ## Jam
 
@@ -202,9 +225,9 @@ Do the same again to turn the bass off. In [Tracks](#tracks-build-a-song-in-laye
 The files are in the folder **Fifthwheel inside your Music folder**. Each is named after the day and time it began, such as
 `Fifthwheel 2026-12-25 14.30.05.wav`. Open one with any music player, or drag it into GarageBand.
 
-- **Only Fifthwheel is recorded:** the chords, keys, drums, bass and loop. The microphone, a call, other apps and a real guitar
+- **Only Fifthwheel is recorded:** the chords, keys, drums, bass, loop and [the voice you sang in Tracks](#sing-in-tune). Else the microphone, a call, other apps and a real guitar
   in the room are not.
-- **The volume of dial 16 and the mute do not change the file.** Dials 3, 4 and 5 do, and dials 6 and 7 of Tracks.
+- **The volume of dial 16 and the mute do not change the file.** Dials 3, 4 and 5 do, and dials 6, 7 and 8 of Tracks.
 - **Going to another mode ends the recording,** and so does a call that opens Call mode, or unplugging the MiniLab. The file is
   saved each time. To go on, start a new one.
 - **It ends by itself after 60 minutes,** or when the disk is almost full. The page then says so. One minute takes
@@ -212,13 +235,15 @@ The files are in the folder **Fifthwheel inside your Music folder**. Each is nam
 
 ### Sing, in tune
 
+![Tracks while you sing: the page says Recording your voice, the card of pad 13 says Voice: recording, and drums, bass, chords and a loop play](images/voice.png)
+
 Fifthwheel records your voice with the beat, pulls each note into tune, and plays it round after round. This is for
 Linux. It records first and tunes afterwards, so you do not hear yourself changed while you sing.
 
 **Put on headphones.** Without them the microphone also hears the music.
 
 1. Tap Shift, then press pad 8 for Effects. Press pad 2 for **Tuning**.
-2. Turn dial 1 to your microphone. It is "Off" after every start.
+2. Turn dial 1 to your microphone. It is "Off" after every start. The top right of the page must say "Mic live": if not, tap dial 9.
 3. Tap Shift, then press pad 1 for Tracks. Press the bank button for pads 9-16, then pad 13. If the beat is off, it counts one bar first.
 4. Sing when the pad stops blinking. Press pad 13 again in your last bar. A take is at most 16 bars or a minute.
 5. After a second or two it plays with the next round.
@@ -230,6 +255,8 @@ Linux. It records first and tunes afterwards, so you do not hear yourself change
 - **The microphone is open only for the take.** Every page says "Recording your voice" while it is. A call, another program that uses a
   microphone, a muted microphone, another tempo or another mode ends the take, and the card says why.
 - When you record your jam, your voice is in it. What you really sang is saved next to it, as "voice 1", "voice 2" and so on.
+
+![The effect Tuning: a list of two inputs with the microphone chosen, the notes of the key, and the ready-made setting In tune](images/tuning.png)
 
 In Tuning:
 
@@ -384,8 +411,10 @@ chords, search the web for the title and "chords": they are the letters above th
 The next time Fifthwheel starts, these are as you left them:
 
 - **Jam:** key, style, beat and its version, tempo, instrument, sticky or held chords, bass on or off, and the other dials.
+- **Tracks:** the volumes of the bass, the loop and the voice, dials 6 to 8. Not the loop or the voice itself.
 - **Lessons:** the song, the step, your own tempo, and the ticks.
-- **Effects:** which are on, their settings, your own two curves of the equaliser, and the switch for all effects.
+- **Code:** the volume of its sound, and the brightness of the page.
+- **Effects:** which are on, their settings, but never the microphone you chose for your voice, your own two curves of the equaliser, and the switch for all effects.
 - **Focus timer:** the minutes of focus and break. It never starts by itself.
 - **Meeting timer:** how many minutes before the end it warns.
 - **Fifthwheel's own volume,** dial 16.
@@ -419,6 +448,15 @@ While you hold dial 9, a card says "On", "Muted" or "Idle". Idle means the app p
 so there is no volume to change. You can [choose other apps for dials 11-14](../README.md#choose-the-apps-for-dials-11-14).
 
 The top right of the page always says whether the microphone is live, muted or unknown.
+
+### Music at its own sample rate
+
+On Linux, your sound card can play each song at the rate it was made with, such as 44.1 or 96 kHz. After 5 seconds of silence, Fifthwheel lets
+the card go, so that PipeWire can change the rate for the next song. Fifthwheel never chooses a rate.
+
+- **It needs** PipeWire 1.6 or newer, more than one rate allowed in PipeWire's own settings, and a card that stays on while nothing plays.
+  Without that, all works as before, and the music is converted.
+- **Start the song when Fifthwheel has been silent for 5 seconds.** If it plays at the same time, the rate stays as it is.
 
 ## The equaliser
 
@@ -665,7 +703,8 @@ press pad 8), or in a call in Meet or Slack. Fifthwheel knows about those only w
 | Something does not stop | [Tap Shift twice](#stop-everything). For a note of the keys, pressing the same key again helps too |
 | Pads or keys do the wrong thing after Shift was held | [Go back to memory 1](#switch-modes) of the MiniLab |
 | A chord does not stop | Press its pad again. To have chords stop when you let go, tap dial 1 |
-| No sound at all | Turn up dials 16 and 10, and check that neither is muted. |
+| No sound at all | Turn up dials 16 and 10, and check that neither is muted |
+| Other apps have sound, but Fifthwheel has none | The sound system (PipeWire) was perhaps started again. [Start Fifthwheel again](../README.md#play) too |
 | On a Mac, another instrument sounds too | Quit GarageBand. It hears the MiniLab as well |
 | "Equaliser does not work" | The sound is normal meanwhile. Open Effects to read the reason. It may need PipeWire 1.4 and WirePlumber 0.5, or newer, or another sound device. If no app has any sound, WirePlumber may have stopped: log out and in again |
 | "Calendar not available" | Fifthwheel tries again by itself, after 1 to 30 minutes. If it stays, copy [the address](#the-next-meeting) again |
