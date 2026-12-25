@@ -37,15 +37,36 @@ def process(pid: int) -> Process | None:
 
 
 def place(env: Mapping[str, str]) -> dict[str, object] | None:
-    """Which process Claude is, and its GNU screen window if its keys go there."""
+    """Which process Claude is, and its GNU screen window or tmux pane if its keys go there."""
     pid = int(env.get("CLAUDE_PID") or os.getppid())
     claude = process(pid)
     if claude is None:
         return None
     found: dict[str, object] = {"pid": pid, "started": claude.started}
-    if claude.in_front and "STY" in env and "WINDOW" in env:
-        found |= {"sty": env["STY"], "number": int(env["WINDOW"])}
+    if claude.in_front:
+        found |= window(env, claude.parent)
     return found
+
+
+def window(env: Mapping[str, str], above: int) -> dict[str, object]:
+    """The window or pane, or nothing. `above` is the process that started Claude.
+
+    GNU screen can run inside tmux, or tmux inside GNU screen, and then both are in `env`. Keys
+    reach Claude through the inner one, which is the first one above it.
+    """
+    windows: dict[int, dict[str, object]] = {}  # by the process number of its server
+    with contextlib.suppress(KeyError, ValueError):
+        session = env["STY"]
+        windows[int(session.partition(".")[0])] = {"sty": session, "number": int(env["WINDOW"])}
+    with contextlib.suppress(KeyError, ValueError):
+        socket_path, server, _ = env["TMUX"].rsplit(",", 2)
+        pane = int(env["TMUX_PANE"].removeprefix("%"))
+        if socket_path.startswith("/") and socket_path.isprintable():
+            windows[int(server)] = {"tmux": socket_path, "number": pane}
+    while windows and above > 1 and above not in windows:
+        found = process(above)
+        above = found.parent if found else 0
+    return windows.get(above, {})
 
 
 def report(event: Mapping[str, object], env: Mapping[str, str]) -> dict[str, object]:

@@ -166,8 +166,8 @@ class Code:
     def _show(self, session: Session) -> None:
         if self.request and self.request.text:
             self.message = "Selected. Still sending the last action"
-        elif not session.place or not session.place.sty:
-            self.message = "Its window cannot be shown: it is not in a GNU screen window"
+        elif not session.place or not session.place.window:
+            self.message = "Its window cannot be shown: it is not in GNU screen or tmux"
         else:
             self._ask(Request(session.id, session.folder, session.place))
 
@@ -184,8 +184,8 @@ class Code:
             session = self.sessions.find(self.selected or "")
             if session is None:
                 self.message = "Not sent. No session is selected"
-            elif not session.place or not session.place.sty:
-                self.message = "Not sent. It is not in a GNU screen window"
+            elif not session.place or not session.place.window:
+                self.message = "Not sent. It is not in GNU screen or tmux"
             else:
                 request = Request(session.id, session.folder, session.place, text)
                 if why := self._refusal(request):
@@ -233,7 +233,7 @@ class Code:
         """The folder, with the window's number when two sessions share the folder."""
         same = [s for s in self.sessions.pads.values() if s.folder == session.folder]
         folder = session.folder or "No name"
-        if len(same) > 1 and session.place and session.place.sty:
+        if len(same) > 1 and session.place and session.place.window:
             return f"{folder} {session.place.number}"
         return folder
 
@@ -249,7 +249,7 @@ class Code:
             role = f"{state}, selected" if self._chosen(session) else state
             pads[number] = PadState(colour, role, self._name(session), blink)
         chosen = self.sessions.find(self.selected or "")
-        ready = chosen and chosen.place and chosen.place.sty and chosen.state(self.now) == DONE
+        ready = chosen and chosen.place and chosen.place.window and chosen.state(self.now) == DONE
         for number, label in enumerate(ACTIONS[self._set_name], start=PADS + 1):
             if self.armed and self.armed.pad == number:
                 pads[number] = PadState("yellow", "Armed", f"{label}? Again", True)
@@ -278,7 +278,7 @@ class Code:
             ],
             "armed": {
                 "label": armed.label, "text": armed.request.text, "to": armed.request.folder,
-                "window": f"GNU screen window {armed.request.place.number}",
+                "window": armed.request.place.window,
             } if armed else None,
             "message": self.message,
             "dials": self.dial_view(),

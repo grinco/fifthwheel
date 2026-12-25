@@ -20,7 +20,15 @@ class Place:
     pid: int
     started: int
     sty: str = ""  # the GNU screen session, or "" outside one
-    number: int = 0  # of the window when Claude started; the user may have moved it since
+    number: int = 0  # of the tmux pane, or of the GNU screen window when Claude started
+    tmux: str = ""  # the socket of the tmux server, or "" outside one
+
+    @property
+    def window(self) -> str:
+        """In words for the page, or "" when nothing can be typed there."""
+        if self.tmux:
+            return f"tmux pane {self.number}"
+        return f"GNU screen window {self.number}" if self.sty else ""
 
 
 @dataclass(frozen=True)
@@ -61,13 +69,14 @@ def _read_place(data: object) -> Place | None:
         return None
     if isinstance(data, dict):
         pid, started = data.get("pid"), data.get("started")
-        sty, number = data.get("sty", ""), data.get("number", 0)
+        sty, number, tmux = data.get("sty", ""), data.get("number", 0), data.get("tmux", "")
         if (
             isinstance(pid, int) and isinstance(started, int) and isinstance(number, int)
             and isinstance(sty, str) and re.fullmatch(r"(\d+\.[\w.-]{1,100})?", sty)
-            and 0 < pid < 2**31 and number >= 0
+            and isinstance(tmux, str) and re.fullmatch(r"(/[^\x00-\x1f\x7f]{1,106})?", tmux)
+            and 0 < pid < 2**31 and number >= 0 and not (sty and tmux)
         ):  # fmt: skip
-            return Place(pid, started, sty, number)
+            return Place(pid, started, sty, number, tmux)
     raise ValueError("place")
 
 

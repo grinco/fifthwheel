@@ -171,9 +171,9 @@ def test_no_session_or_no_screen_window():
     assert "No session" in code.view()["message"]
     code.hear(Report("Stop", "x", "x", place=Place(1, 1)), 0)
     press(code, 9, 9)
-    assert "not in a GNU screen window" in code.view()["message"]
+    assert "not in GNU screen or tmux" in code.view()["message"]
     press(code, 1)
-    assert "not in a GNU screen window" in code.view()["message"]
+    assert "not in GNU screen or tmux" in code.view()["message"]
     assert code.request is None
 
 

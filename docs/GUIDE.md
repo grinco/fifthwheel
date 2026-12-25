@@ -181,6 +181,9 @@ Shows your Claude Code sessions, once you have [set it up](../README.md#claude-c
 
 A prompt is sent only when the session is done and nothing is typed there. If not, the page says why.
 
+Showing the window and sending prompts work for sessions that run in tmux or GNU screen 5. In tmux,
+leave copy mode first (press `q`).
+
 ### Practise while Claude works
 
 1. Give Claude something to do. If you send it with a pad, wait until the page says "Sent": leaving Code

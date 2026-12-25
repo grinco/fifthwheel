@@ -70,11 +70,33 @@ async def test_script_finds_claude_without_being_told(door):
     assert heard[0].folder == "shop"
 
 
-def test_window_counts_only_when_claude_is_in_front(monkeypatch):
-    env = {"STY": "5.desk", "WINDOW": "3", "CLAUDE_PID": "7"}
-    for in_front, sty in ((True, "5.desk"), (False, "")):  # False: `claude -p` in a script
-        monkeypatch.setattr(hook, "process", lambda pid, f=in_front: hook.Process(1, 70, "x", f))
-        assert read_report({**GOOD, "place": hook.place(env)}).place.sty == sty
+IN_BOTH = {"STY": "5.desk", "WINDOW": "3", "TMUX": "/tmp/a, b,6,0", "TMUX_PANE": "%4"}
+IN_SCREEN, IN_TMUX = Place(7, 70, "5.desk", 3), Place(7, 70, "", 4, "/tmp/a, b")
+
+
+@pytest.mark.parametrize(
+    ("parents", "in_front", "env", "place"),
+    [
+        ({7: 8, 8: 5, 5: 1}, True, {}, IN_SCREEN),  # process 7 is Claude, and 8 its shell
+        ({7: 8, 8: 6, 6: 1}, True, {}, IN_TMUX),
+        ({7: 6, 6: 5, 5: 1}, True, {}, IN_TMUX),  # the inner one gets the keys
+        ({7: 5, 5: 6, 6: 1}, True, {}, IN_SCREEN),
+        ({7: 8, 8: 6, 6: 1}, False, {}, Place(7, 70)),  # `claude -p` in a script
+        ({7: 8, 8: 1}, True, {}, Place(7, 70)),  # started from a window, but elsewhere now
+        ({7: 8}, True, {}, Place(7, 70)),  # its shell is gone
+        ({7: 6, 6: 1}, True, {"TMUX": "relative,6,0"}, Place(7, 70)),
+        ({7: 6, 6: 1}, True, {"TMUX": "/a\nb,6,0"}, Place(7, 70)),
+        ({7: 6, 6: 1}, True, {"TMUX": ""}, Place(7, 70)),
+        ({7: 6, 6: 1}, True, {"TMUX_PANE": "x"}, Place(7, 70)),
+    ],
+)
+def test_reports_the_window_that_claudes_keys_come_from(monkeypatch, parents, in_front, env, place):
+    def process(pid):
+        return hook.Process(parents[pid], 70, "x", in_front) if pid in parents else None
+
+    monkeypatch.setattr(hook, "process", process)
+    found = hook.place({**IN_BOTH, "CLAUDE_PID": "7", **env})
+    assert read_report({**GOOD, "place": found}).place == place
 
 
 @pytest.mark.parametrize("event", [b"not json", b"", b"[]", b"{}"])
