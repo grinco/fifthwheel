@@ -4,12 +4,16 @@ import asyncio
 import json
 from collections.abc import Awaitable, Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from aiohttp import WSMsgType, web
 
 from . import hook, meet
 from .events import receiver
 from .sessions import Report
+
+if TYPE_CHECKING:
+    from .tablet import Tablet
 
 STATIC = Path(__file__).parent / "static"
 HEADERS = {
@@ -38,6 +42,7 @@ FILES = {
     "/tracks.css": "tracks.css",
     "/effects.css": "effects.css",
     "/app.js": "app.js",
+    "/tablet.css": "tablet.css",
     "/app.webmanifest": "app.webmanifest",  # with it, a browser can install the page as an app
     "/icon.svg": "icon.svg",
     "/icon-192.png": "icon-192.png",
@@ -52,10 +57,12 @@ class Display:
         port: int,
         link: meet.Link | None = None,
         hear: Callable[[Report], None] | None = None,
+        tablet: "Tablet | None" = None,
     ) -> None:
         self.port = port
         self.link = link  # None leaves the Chrome extension out
         self.hear = hear  # None leaves the Claude Code sessions out
+        self.tablet = tablet  # None when the pages are only for this computer
         self._latest = "{}"
         self._pages: set[web.WebSocketResponse] = set()
         self._runner: web.AppRunner | None = None
@@ -69,12 +76,18 @@ class Display:
             app.router.add_get(meet.PATH, self.link.handle)
         if self.hear:
             app.router.add_post(hook.PATH, receiver(self.hear))
+        if self.tablet:
+            app.router.add_get("/tablet", self.tablet.show_address)
+            app.router.add_get("/tablet.svg", self.tablet.show_code)
         return app
 
     async def start(self) -> None:
+        await self._listen("127.0.0.1")
+
+    async def _listen(self, host: str) -> None:
         self._runner = web.AppRunner(self.app(), access_log=None)
         await self._runner.setup()
-        await web.TCPSite(self._runner, "127.0.0.1", self.port).start()
+        await web.TCPSite(self._runner, host, self.port).start()
 
     async def stop(self) -> None:
         for page in list(self._pages):
@@ -124,9 +137,10 @@ class Display:
     async def _state(self, request: web.Request) -> web.StreamResponse:
         if "Origin" not in request.headers:
             raise web.HTTPForbidden
-        page = web.WebSocketResponse(heartbeat=20)
+        page = web.WebSocketResponse(heartbeat=20, max_msg_size=4096)
         await page.prepare(request)
         self._pages.add(page)
+        self._pages_changed()
         try:
             await page.send_str(self._latest)
             async for message in page:  # whatever a page says is ignored
@@ -134,4 +148,8 @@ class Display:
                     break
         finally:
             self._pages.discard(page)
+            self._pages_changed()
         return page
+
+    def _pages_changed(self) -> None:
+        """A page opened or closed. Only the one for the network says how many there are."""

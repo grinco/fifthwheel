@@ -30,6 +30,10 @@ function fromJam(jam) {
 
 function draw(state) {
   const stand = { Jam: () => fromJam(state.view), Lessons: () => state.view.stand }[state.mode]?.();
+  if (state.away) { // on a tablet, which does not hear what else goes on
+    say("Not in Jam or Lessons", "The chords come back here by themselves.");
+    return;
+  }
   if (!stand) {
     say(`${state.mode} mode`, `The chords come back here in Jam and Lessons. ${state.recording}`);
     return;
@@ -64,7 +68,7 @@ function draw(state) {
 let lost = false;
 
 function connect() {
-  const socket = new WebSocket(`ws://${location.host}/state`);
+  const socket = new WebSocket(new URL("state", location.href).href.replace(/^http/, "ws"));
   socket.onmessage = (event) => draw(JSON.parse(event.data));
   // Fifthwheel was restarted, maybe as a newer version with a different page.
   socket.onopen = () => lost && location.reload();

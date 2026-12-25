@@ -32,17 +32,19 @@ function drawMenu(pads) {
 }
 
 function draw(state) {
+  if (state.away) setStatus("Not in Jam or Lessons now. This page comes back by itself", false); // on a tablet
   if (!state.mode) return;
-  document.documentElement.style.setProperty("--brightness", state.brightness);
+  document.documentElement.style.setProperty("--brightness", state.brightness ?? 1);
   setStatus(state.connected ? "MiniLab connected" : "MiniLab not found. Plug it in.", !state.connected);
-  const { mic, camera, warnings } = state.call;
-  $("call-time").textContent = state.call.timer;
-  $("mic").textContent = `Mic ${mic}`;
-  $("mic").className = { live: "green", muted: "red", unknown: "off" }[mic];
+  // A tablet gets only the music, so all the rest may be missing.
+  const { mic, camera, timer = "", warnings = [] } = state.call ?? {};
+  $("call-time").textContent = timer;
+  $("mic").textContent = mic && `Mic ${mic}`;
+  $("mic").className = { live: "green", muted: "red", unknown: "off" }[mic] ?? "";
   $("camera").textContent = camera && `Camera ${camera}`;
   $("camera").className = { on: "green", off: "red", unknown: "off" }[camera] ?? "";
-  $("focus-short").textContent = state.focus.short;
-  $("focus-hint").textContent = state.focus.hint;
+  $("focus-short").textContent = state.focus?.short;
+  $("focus-hint").textContent = state.focus?.hint;
   $("next-meeting").textContent = state.next_meeting ?? "";
   $("claude-news").textContent = state.claude?.news ?? "";
   $("claude-rest").textContent = state.claude?.rest ?? "";
@@ -60,6 +62,9 @@ function draw(state) {
   $("active-effects").textContent = state.effects;
   $("lacks").textContent = state.lacks; // on a Mac, in place of the hints about dial 9
   $("lacks").hidden = !state.lacks;
+  $("network").hidden = !state.network;
+  $("network").firstChild.textContent = state.network;
+  if (state.network) $("network").firstChild.href = "tablet"; // only then there is such a page
   for (const hint of document.querySelectorAll("#hints .mixer")) hint.hidden = Boolean(state.lacks);
   // A view that lies over the mode, such as Effects, has a section and a script like a mode.
   const name = state.over?.name ?? state.mode;
@@ -78,7 +83,7 @@ function setStatus(text, bad) {
 let lost = false;
 
 function connect() {
-  const socket = new WebSocket(`ws://${location.host}/state`);
+  const socket = new WebSocket(new URL("state", location.href).href.replace(/^http/, "ws"));
   socket.onmessage = (event) => draw(JSON.parse(event.data));
   // Fifthwheel was restarted, maybe as a newer version with a different page.
   socket.onopen = () => lost && location.reload();
