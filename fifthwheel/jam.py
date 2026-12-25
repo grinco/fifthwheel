@@ -158,8 +158,8 @@ class Jam:
             self.recorder.stop(time.monotonic())
         self.keep_up()
         self._stop_repeating()
-        self._forget_rounds()
         self.loop.beat_ends(self.place)
+        self._forget_rounds()
         self.sound.silence()
         self.ringing, self.playing = None, False
         self.play_loop()
@@ -388,10 +388,11 @@ class Jam:
             if self.repeat.on:  # what plays by itself also ends with the beat
                 self._stop_repeating()
                 self._end_chord()
-            self._forget_rounds()
             if self.playing:
                 self._stop_beat()
+                self._forget_rounds()
             else:
+                self._forget_rounds()
                 self.start_beat()
         elif number == PAD_TAP:
             self._tap(now)
@@ -402,10 +403,11 @@ class Jam:
     def start_beat(self, count_in: int = 0) -> None:
         """Also starts the loop, if there is one. The clicks are for playing a new one in time."""
         self.playing = True
-        self.loop.beat_starts()
         if self.parts.used:
             self.parts.beat_starts(self.style.name)
             self.sound.arrange(self._section)
+        else:
+            self.loop.beat_starts()
         self.play_loop()
         self.sound.beat_start(self._pattern, self.bpm, count_in)
 
@@ -418,6 +420,8 @@ class Jam:
         """The next beat has other bars. A song of two parts keeps its chords all the same."""
         for part in self.parts.both:
             part.repeat.forget(keep=self.parts.used)
+            if self.parts.used:  # now, while the loop still knows where the round was
+                part.begin(0, self.style.name)
 
     def choose_drums(self, on: bool) -> None:
         self.drums = on
@@ -436,7 +440,7 @@ class Jam:
 
     def turn_part(self) -> None:
         """To the other part: at once while nothing plays, or when the round is over."""
-        self.parts.used = True
+        self._use_parts()
         if not self.playing:
             self.parts.choose(self.parts.other)
             self.sound.beat_change(self._pattern, self.bpm)
@@ -448,7 +452,7 @@ class Jam:
 
     def play_song(self) -> None:
         """Verse, verse, chorus and so on. It stops by itself."""
-        self.parts.used = True
+        self._use_parts()
         if not self.playing:
             self.parts.choose(self.parts.verse)
             self._start_repeating()
@@ -459,6 +463,12 @@ class Jam:
                 self._start_repeating()
             self.parts.play(self.place, self.style.name)
         self._parts_changed()
+
+    def _use_parts(self) -> None:
+        if not self.parts.used:
+            self.parts.used = True
+            if not self.playing:
+                self._forget_rounds()
 
     def leave_song(self) -> None:
         self.parts.leave()

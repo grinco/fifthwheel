@@ -777,7 +777,8 @@ style and all dials are shared. A voice for each part comes when section 4.4 is 
 - **The first time, the chorus is ready-made for the style:** another round of chords and the busier beat. In the chorus, chords and drums are hit harder, for
   2 dB more, because a chorus that is no bigger than its verse does not feel like one. If reverb is on, the chords get 1.4 times as much of it, up to the
   most there is. The bass, drums and loop do not.
-- **A part begins at its own beginning:** the first chord of its round, the first bar of its loop and the first bar of its beat. No note of a loop lasts into the other part.
+- **A part begins at its own beginning:** the first chord of its round and the first bar of its beat. Its loop comes along, so that each note is over the same chord as when it was played, also after a stop of
+  the beat. A loop that was recorded from the second bar of the round begins there again, and its last bar is heard before that. No note of a loop lasts into the other part.
 - **To make a part your own:** play other chords in it and press pad 11, record a loop with pad 12, or press the pad of the beat in Jam. Undo and clear with pad 16
   touch only the part that is heard. A recording or a layer that is on when the part changes ends there and is kept. One that waits for that very bar begins in the
   new part.
@@ -804,11 +805,11 @@ style and all dials are shared. A voice for each part comes when section 4.4 is 
   | Folk | F C G Am | [IV I V vi](https://en.wikipedia.org/wiki/I%E2%80%93V%E2%80%93vi%E2%80%93IV_progression), in the chorus of some songs there. The same chords as the verse, from another place |
   | Rock | A♭5 B♭5 C5 C5 | [♭VI ♭VII I](https://viva.pressbooks.pub/openmusictheory/chapter/modal-schemas/), a way to end on the home chord |
   | Blues | F7 F7 C7 C7, G7 F7 C7 G7 | [Eight-bar blues](https://en.wikipedia.org/wiki/Eight-bar_blues), as in "Mary Had a Little Lamb" by Buddy Guy |
-  | Country | F C G7 C | [IV I V I](https://www.guitartabs.cc/tabs/w/woody_guthrie/this_land_is_your_land_tab.html), as in "This Land Is Your Land" |
+  | Country | F C G7 C | [IV I V I](https://goodguitarist.com/this-land-is-your-land-guitar-tutorial), as in the verse and chorus of "This Land Is Your Land", which has two bars of each |
   | Funk | E♭maj7 B♭ Cm7 Cm7 | [♭III ♭VII i](https://www.jeffreypepperrodgers.com/blog/songwriting-lesson-chord-progressions-in-minor-keys), as in the chorus of "Another Brick in the Wall", whose verse is i and IV like ours |
   | Jazz | Cmaj7 Am7 Dm7 G7 | [I vi ii V](https://en.wikipedia.org/wiki/Turnaround_(music)), the usual turnaround |
 
-  Only the source for Blues gives the bars. The other lengths, and the sevenths in Funk, are our own choice.
+  Only the sources for Blues and Country give the bars, and Country is half as long here. The other lengths, and the sevenths in Funk, are our own choice.
 
 ### 4.4 Voice
 

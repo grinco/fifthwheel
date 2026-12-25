@@ -17,9 +17,9 @@ from fifthwheel import reverb, sound
 from fifthwheel.beats import BEATS, DRUMS
 from fifthwheel.device import DialTurn, Key, Pad
 from fifthwheel.jam import Jam
-from fifthwheel.loop import State
+from fifthwheel.loop import Heard, State
 from fifthwheel.loop_sound import LOOP_CHANNELS
-from fifthwheel.parts import Section
+from fifthwheel.parts import Section, louder
 from fifthwheel.repeat import READY_CHORUS
 from fifthwheel.styles import STYLES
 from fifthwheel.tracks import Tracks
@@ -311,13 +311,53 @@ def test_a_pad_in_the_moment_of_the_change_is_for_the_new_part(tracks, number):
         assert parts.next is parts.verse and parts.change == 32
 
 
+@pytest.mark.parametrize("stops", [False, True])
+def test_a_loop_comes_back_over_the_same_chords(tracks, stops):
+    """It was recorded from the second bar of the round."""
+    jam = tracks.jam
+    verse_round(tracks)
+    at(tracks, 19)
+    press(tracks, 12)
+    for bar in range(4):
+        play(tracks, 21 + 4 * bar, (62, 64, 67, 69)[bar])
+    press(tracks, 12)
+    at(tracks, 37)
+
+    def over_the_round(start):
+        """The notes of the loop, and in which half beat of the round each begins."""
+        halves = range(2 * start, 2 * start + 32)
+        return [(half - 2 * start, n.key) for half in halves for n in jam._loop_notes(half)]
+
+    before = over_the_round(48)
+    assert [key for _, key in before] == [69, 62, 64, 67]
+    if stops:
+        press(tracks, 15)
+        press(tracks, 14)
+        jam.stop()
+        at(tracks, None)
+        hold(tracks)
+        at(tracks, 0)
+        assert jam.parts.place == 0
+        assert over_the_round(0) == before
+        assert jam.loop.bar(0.5) == 4
+        at(tracks, 16)
+        assert over_the_round(16) == before
+        return
+    press(tracks, 15)
+    at(tracks, 48)
+    press(tracks, 15)
+    assert jam.parts.change == 64 and over_the_round(64) == before
+    at(tracks, 64)
+    assert over_the_round(64) == before and jam.loop.bar(64) == 4 and jam.loop.bar(68) == 1
+
+
 def test_a_loop_begins_with_its_first_bar_when_its_part_comes_back(tracks):
     jam = tracks.jam
     verse_round(tracks)
     at(tracks, 15.9)
     press(tracks, 12)
     for bar in range(4, 9):  # eight bars with the last three empty, from beat 16
-        play(tracks, bar * 4 + 1, 60 + bar)
+        play(tracks, bar * 4 + 1, (62, 64, 67, 69, 71)[bar - 4])
     press(tracks, 12)
     at(tracks, 47)
     press(tracks, 15)
@@ -325,9 +365,9 @@ def test_a_loop_begins_with_its_first_bar_when_its_part_comes_back(tracks):
     press(tracks, 15)
     assert jam.parts.now is jam.parts.chorus and jam.parts.change == 64
     assert jam._loop_notes(2 * 57) == []
-    assert [heard.key for heard in jam._loop_notes(2 * 65)] == [64]  # not from its middle
+    assert [heard.key for heard in jam._loop_notes(2 * 65)] == [62]  # not from its middle
     at(tracks, 64)
-    assert jam.loop.bar(64) == 1 and [heard.key for heard in jam._loop_notes(2 * 69)] == [65]
+    assert jam.loop.bar(64) == 1 and [heard.key for heard in jam._loop_notes(2 * 69)] == [64]
 
 
 @pytest.mark.parametrize("seconds", [0.1, 2.5])
@@ -576,6 +616,23 @@ def test_the_drums_play_the_version_of_each_part_and_the_chorus_louder(jam, busi
     assert more and more == pytest.approx([2] * len(more), abs=0.3)
 
 
+def test_a_stop_just_before_the_chorus_leaves_no_reverb_of_it(jam):
+    tracks = two_parts(jam)
+    jam.sound.reverb(0.5, 0, 0.5, 0.5)
+    settings = jam.sound.tape._settings
+    before = settings["cc", sound.CHORDS, reverb.SEND]
+    press(tracks, 14)
+    press(tracks, 15)
+    wait(jam, jam.parts.change - 0.1, 1)
+    assert jam.sound._in_chorus  # it is planned
+    jam.stop()
+    for _ in range(12):
+        jam.sound._synth.get_samples(1200)
+        jam.sound.pump()
+    assert settings["cc", sound.CHORDS, reverb.SEND] == before
+    assert not jam.playing and jam.parts.change is None and not jam.sound.tape._sounding
+
+
 def test_a_whole_song_ends_with_one_home_chord_and_then_silence(jam):
     tracks = two_parts(jam)
     notes = tape(jam.sound)
@@ -691,9 +748,16 @@ def test_a_recording_has_the_change_of_part_as_it_was_heard(tmp_path):
 
 
 @pytest.mark.parametrize(("version", "bpm"), [(10, 120), (12, 160), (34, 160)])
-def test_a_chorus_at_full_volume_does_not_clip(version, bpm):
+def test_a_chorus_with_eight_layers_at_full_volume_does_not_clip(version, bpm):
     synth = Loud(driver=None)
     synth.arrange(lambda half: Section(version, 0, True, False, False, 1e9))
+    chord_on = synth.chord_on
+    synth.chord_on = lambda notes, strum, hit: chord_on(notes, strum, louder(hit))
+    notes = [
+        Heard(0, i % 6, key, 127, 3.9) for i, key in enumerate((62, 64, 67, 69, 71, 74, 76, 79))
+    ]
+    synth.level("loop", 1)
+    synth.loop(lambda half: [] if half % 8 else notes)
     assert loudest_peak(synth, version, 2, bpm, bass=True) < clips_from()
     synth.close()
 

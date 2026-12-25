@@ -138,7 +138,7 @@ To go back, hold dial 1 and press pad 5 again. That stops nothing either.
 
 A song has a verse and a chorus, and Fifthwheel can play both. Each has its own chords, its own loop and its own version of the beat.
 
-**The quick way:** in Tracks, hold pad 15 for half a second. You hear four clicks, and then a whole song plays by itself: verse, verse, chorus, verse, verse,
+**The quick way:** tap Shift, then press pad 1 for Tracks. Hold pad 15 for half a second. You hear four clicks, and then a whole song plays by itself: verse, verse, chorus, verse, verse,
 chorus, chorus. It ends on the home chord. Play over it on the keys. A press of pad 15 leaves the song, and the part you are in goes on.
 
 **Step by step:**

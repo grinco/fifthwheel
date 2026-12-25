@@ -179,10 +179,15 @@ class Loop:
         self.tick(place)
         self._finish(place)
 
-    def beat_starts(self, beat: int = 0) -> None:
-        """The loop begins with its first bar, on this beat: the first of the drums, or of a part."""
+    def beat_starts(self, beat: int = 0, late: int = 0) -> None:
+        """The loop begins with its first bar, on this beat: the first of the drums, or of a part.
+
+        Or so many beats later. Until then its end is heard, as if it had gone round before.
+        """
         # What can come back has all the layers that are left, and maybe more.
         layers, bars, start = self._back or Kept(self.layers, self.bars, self.start)
+        if bars and (late := late % (bars * BAR)):
+            beat += late - bars * BAR
         for note in [note for layer in layers for note in layer]:
             note.at = (note.at - start) % (bars * BAR) - bars * BAR + beat
         self.start = beat

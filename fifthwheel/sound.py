@@ -538,6 +538,7 @@ class Synth:
     def beat_stop(self) -> None:
         self._next_step = None
         self.arrange(None)
+        self._cancel(self._part)  # or a chorus that is planned would still get its reverb
         self._chorus(False, self._sequencer.get_tick())
         self._cancel(self._beat)
         self._bass_stop()

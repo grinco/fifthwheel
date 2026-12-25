@@ -41,6 +41,14 @@ class Part:
         self.first_busier = busier  # the version of a beat that was just chosen
         self.busier = busier
 
+    def begin(self, beat: int, style: str) -> None:
+        """The round begins with its first bar on this beat. The loop comes along, so that each of
+        its notes is over the same chord as when it was played."""
+        round = self.repeat.round
+        late = (self.loop.start - round.start) % round.beats if round else 0
+        self.loop.beat_starts(beat, late)
+        self.repeat.begin(beat, style)
+
     def pads(self, style: str) -> list[int]:
         """The chords of its round, for the page."""
         round = self.repeat.round
@@ -158,7 +166,7 @@ class Parts:
 
     def beat_starts(self, style: str) -> None:
         self._since = 0
-        self.now.repeat.begin(0, style)
+        self.now.begin(0, style)
 
     def new_style(self, place: float, style: str) -> None:
         """After `now` has its new round: a ready-made one began again, maybe with another length."""
@@ -192,7 +200,5 @@ class Parts:
         self._prepare(style)
 
     def _prepare(self, style: str) -> None:
-        """The next part begins with the first bar of its round and of its loop."""
         if self.next and self.next is not self.now and self.change is not None:
-            self.next.repeat.begin(self.change, style)
-            self.next.loop.beat_starts(self.change)
+            self.next.begin(self.change, style)
