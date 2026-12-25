@@ -95,11 +95,13 @@ class Jam:
         self.lowest_key = 48  # moves with the octave buttons, which only show in the notes
         self.beat = 0
         self.playing = False
+        self.runs = 0  # how often the beat was started
         self.bass = False  # whether a bass line goes with the beat
         self.drums = True  # whether they are heard. They count in any case
         self.muted = False
         self.taps: list[float] = []
         self.parts = Parts()  # verse and chorus, each with its own round of chords and loop
+        self.stop_voice: Callable[[], None] = lambda: None  # the sung take sets it
         self._loop_was = self.loop.state
         self._loop_plays = False
         self._coming: Sounding | None = None  # asked for by the drums, but not heard yet
@@ -169,6 +171,7 @@ class Jam:
         Whatever is added to Jam and can sound must end here.
         """
         self.keep_up()
+        self.stop_voice()
         self._stop_repeating()
         self.loop.beat_ends(self.place)
         self._forget_rounds()
@@ -415,11 +418,12 @@ class Jam:
     def start_beat(self, count_in: int = 0) -> None:
         """Also starts the loop, if there is one. The clicks are for playing a new one in time."""
         self.playing = True
+        self.runs += 1
         if self.parts.used:
             self.parts.beat_starts(self.style.name)
             self.sound.arrange(self._section)
         else:
-            self.loop.beat_starts()
+            self.parts.now.restart()
         self.play_loop()
         self.sound.beat_start(self._pattern, self.bpm, count_in)
 

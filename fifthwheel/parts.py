@@ -6,7 +6,7 @@ plays on a beat, and `now` changes only when that beat is heard.
 """
 
 import math
-from typing import NamedTuple
+from typing import NamedTuple, Protocol
 
 from .beats import BAR
 from .loop import Loop
@@ -33,6 +33,10 @@ class Section(NamedTuple):
     ends: float  # the beat on which this part ends, if that is known
 
 
+class Sung(Protocol):
+    start: int  # a beat on which this take of the voice begins
+
+
 class Part:
     def __init__(self, name: str, rounds: dict[str, tuple[int, ...]], busier: bool) -> None:
         self.name = name
@@ -40,14 +44,29 @@ class Part:
         self.repeat = Repeat(rounds)
         self.first_busier = busier  # the version of a beat that was just chosen
         self.busier = busier
+        # Set by voice.py: the takes that were sung in this part, and after how many bars the one
+        # that is heard comes again.
+        self.sung: list[Sung] = []
+        self.sung_bars = 0
 
     def begin(self, beat: int, style: str) -> None:
-        """The round begins with its first bar on this beat. The loop comes along, so that each of
-        its notes is over the same chord as when it was played."""
+        """The round begins with its first bar on this beat. The loop and the voice come along, so
+        that each of their notes is over the same chord as when it was played."""
         round = self.repeat.round
         late = (self.loop.start - round.start) % round.beats if round else 0
+        for sung in self.sung:
+            if self.loop.layers:  # and over the same notes of the loop
+                sung.start += beat + late - self.loop.start
+            else:
+                sung.start = beat + ((sung.start - round.start) % round.beats if round else 0)
         self.loop.beat_starts(beat, late)
         self.repeat.begin(beat, style)
+
+    def restart(self) -> None:
+        """The beat begins again, and nobody uses parts. So the chords do not count."""
+        for sung in self.sung:
+            sung.start = sung.start - self.loop.start if self.loop.layers else 0
+        self.loop.beat_starts()
 
     def pads(self, style: str) -> list[int]:
         """The chords of its round, for the page."""
@@ -192,7 +211,7 @@ class Parts:
         """What follows on the part of the song that begins on this beat."""
         assert self.place is not None and self.now.repeat.round
         once = self.now.repeat.round.beats
-        times = math.ceil(max(LEAST_BARS, self.now.loop.bars) * BAR / once)
+        times = math.ceil(max(LEAST_BARS, self.now.loop.bars, self.now.sung_bars) * BAR / once)
         self.change, self.next = start + times * once, None
         if self.place + 1 < len(SONG):
             name = SONG[self.place + 1]

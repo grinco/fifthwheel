@@ -61,6 +61,7 @@ class Recorder:
         self._ended = 0.0
         self._writer = ThreadPoolExecutor(1)
         self._file: Future[Result] | None = None
+        self._voices: list[Path] = []  # the untouched takes that played in this recording
 
     def toggle(self, now: float) -> None:
         if self.on:
@@ -68,10 +69,26 @@ class Recorder:
             return
         name = f"Fifthwheel {datetime.now():%Y-%m-%d %H.%M.%S}"
         self._began, calls, reader = self._tape.start()
-        self.on, self._why = True, ""
+        self.on, self._why, self._voices = True, "", []
         self._file = self._writer.submit(
-            record, self._folder, name, self._soundfont, self._began, calls, reader
+            record,
+            self._folder,
+            name,
+            self._soundfont,
+            self._began,
+            calls,
+            reader,
+            self._voices,
         )
+
+    def add_voice(self, file: Path) -> None:
+        """A sung take plays. It goes next to the recording, as it was sung."""
+        if self.on and file not in self._voices:
+            self._voices.append(file)
+
+    @property
+    def busy(self) -> bool:
+        return self._file is not None and not self._file.done()
 
     def stop(self, now: float, why: str = "") -> None:
         if self.on:
@@ -106,7 +123,8 @@ class Recorder:
             folder = folder.relative_to(Path.home())
         if why:
             return f"The recording ended, because {why}. Saved in {folder}: {file.name}"
-        return f"Recording saved in {folder}: {file.name}"
+        voices = f", with {len(self._voices)} of your voice" if self._voices else ""
+        return f"Recording saved in {folder}: {file.name}{voices}"
 
     def close(self) -> None:
         """Waits until the file is complete."""
@@ -121,6 +139,7 @@ def record(
     start: int,
     calls: Iterable[Call],
     reader: "SimpleQueue[Item]",
+    voices: Iterable[Path] = (),
 ) -> Result:
     """Runs in a thread, some milliseconds behind the music, until the tape ends."""
     from .sound import RATE, Copy  # needs FluidSynth, which may be missing until after --setup
@@ -158,6 +177,13 @@ def record(
             for i in range(0, len(sound), size):
                 done = add(output, done, level.fit(sound[i : i + size]))
             done = add(output, done, level.fit(array("f")))
+        for number, voice in enumerate(voices, start=1):  # known only now
+            check_space(folder)
+            with (
+                create(folder, f"{file.stem} voice {number}")[1] as copy_of,
+                voice.open("rb") as take,
+            ):
+                shutil.copyfileobj(take, copy_of)
     except OSError as error:
         return keep(file, done), reason(error)
     except Exception:

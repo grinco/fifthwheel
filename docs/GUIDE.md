@@ -145,10 +145,10 @@ To go back, tap Shift and press pad 1 again, "Jam". That stops nothing either.
 | Pad 10 | [Bass](#add-a-bass) on or off |
 | Pad 11 | [Repeat the chords](#let-the-chords-repeat), or stop repeating |
 | Pad 12 | The loop: record it, or play another layer |
-| Pad 13 | Dark. A place for your voice, which is not built yet |
+| Pad 13 | [Your voice](#sing-in-tune): record it, or turn it off and on. Hold it to sing again |
 | Pad 14 | Start or stop the beat, and the loop with it |
 | Pad 15 | Press: to the chorus, or back to the verse. Hold: play [a whole song](#a-verse-a-chorus-and-a-whole-song) |
-| Pad 16 | Press: take the last layer away. Press again: bring it back. Hold for 2 seconds: clear the whole loop |
+| Pad 16 | Press: take the last layer away. Press again: bring it back. Hold for 2 seconds: clear the whole loop and your voice |
 | Dials 1-5 | As in Jam |
 | Dial 6 | The bass, softer or louder than the drums |
 | Dial 7 | Volume of the loop. Turn it down for a loop that you do not want to hear now |
@@ -178,7 +178,7 @@ chorus, chorus. It ends on the home chord. Play over it on the keys. A press of 
 4. Hold pad 15 to hear it all as a song.
 
 - **Make the chorus your own:** while it plays, play other chords, and press pad 11 to repeat them. A loop that you record there belongs to the chorus.
-- **Pad 16 takes away layers only from the part you hear.** The other part keeps its loop.
+- **Pad 16 takes away layers only from the part you hear.** The other part keeps its loop, and [your voice](#sing-in-tune) if you sang it there.
 - **A chord pad stops the song,** because then you play the chords.
 - **Your verse and chorus stay** when the beat stops, or in another mode. When Fifthwheel stops, they are gone.
 
@@ -210,6 +210,44 @@ The files are in the folder **Fifthwheel inside your Music folder**. Each is nam
 - **It ends by itself after 60 minutes,** or when the disk is almost full. The page then says so. One minute takes
   about 12 MB and a full hour 690 MB, so delete the files you do not need.
 
+### Sing, in tune
+
+Fifthwheel records your voice with the beat, pulls each note into tune, and plays it round after round. This is for
+Linux. It records first and tunes afterwards, so you do not hear yourself changed while you sing.
+
+**Put on headphones.** Without them the microphone also hears the music.
+
+1. Tap Shift, then press pad 8 for Effects. Press pad 2 for **Tuning**.
+2. Turn dial 1 to your microphone. It is "Off" after every start.
+3. Tap Shift, then press pad 1 for Tracks. Press the bank button for pads 9-16, then pad 13. If the beat is off, it counts one bar first.
+4. Sing when the pad stops blinking. Press pad 13 again in your last bar. A take is at most 16 bars or a minute.
+5. After a second or two it plays with the next round.
+
+- **Pad 13** then turns the voice off and on. **Hold it** to sing it again. The old take stays until the new one is ready.
+- **Dial 8** in Tracks is its volume.
+- **In a song with a verse and a chorus,** your voice stays in the part you sang it in, and is silent in the other one. If you still sing when the part ends, the take ends there and is kept. There is one
+  voice: a new take in the chorus replaces the one of the verse.
+- **The microphone is open only for the take.** Every page says "Recording your voice" while it is. A call, another program that uses a
+  microphone, a muted microphone, another tempo or another mode ends the take, and the card says why.
+- When you record your jam, your voice is in it. What you really sang is saved next to it, as "voice 1", "voice 2" and so on.
+
+In Tuning:
+
+| Control | Does |
+|---|---|
+| Pad 2 | Tuning on or off, after a second or two |
+| Pad 7 | All effects off or on. Off plays what you really sang, from the next bar on |
+| Pads 9-14 | Ready-made: Natural, In tune, Robot, With the chords, My melody, One-note robot |
+| Dial 1 | The input |
+| Dial 2 | Which notes: of the key, of the chord, of the loop you played, or the last key you pressed |
+| Dial 3 | From natural to robot |
+| Dial 4 | Moves the voice, if it comes in too early or too late |
+
+**To sing a melody that you played:** play it as a loop first (pad 12 of Tracks), then sing over it with "My melody".
+
+If you change the tempo, the voice is silent until you go back. The card says "Sung at 92 BPM". In a key that is far away it
+is silent too.
+
 ### Add a room or an echo
 
 Tap Shift, then press pad 8, "Effects". What you play goes on. The same way brings Jam back.
@@ -221,7 +259,7 @@ Tap Shift, then press pad 8, "Effects". What you play goes on. The same way brin
 - **Pad 7 turns all effects off** and on again. Off is exactly the sound without them, and keeps your settings.
 - **Reverb** changes the keys and chords. The drums get a little, and the bass nothing extra, so that it stays clear.
 - **Echo** follows the tempo of the beat. It repeats only the keys. After a turn of the tempo, the next key has the new time.
-- **Even out and Warmth,** pads 5 and 6, "Only the voice" and the Voice dial are for a recorded voice. Fifthwheel cannot record one yet, so they change nothing now.
+- **Even out and Warmth,** pads 5 and 6, "Only the voice" and the Voice dial are for the voice that you recorded in Tracks. You hear a change of these after a second or two.
 - **A recording has the reverb and the echo too.**
 - An effect does not make the music noticeably louder: the keys are turned down a little to make up for it.
 

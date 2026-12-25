@@ -16,10 +16,13 @@ from .beats import BEATS, KITS, LEAD_SECONDS
 from .echo import LOUDER_DB as LOUDER_ECHO
 from .echo import Echo
 from .instruments import INSTRUMENTS
-from .loop_sound import LOOP_CHANNELS, Ask, LoopPlayer
+from .loop_sound import LOOP_CHANNELS, LoopPlayer
+from .loop_sound import Ask as AskLoop
 from .parts import Section, louder
 from .setup import SOUNDFONT
 from .tape import Call, Tape
+from .voice_sound import VOICE, AskRoom, VoicePlayer
+from .voice_sound import Ask as AskVoice
 from .waker import Waker, passive, works
 
 USUAL_BREW = "/home/linuxbrew/.linuxbrew"
@@ -64,6 +67,8 @@ KEYS, CHORDS, CHORD_PAD, DRUMS, ALERT, CHIME = 0, 1, 2, 9, 14, 15
 ELECTRIC_PIANO, WARM_PAD, VIBRAPHONE, MARIMBA = 4, 89, 11, 12
 WARMTH = 0.65  # how loud the warm pad is below the electric piano
 FILTER = 8  # SoundFont generator number for the filter cutoff
+START, FAR_START, FAR = 0, 4, 32768  # generators: where a sound begins, in samples and in FARs
+VOICES_KEPT = 3  # sounds of sung takes, because the one before may still be heard
 TONE_DOWN, TONE_UP = 3000, 2400  # cents at either end of the tone dial
 
 # Each drum kit has its own channel, so that a change of kit cuts no drum off.
@@ -75,7 +80,6 @@ BASS_CHANNELS = {program: 3 + i for i, program in enumerate(BASSES)}
 ECHO_CHANNELS = 19, 20, 25, 26  # one for each repeat of a key, so that none ends another
 EXPRESSION = 11  # a second MIDI volume, for what must not touch the dials
 ROOM_DB, ROOM_DOWN_MS, ROOM_UP_MS = 2, 80, 250  # chords and loop make room for the voice
-VOICE = 18  # the sung take of section 4.4
 BASS_HIT = 90  # how hard every bass note is played
 # of the volume of the drums, at the middle of its own dial. Never louder than this
 BASS_SHARE = 0.9
@@ -107,6 +111,7 @@ class Player(fluidsynth.Synth):  # type: ignore[misc]
         most = {"synth.polyphony": VOICES}
         super().__init__(gain=gain, samplerate=float(RATE), channels=CHANNELS, **most)
         self.tape = Tape(DRUM_CHANNELS.values())
+        self._voices: dict[str, int] = {}  # the fonts of sung takes, by file
 
     def noteon(self, channel: int, note: int, velocity: int) -> None:
         super().noteon(channel, note, velocity)
@@ -131,6 +136,20 @@ class Player(fluidsynth.Synth):  # type: ignore[misc]
     def filter(self, channel: int, cents: float) -> None:
         _lib.fluid_synth_set_gen(self.synth, channel, FILTER, cents)
         self.tape.done("filter", channel, cents)
+
+    def voice(self, channel: int, file: str, skip_ms: float) -> None:
+        """The next note there is this sung take, from this far into it. One that sounds goes on."""
+        font = self._voices.pop(file, None)
+        if font is None:
+            font = self.sfload(file)
+        self._voices[file] = font
+        super().program_select(channel, font, 0, 0)
+        far, near = divmod(round(skip_ms * RATE / 1000), FAR)
+        _lib.fluid_synth_set_gen(self.synth, channel, FAR_START, far)
+        _lib.fluid_synth_set_gen(self.synth, channel, START, near)
+        while len(self._voices) > VOICES_KEPT:
+            self.sfunload(self._voices.pop(next(iter(self._voices))))
+        self.tape.done("voice", channel, file, skip_ms)
 
     def reverb(self, size: float, damping: float, level: float) -> None:
         """One for all channels. The width stays as it is."""
@@ -180,7 +199,7 @@ class Copy:
     def play(self, call: Call) -> None:
         name, args = call
         if name == "program_select":  # the sounds may have another number here
-            args = (args[0], self._font, *args[2:])
+            args = args[0], self._font, *args[2:]
         getattr(self._synth, name)(*args)
 
     def let_go(self) -> None:
@@ -271,8 +290,12 @@ class Synth:
         self._strum = self._sequencer.register_client("strum", lambda *_: None)
         self._beat = self._sequencer.register_client("beat", lambda *_: None)
         self._bass = self._sequencer.register_client("bass", lambda *_: None)
+        self._voice = VoicePlayer(
+            self._synth, self._sequencer, self._to_synth, self.make_room, self.end_room
+        )
         self._loop = LoopPlayer(self._synth, self._sequencer, self._to_synth)
         self._room = self._sequencer.register_client("room", lambda *_: None)
+        self._room_until = 0.0  # when the last place that is planned ends
         self._repeats = self._sequencer.register_client("echo", lambda *_: None)
         self._echo = Echo()
         self._part = self._sequencer.register_client("part", lambda *_: None)
@@ -367,18 +390,30 @@ class Synth:
         where it has a voice. The places are in seconds, from `voice_effects.singing`."""
         for begins, ends in places:
             for i in range(1, 5):  # in four steps, which nobody hears
-                softer = round(127 * reverb.lower(ROOM_DB * i / 4))
-                louder = round(127 * reverb.lower(ROOM_DB * (4 - i) / 4))
-                down = start + round(1000 * begins - ROOM_DOWN_MS * (4 - i) / 4)
-                up = start + round(1000 * ends + ROOM_UP_MS * i / 4)
-                for at, value in ((down, softer), (up, louder)):
-                    for channel in (*CHORD_CHANNELS, *LOOP_CHANNELS):
-                        self._sequencer.cc(
-                            at, channel, EXPRESSION, value, source=self._room, dest=self._to_synth
-                        )
+                self._lower(start + round(1000 * begins - ROOM_DOWN_MS * (4 - i) / 4), i)
+            self._louder_again(start + round(1000 * ends))
 
-    def end_room(self) -> None:
-        """Also for a take that falls silent."""
+    def _louder_again(self, at: int) -> None:
+        self._room_until = max(self._room_until, at + ROOM_UP_MS)
+        for i in range(1, 5):
+            self._lower(at + round(ROOM_UP_MS * i / 4), 4 - i)
+
+    def _lower(self, at: int, quarters: int) -> None:
+        value = round(127 * reverb.lower(ROOM_DB * quarters / 4))
+        for channel in (*CHORD_CHANNELS, *LOOP_CHANNELS):
+            self._sequencer.cc(
+                at, channel, EXPRESSION, value, source=self._room, dest=self._to_synth
+            )
+
+    def end_room(self, at: int | None = None) -> None:
+        """Also for a take that falls silent. `at` is for one that will, at that time."""
+        if at is not None:
+            if at < self._room_until:
+                self._cancel(self._room)
+                self._room_until = 0.0
+                self._louder_again(at)
+            return
+        self._room_until = 0.0
         self._cancel(self._room)
         for channel in (*CHORD_CHANNELS, *LOOP_CHANNELS):
             self._synth.cc(channel, EXPRESSION, 127)
@@ -513,6 +548,9 @@ class Synth:
         if part == "master":
             self._synth.setting("synth.gain", TOP_GAIN * value * value)
             return
+        if part == "voice":
+            self._synth.cc(VOICE, 7, round(127 * value))
+            return
         self._volumes[part] = value
         self._level_music()
 
@@ -564,6 +602,7 @@ class Synth:
         self._next_step = self._sequencer.get_tick() + LEAD_SECONDS * 1000
         self._last_beat = None
         self._bass_stop()
+        self._voice.stop()
         self._loop.stop()
         self._mix()
         self.pump()
@@ -590,6 +629,7 @@ class Synth:
         self._chorus(False, self._sequencer.get_tick())
         self._cancel(self._beat)
         self._bass_stop()
+        self._voice.stop()
         self._loop.stop()
         self._mix()
 
@@ -602,12 +642,29 @@ class Synth:
         self._arranged = ask
         self._loop.until = (lambda half: ask(half).ends) if ask else None
 
-    def loop(self, ask: Ask | None, removed: bool = False) -> None:
+    def loop(self, ask: AskLoop | None, removed: bool = False) -> None:
         """Plays the notes that this names for each half beat. Call it again when they change.
 
         With `removed`, a note that sounds but is not named any more ends now.
         """
         self._loop.follow(ask, removed)
+
+    # The sung take
+
+    def voice(self, ask: AskVoice | None, room: AskRoom | None = None) -> None:
+        """Plays the take that this names for each bar, and the music makes room where `room` says
+        that somebody sings. None ends it now."""
+        self._voice.follow(ask, room)
+
+    @property
+    def voice_sounds(self) -> bool:
+        return self._voice.sounds
+
+    def bar_at(self, bar: int) -> float | None:
+        """When this bar of the drums begins, or began, in ms of the tape's clock."""
+        if self._next_step is None:
+            return None
+        return self._next_step + (8 * bar - self._step) * 30000 / self._bpm
 
     def fill(self) -> None:
         """Plays a fill from the next beat to the end of the bar, or a whole bar from beat 1."""
@@ -641,6 +698,8 @@ class Synth:
             if self._step % 2 == 0:
                 self._hit(at, CLICK, 120)
             return
+        if self._step % 8 == 0:
+            self._voice.bar(self._step // 8, at)
         if self._step == 0:
             self._mix()  # the last click has sounded
         part = self._arranged(self._step) if self._arranged else None

@@ -135,6 +135,42 @@ class Desktop:
         self._until(lambda: len(self._streams()) > count)
         return process
 
+    def session_manager(self):
+        """Links streams and moves them, as on a real desktop. It must never see the hardware."""
+        if not shutil.which("wireplumber"):
+            pytest.skip("wireplumber is not installed")
+        off = ("hardware.audio", "hardware.bluetooth", "hardware.video-capture", "support.logind",
+               "support.reserve-device")  # fmt: skip
+        folder = Path(self.env["XDG_CONFIG_HOME"]) / "wireplumber/wireplumber.conf.d"
+        folder.mkdir(parents=True)
+        settings = " ".join(f"{part}=disabled" for part in off)
+        (folder / "no-hardware.conf").write_text(f"wireplumber.profiles={{main={{{settings}}}}}")
+        version = self.run("wireplumber", "--version")
+        # 0.4 does not know these settings, but has a configuration without the hardware.
+        policy = ("-c", "policy.conf") if "0.4." in version else ()
+        self.apps.append(self._spawn("wireplumber", *policy))
+        self._until(lambda: "WirePlumber" in self.run("pw-cli", "ls", "Client"))
+        for kind, name in (("sink", "speakers"), ("source", "mic")):  # now it decides that
+            self._until(lambda kind=kind, name=name: self.run("pactl", f"set-default-{kind}", name)
+                        and f": {name}\n" in self.run("pactl", "info"))  # fmt: skip
+        nodes = self.run("pw-dump")
+        assert not any(real in nodes for real in ("api.alsa", "api.bluez5", "api.v4l2"))
+
+    def input(self, name, channels="mono", **properties):
+        """A microphone that counts as real. What is played to it is what it hears."""
+        about = " ".join(f"{k}={v}" for k, v in {"device.id": 99, **properties}.items())
+        self.run("pactl", "load-module", "module-null-sink", "media.class=Audio/Source/Virtual",
+                 f"sink_name={name}", f"channel_map={channels}", f"sink_properties={about}")  # fmt: skip
+        self._until(lambda: name in self.run("pactl", "list", "short", "sources"))
+
+    def module(self, name):
+        """The number of the module that made this device, to unplug it."""
+        lines = self.run("pactl", "list", "short", "modules").splitlines()
+        return next(line.split()[0] for line in lines if f"sink_name={name} " in line)
+
+    def link(self, out, to):
+        self._until(lambda: self.run("pw-link", out, to))
+
     def _streams(self):
         found = (self.run("pactl", "list", "short", k) for k in ("sink-inputs", "source-outputs"))
         return [line for text in found for line in text.splitlines() if line[0].isdigit()]
@@ -148,9 +184,9 @@ class Desktop:
         )
         return "" if result.returncode else result.stdout or "done"
 
-    def _spawn(self, program):
+    def _spawn(self, *command):
         return subprocess.Popen(
-            [program], env=self.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+            command, env=self.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
         )
 
     def _until(self, check):

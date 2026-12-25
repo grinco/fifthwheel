@@ -12,11 +12,15 @@ from .equaliser import Equaliser
 from .memory import Saved
 from .modes import Mode
 from .pads import PadState
+from .tuning import Tuning
 
 PAD_ALL = 7  # not 8, which a second press on the menu's pad would hit
 
 
-def _word(effect: Equaliser | simple.Simple) -> str:
+Effect = Equaliser | Tuning | simple.Simple
+
+
+def _word(effect: Effect) -> str:
     if isinstance(effect, Equaliser) and effect.failed:
         return "does not work"
     starts = isinstance(effect, Equaliser) and effect.state == "Starting"
@@ -37,13 +41,13 @@ class Effects:
 
     def __init__(self, sound: Music | None = None) -> None:
         self.all_on = True  # the master switch. Off keeps every setting
-        self.equaliser = Equaliser()
+        self.equaliser, self.tuning = Equaliser(), Tuning()
         self.reverb, self.echo = simple.reverb(), simple.echo()
         self.even_out, self.warmth = simple.even_out(), simple.warmth()
-        # By the pad that chooses it. A Mac has no equaliser and no voice yet.
-        self._effects: dict[int, Equaliser | simple.Simple] = {3: self.reverb, 4: self.echo}
+        # By the pad that chooses it. A Mac has no equaliser and no voice.
+        self._effects: dict[int, Effect] = {3: self.reverb, 4: self.echo}
         if not system.MAC:
-            self._effects |= {1: self.equaliser, 5: self.even_out, 6: self.warmth}
+            self._effects |= {1: self.equaliser, 2: self.tuning, 5: self.even_out, 6: self.warmth}
         self._chosen = min(self._effects)
         self._sound = sound
         self._room: list[float] | None = None  # as the synth has it. None is off
@@ -102,14 +106,13 @@ class Effects:
         """How often, and after how many beats."""
         return self.echo.dials[2].number, simple.LENGTHS[self.echo.dials[3].number][1]
 
-    def for_voice(self, bpm: int) -> dict[str, float] | None:
-        """For `voice_effects.polish`. None when the take is to be heard as it was sung."""
-        if not self.all_on:
-            return None
+    def for_voice(self, bpm: int) -> dict[str, float]:
+        """For `voice_effects.polish`. Also while all effects are off, when the take is heard as it
+        was sung: so the other sound of it is ready when they are turned on again."""
         amounts = {
-            "even": self.active("Even out") * self.even_out.amounts[0],
-            "warm": self.active("Warmth") * self.warmth.amounts[0],
-            "repeat": self.active("Echo") * self.echo.amounts[1],
+            "even": self.even_out.on * self.even_out.amounts[0],
+            "warm": self.warmth.on * self.warmth.amounts[0],
+            "repeat": self.echo.on * self.echo.amounts[1],
         }
         times, beats = self._repeating()
         return amounts | {"times": times, "delay": beats * 60 / bpm}
@@ -124,9 +127,9 @@ class Effects:
         own = {key: effect.settings() for key, effect in self._by_key().items()}
         return {"all": self.all_on, **own}
 
-    def _by_key(self) -> dict[str, Equaliser | simple.Simple]:
+    def _by_key(self) -> dict[str, Effect]:
         """All of them, also those that this computer cannot do, so that no setting is lost."""
-        every = (self.equaliser, self.reverb, self.echo, self.even_out, self.warmth)
+        every = (self.equaliser, self.tuning, self.reverb, self.echo, self.even_out, self.warmth)
         return {effect.name.lower(): effect for effect in every}
 
     def restore(self, saved: Saved) -> None:

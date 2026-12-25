@@ -143,7 +143,7 @@ async def test_effects_over_a_jam_that_goes_on(unused_tcp_port, tmp_path):
         assert [d["number"] for d in state["dials"]] == [*range(1, 9), 16]
         assert state["dials"][0]["label"] == BANDS[0][0]
         await until(lambda: fake.lights == cards(state))
-        assert (fake.lights[1], fake.lights[2]) == ("white", "off")
+        assert (fake.lights[1], fake.lights[2]) == ("white", "blue")  # and Tuning
         assert app.jam.playing and app.jam.ringing and app.recorder.on
         app.link.calls = 1
         state = await page.settle()
@@ -172,7 +172,7 @@ async def test_a_mac_has_only_the_effects_that_need_nothing_from_linux(
         effects = app.effects
         assert app.modes.views == [app.tracks, effects]
         choices = [n for n in range(1, 7) if effects.pads()[n].label]
-        assert choices == ([3, 4] if mac else [1, 3, 4, 5, 6])
+        assert choices == ([3, 4] if mac else [1, 2, 3, 4, 5, 6])
         assert effects.view()["effect"] == ("Reverb" if mac else "Equaliser")
 
 

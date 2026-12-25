@@ -105,6 +105,7 @@ async def running(
     prompts=None,
     calendar="",
     recordings=None,
+    driver=None,
 ):
     if not sound.SOUNDFONT.exists():
         pytest.skip("the sounds are not downloaded")
@@ -116,7 +117,7 @@ async def running(
     folder = tempfile.TemporaryDirectory()  # never the player's own
     data = data or Path(folder.name)
     app = Fifthwheel(
-        sound.Synth(driver=None), audio, port, name, other_modes, data,
+        sound.Synth(driver=driver), audio, port, name, other_modes, data,
         songs=songs, prompts=prompts, calendar=calendar,
         recordings=recordings or Path(folder.name) / "Music",
     )  # fmt: skip

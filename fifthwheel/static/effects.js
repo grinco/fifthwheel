@@ -13,6 +13,10 @@ function effectsTitle(state) {
 const CURVE = { left: 80, right: 1190, top: 10, bottom: 300, most: 18 }; // dB at the top
 
 function drawEffects(root, state) {
+  if (state.inputs) {
+    root.replaceChildren(effectsTitle(state), ...tuning(state), el("p", "", state.message));
+    return;
+  }
   if (!state.bands) {
     root.replaceChildren(effectsTitle(state), el("p", "effects-about", state.about), el("p", "", state.path), el("p", "", state.message));
     return;
@@ -39,4 +43,12 @@ function drawEffects(root, state) {
     effectsTitle(state),
     chart,
     el("p", failed ? "effects-failed" : "", failed ? state.state : state.message));
+}
+
+function tuning(state) {
+  const inputs = ["Off", ...state.inputs].map((name) => el("li", name === state.input ? "chosen" : "", name === state.input ? `${name}, chosen` : name));
+  return [
+    el("div", "tuning", el("div", "", el("h2", "", "Input, dial 1"), el("ul", "inputs", ...inputs)),
+      el("div", "", el("h2", "", "Notes, dial 2"), el("p", "", state.about))),
+    el("p", "tuning-next", state.next)];
 }

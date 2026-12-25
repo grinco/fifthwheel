@@ -11,8 +11,12 @@ from test_extension import Tab, chrome_command, started_chrome
 from fifthwheel.app import Fifthwheel
 from fifthwheel.chain import NEEDS
 from fifthwheel.device import Click, Key, Pad
+from fifthwheel.dial import Dial
+from fifthwheel.effects import Effects
+from fifthwheel.inputs import Input
 from fifthwheel.loop import Note
 from fifthwheel.server import Display
+from fifthwheel.voice import Problem, State, Take, Voice
 
 # The inside of a window on usual screens, with and without borders and a taskbar.
 SIZES = [(1920, 1080), (1920, 1000), (1920, 940), (1920, 900), (1440, 800), (1280, 720)]
@@ -28,6 +32,9 @@ title = "Broken"
 LONG_REPEAT = "Song: chorus, 7 of 7. Chords repeat. Next: Ebmaj7. Loop: playing, 3 layers"
 LONG_TEXT = "Check the last change again and fix what is wrong, then stop"  # 60 letters, the most
 
+
+VOICE = "Your voice is next. Use headphones"  # longer than "Recording your voice"
+NOT_KEPT = Problem("microphone in use", "The chosen input is not the one that was heard")
 
 WARNINGS = [
     "Your camera may be on. Check Meet or Slack.",
@@ -72,7 +79,9 @@ def fill(state, in_call):
             "warnings": WARNINGS,
         }  # fmt: skip
         state["claude"] = None
-    elif state["mode"] in ("Jam", "Lessons"):
+    elif state["mode"] == "Jam":  # only there
+        state["recording"] = f"{VOICE}. {state['recording']}"
+    if not in_call and state["mode"] in ("Jam", "Lessons"):
         state["claude"] = {
             "news": "Claude needs you: website and 2 more",
             "rest": "Claude: api is working, 12 min. docs has said nothing for over 10 min",
@@ -80,7 +89,54 @@ def fill(state, in_call):
     return state
 
 
-def scenes(app):
+def voice_scenes(app, folder):
+    """Tracks with a voice in each state, and the effect that tunes it. Tracks is open."""
+    found, jam, tracks = {}, app.jam, app.tracks
+    voice = tracks.voice = Voice(jam, FakeSound(), None, Effects(), folder / "voice")
+    tracks.dials[8] = Dial("Voice", 0.7)
+    inputs = [
+        Input(f"Microphone {n} with a long name, Analog Stereo", str(n), n, ("MONO",), False)
+        for n in range(5)
+    ]
+    found["voice without an input"] = app.view()
+    voice.tuning.found(inputs)
+    voice.state = State.RECORDING
+    found["voice"] = app.view()
+    found["voice"]["over"]["next"] = "Sing. Press pad 13 at the end of your last bar."
+    voice.state = State.NONE
+    voice.take = Take("", 0, 1, jam.bpm, jam.home, 0, part=jam.parts.chorus)
+    found["voice of the chorus"] = app.view()
+    voice.why = NOT_KEPT
+    found["voice not kept"] = app.view()
+    labels = [found[name]["pads"][12]["label"] for name in found]
+    assert labels == [
+        "Choose an input in Effects",
+        "Voice: recording",
+        "Voice: in the chorus",
+        "Microphone in use",
+    ]
+    tracks.voice = None
+    del tracks.dials[8]
+
+    menu(app, 8)
+    tuning = app.effects.tuning
+    press(app, 2)
+    tuning.found(inputs)
+    tuning.on, tuning.chosen = True, inputs[0].name
+    tuning.message = f"{NOT_KEPT.text}. The take was not kept."
+    tuning.dials[2].set(2)  # Melody, with the longest text
+    tuning.dials[4].set(-100)
+    found["tuning"] = app.view()
+    assert len(found["tuning"]["over"]["inputs"]) == 5
+    tuning.found([])
+    tuning.on, tuning.message = False, ""
+    press(app, 1)
+    menu(app, 8)
+    menu(app, 1)
+    return found
+
+
+def scenes(app, folder):
     """What the page is sent, by the name of the mode or view, each with its fullest content."""
     found = {}
     jam = app.jam
@@ -114,6 +170,7 @@ def scenes(app):
         "parts": tracks_song["over"]["parts"], "part": "The chorus begins in 4 bars",
     }  # fmt: skip
     jam.parts.leave()
+    found |= voice_scenes(app, folder)
     jam.loop.layers, jam.loop.bars = [], 0
 
     menu(app, 8)
@@ -253,7 +310,8 @@ async def states(tmp_path, unused_tcp_port_factory):
     songs = tmp_path / "songs.toml"
     songs.write_text(SONGS)
     return scenes(
-        Fifthwheel(FakeSound(), None, unused_tcp_port_factory(), data=tmp_path, songs=songs)
+        Fifthwheel(FakeSound(), None, unused_tcp_port_factory(), data=tmp_path, songs=songs),
+        tmp_path,
     )
 
 
