@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from functools import partial
 
-from . import terminal
+from . import system, terminal
 from .device import DialAt, DialTurn, Event, Pad
 from .dial import Dial
 from .pads import PadState
@@ -58,6 +58,7 @@ ACTIONS: dict[str, dict[str, str]] = {
     },
 }
 SETS = list(ACTIONS)
+NOT_ON_A_MAC = "Fifthwheel cannot do that on a Mac"
 NEWS = {NEEDS_YOU: "needs you", ERROR: "stopped on an error", DONE: "is done"}  # most urgent first
 
 
@@ -167,7 +168,7 @@ class Code:
         if self.request and self.request.text:
             self.message = "Selected. Still sending the last action"
         elif not session.place or not session.place.window:
-            self.message = "Its window cannot be shown: it is not in GNU screen or tmux"
+            self.message = f"Its window cannot be shown: {_no_window()}"
         else:
             self._ask(Request(session.id, session.folder, session.place))
 
@@ -185,7 +186,7 @@ class Code:
             if session is None:
                 self.message = "Not sent. No session is selected"
             elif not session.place or not session.place.window:
-                self.message = "Not sent. It is not in GNU screen or tmux"
+                self.message = f"Not sent: {_no_window()}"
             else:
                 request = Request(session.id, session.folder, session.place, text)
                 if why := self._refusal(request):
@@ -271,7 +272,7 @@ class Code:
                 "name": self._name(chosen), "detail": self._detail(chosen),
             } if chosen else None,
             "set": self._set_name,
-            "ready": "Ready to send" if ready else "Not now: the session must be Done",
+            "ready": "Ready to send" if ready else _not_ready(),
             "actions": [
                 {"pad": n, "label": label, "text": text, "armed": bool(armed and armed.pad == n)}
                 for n, (label, text) in enumerate(ACTIONS[self._set_name].items(), start=PADS + 1)
@@ -339,6 +340,14 @@ class Code:
             label, value, text = used.get(number, ("Free", 0.0, "Not used"))
             view.append({"number": number, "label": label, "value": value, "text": text})
         return view
+
+
+def _no_window() -> str:
+    return NOT_ON_A_MAC if system.MAC else "it is not in GNU screen or tmux"
+
+
+def _not_ready() -> str:
+    return f"Not now: {NOT_ON_A_MAC if system.MAC else 'the session must be Done'}"
 
 
 def _more(names: list[str]) -> str:
