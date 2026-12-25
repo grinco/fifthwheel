@@ -264,7 +264,7 @@ async def test_without_its_input_the_microphone_hears_nothing_else(studio):
 
 
 @pytest.mark.parametrize(
-    "why", ["call", "program", "mute", "mode", "beat", "stop", "tempo", "input"]
+    "why", ["call", "program", "mute", "mode", "beat", "stop", "alone", "tempo", "input"]
 )
 async def test_what_ends_a_take(studio, unused_tcp_port, tmp_path, why):
     async with singing(unused_tcp_port, studio, tmp_path) as (app, fake):
@@ -283,7 +283,12 @@ async def test_what_ends_a_take(studio, unused_tcp_port, tmp_path, why):
         elif why == "beat":
             app.jam.handle(Pad(14, True, 100), 0)
         elif why == "stop":
-            app.jam.stop()  # everything stops
+            app.jam.stop()
+        elif why == "alone":  # and a recording of the jam goes on
+            app.jam.press_menu(7)
+            assert app.recorder.on
+            voice.stop()
+            assert not voice.microphone.is_open and app.recorder.on and app.jam.playing
         elif why == "tempo":
             app.jam.dials[2].set(100)
         elif why == "input":
@@ -292,8 +297,8 @@ async def test_what_ends_a_take(studio, unused_tcp_port, tmp_path, why):
         assert (voice.state.name, voice.take) == ("NONE", None)
         assert not voice.microphone.is_open and not voice.microphone.heard
         await until(lambda: not recorders(studio), 1)
-        texts = {"call": "A call", "program": "Phone", "mute": "Tap dial 9", "mode": "mode",
-                 "beat": "beat", "stop": "beat", "tempo": "tempo", "input": "input"}  # fmt: skip
+        texts = {"call": "A call", "program": "Phone", "mute": "Tap dial 9", "mode": "stopped",
+                 "beat": "beat", "stop": "stopped", "alone": "stopped", "tempo": "tempo", "input": "input"}  # fmt: skip
         assert texts[why] in voice.why.text
         assert (
             studio.pactl("get-source-mute", "mic")
@@ -359,10 +364,16 @@ async def test_a_voice_over_a_loop_with_effects_in_a_recording(studio, unused_tc
         (copy,) = (tmp_path / "Music").rglob("*voice 1.wav")
         assert np.array_equal(read_wav(copy), original)
         await until(lambda: player.voice_sounds, 8)
+        jam.press_menu(7)
+        app.voice.stop()
+        assert not player.voice_sounds
+        await asyncio.sleep(2.5)  # more than a bar, and the beat goes on
+        assert jam.playing and not player.voice_sounds and app.recorder.on
+        jam.stop()
+        jam.start_beat()
+        await until(lambda: player.voice_sounds, 8)  # it is not forgotten
         jam.stop()
         assert not player.voice_sounds
-        await asyncio.sleep(0.2)
-        assert not player.voice_sounds and not app.voice.microphone.is_open
         # Clearing takes the voice away too, and the next press brings it back.
         app.voice.clear()
         assert app.voice.take is None and app.voice.can_bring_back

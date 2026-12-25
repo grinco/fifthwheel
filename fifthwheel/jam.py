@@ -101,6 +101,7 @@ class Jam:
         self.taps: list[float] = []
         self.repeat = Repeat()
         self.loop = Loop()
+        self.stop_voice: Callable[[], None] = lambda: None  # the sung take sets it
         self._loop_was = self.loop.state
         self._loop_plays = False
         self._coming: Sounding | None = None  # asked for by the drums, but not heard yet
@@ -156,6 +157,7 @@ class Jam:
         """Ends every sound, for a mode change, a lost device or shutdown."""
         if self.recorder:
             self.recorder.stop(time.monotonic())
+        self.stop_voice()
         self._stop_repeating()
         self.repeat.forget()
         self.loop.beat_ends(self.place)

@@ -6,6 +6,7 @@ of the design, and the steps of a take in section 4.4.
 
 import logging
 import shutil
+import time
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -142,6 +143,8 @@ class Voice:
         self._want: Want | None = None
         self._want_since = 0.0
         self._plays = False
+        self._stopped = -1  # which start of the beat it was stopped in
+        jam.stop_voice = self.stop
         self._old: list[Path] = []
         self._count = 0
         self._folder = folder
@@ -181,6 +184,17 @@ class Voice:
         self._ends = bar + max(1, min(MOST_BARS, MOST_SECONDS * jam.bpm // (60 * BAR)))
         self._look_needed = self.looks + 2  # one that began after the press
         self.state = State.WAITING
+
+    def stop(self) -> None:
+        """At once: no microphone, and no voice until the beat starts again.
+
+        What was sung to its end is kept, also while it is being tuned. A recording of the jam goes on.
+        """
+        if self.state in (State.WAITING, State.RECORDING, State.CLOSING):
+            self._drop(Problem("stopped", "Everything was stopped"), time.monotonic())
+        self._pressed, self._stopped = None, self.jam.runs
+        self.synth.voice(None)
+        self._plays = False
 
     def _end_take(self) -> None:
         """At the nearest bar, which may have been just before."""
@@ -418,7 +432,7 @@ class Voice:
 
     def _can_play(self) -> bool:
         take, jam = self.take, self.jam
-        if not take or self.silent or not jam.playing or not take.made:
+        if not take or self.silent or not jam.playing or not take.made or jam.runs == self._stopped:
             return False
         singing = self.state in (State.WAITING, State.RECORDING, State.CLOSING)
         # In another key it is silent until it is moved there.
