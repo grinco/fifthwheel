@@ -45,6 +45,10 @@ class Tape:
         self._reader = SimpleQueue()
         return now, [*self._settings.values(), *self._sounding.values()], self._reader
 
+    @property
+    def running(self) -> bool:
+        return self._reader is not None
+
     def beat(self) -> None:
         """Lets the reader go on up to now, also when nothing is played."""
         now = self.settle()

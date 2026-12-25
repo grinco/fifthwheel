@@ -63,6 +63,7 @@ class Audio:
     def __init__(self, server: str | None = None, apps: Apps = APPS) -> None:
         self.apps = apps
         self.outputs: Outputs | None = None  # as last read
+        self.stay_open = False  # the sound cards, also while nothing plays
         self._env = {**os.environ, "LC_ALL": "C.UTF-8"}
         if server:
             self._env["PULSE_SERVER"] = server
@@ -81,12 +82,13 @@ class Audio:
         texts = await asyncio.gather(
             self._pactl("-f", "json", "info"), self._pactl("-f", "json", "list")
         )
-        self.outputs = None
+        self.outputs, self.stay_open = None, False
         if texts[0] is None or texts[1] is None:
             return None
         try:
             info, everything = json.loads(texts[0]), json.loads(texts[1])
             self.outputs = outputs(info, everything)
+            self.stay_open = stay_open(everything["sinks"])
             return info, everything
         except (ValueError, KeyError) as error:
             log.warning("Could not read the volumes: %r", error)
@@ -274,6 +276,14 @@ def _is_there(sink: dict[str, Any]) -> bool:
     ports = {port["name"]: port.get("availability") for port in sink.get("ports", [])}
     available = ports.get(sink.get("active_port")) != "not available"
     return "device.id" in sink.get("properties", {}) and available
+
+
+def stay_open(sinks: list[dict[str, Any]]) -> bool:
+    """Whether every sound card stays open while nothing plays. WirePlumber closes them after 5 s,
+    unless told otherwise, and to open one again takes time.
+    """
+    cards = [sink["properties"] for sink in sinks if "device.id" in sink.get("properties", {})]
+    return bool(cards) and all(c.get("session.suspend-timeout-seconds") == "0" for c in cards)
 
 
 def movable(everything: dict[str, Any], device: str) -> list[str]:

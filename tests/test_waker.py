@@ -1,0 +1,204 @@
+"""The sound card's rate, and Fifthwheel's rest. On a private PipeWire, with silence only."""
+
+import time
+
+import pytest
+
+from fifthwheel import sound
+from fifthwheel.audio import stay_open
+
+# Newer WirePlumbers read the first file, and older ones the rest. Only with these does it leave the
+# real sound cards, headsets and cameras of this computer alone.
+NO_HARDWARE = {
+    "wireplumber.conf.d/none.conf": "wireplumber.profiles = { main = { hardware.audio = disabled "
+    "hardware.bluetooth = disabled hardware.video-capture = disabled } }",
+    "main.lua.d/60-none.lua": "alsa_monitor.enabled = false v4l2_monitor.enabled = false "
+    "libcamera_monitor.enabled = false",
+    "bluetooth.lua.d/60-none.lua": "bluez_monitor.enabled = false bluez_midi_monitor.enabled = false",
+}
+
+
+@pytest.fixture
+def card(desktop, bus, monkeypatch):
+    """Made-up speakers that may run at three rates, and WirePlumber to connect players to them."""
+    if not sound.SOUNDFONT.exists():
+        pytest.skip("the sounds are not downloaded")
+    desktop.env["DBUS_SESSION_BUS_ADDRESS"] = bus.address
+    for name, text in NO_HARDWARE.items():
+        file = desktop.folder / "config/wireplumber" / name
+        file.parent.mkdir(parents=True)
+        file.write_text(text)
+    desktop.run(
+        "pw-metadata", "-n", "settings", "0", "clock.allowed-rates", "[ 44100 48000 96000 ]"
+    )
+    try:
+        desktop.servers.append(desktop._spawn("wireplumber"))
+    except FileNotFoundError:
+        pytest.skip("wireplumber is not installed")
+    monkeypatch.setenv("PIPEWIRE_RUNTIME_DIR", desktop.env["PIPEWIRE_RUNTIME_DIR"])
+    monkeypatch.setattr(sound, "REST_SECONDS", 0.1)
+    yield desktop
+
+
+def rate(desktop):
+    (line,) = [
+        s for s in desktop.pactl("list", "short", "sinks").splitlines() if "\tspeakers\t" in s
+    ]
+    return int(line.split("\t")[3].split()[-1].removesuffix("Hz"))
+
+
+def runs(synth, seconds=0.5):
+    """Whether sound is asked for now. The sequencer's clock counts it."""
+    before = synth._sequencer.get_tick()
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if synth._sequencer.get_tick() != before:
+            return True
+        time.sleep(0.001)
+    return False
+
+
+def until(check, what, seconds=10):
+    end = time.monotonic() + seconds
+    while not check():
+        assert time.monotonic() < end, what
+        time.sleep(0.02)
+
+
+def rest(synth):
+    def rests():
+        synth.pump()
+        return not runs(synth, 0.1)
+
+    until(rests, "Fifthwheel does not let the card go")
+
+
+@pytest.fixture
+def synth(card):
+    synth = sound.Synth()
+    synth.may_rest = True
+    until(lambda: runs(synth), "no sound at the start")
+    yield synth
+    synth.close()
+
+
+def test_the_card_follows_the_music_and_keeps_its_rate_for_the_keys(card, synth):
+    for music in (44100, 96000, 48000):
+        rest(synth)
+        player = card.play("Music", "music", rate=music)
+        until(lambda music=music: rate(card) == music, f"the card is not at {music}")
+        synth.key_on(60, 100)
+        assert runs(synth), "no sound with music"
+        synth.key_off(60)
+        rest(synth)
+        player.kill()
+        until(lambda: len(card._streams()) == 1, "the player is still there")
+        synth.key_on(60, 100)
+        assert runs(synth), "no sound after a rest"
+        assert rate(card) == music
+        synth.key_off(60)
+
+
+def test_without_the_waker_the_stream_is_always_open(card, monkeypatch):
+    def broken():
+        raise OSError
+
+    monkeypatch.setattr(sound, "Waker", broken)
+    synth = sound.Synth()
+    synth.may_rest = True
+    until(lambda: runs(synth), "no sound")
+    time.sleep(0.3)
+    synth.pump()
+    assert runs(synth)
+    synth.close()
+
+
+class Switch:
+    def __init__(self):
+        self.awake = True
+
+    def set(self, awake):
+        self.awake = awake
+
+    def close(self): ...
+
+
+@pytest.fixture
+def alone(monkeypatch):
+    """A synth without a sound card, and a pretended waker."""
+    if not sound.SOUNDFONT.exists():
+        pytest.skip("the sounds are not downloaded")
+    now = [100.0]
+    monkeypatch.setattr(sound.time, "monotonic", lambda: now[0])
+    synth = sound.Synth(driver=None)
+    synth._waker, synth.may_rest = Switch(), True
+
+    def wait(seconds=sound.REST_SECONDS + 1):
+        now[0] += seconds
+        synth.pump()
+        return synth._waker.awake
+
+    synth.wait = wait
+    yield synth
+    synth.close()
+
+
+def test_it_rests_only_after_some_silence(alone):
+    assert alone.wait(sound.REST_SECONDS - 1)
+    assert not alone.wait(2)
+
+
+@pytest.mark.parametrize(
+    "play",
+    [
+        lambda s: s.key_on(60, 100),
+        lambda s: s.chord_on([48, 52, 55], 0, 100),
+        lambda s: s.beat_start(1, 100),
+        lambda s: s.chime(rising=True),
+        lambda s: s.alert(0.5),
+    ],
+    ids=["key", "chord", "beat", "chime", "alert"],
+)
+def test_every_sound_wakes_it_at_once(alone, play):
+    assert not alone.wait()
+    play(alone)
+    assert alone._waker.awake
+
+
+def test_it_does_not_rest_while_something_sounds(alone):
+    alone.key_on(60, 100)
+    alone._synth.get_samples(480)
+    assert alone.wait()
+    alone.key_off(60)
+    alone._synth.get_samples(48000 * 5)
+    assert not alone.wait()
+
+
+def test_it_does_not_rest_during_the_beat_or_a_recording(alone):
+    alone.beat_start(1, 100)
+    assert alone.wait()
+    alone.beat_stop()
+    alone._synth.get_samples(48000 * 5)
+    assert not alone.wait()
+    alone.tape.start()  # its silence is timed by the sound card
+    assert alone.wait()
+    alone.tape.stop()
+    assert not alone.wait()
+
+
+def test_it_does_not_rest_where_that_would_close_the_card(alone):
+    assert not alone.wait()
+    alone.may_rest = False
+    assert alone.wait()
+
+
+def test_which_cards_stay_open():
+    def sink(**properties):
+        return {"properties": {name.replace("_", "."): value for name, value in properties.items()}}
+
+    suspend = "session.suspend-timeout-seconds"
+    open_card = {"properties": {"device.id": "1", suspend: "0"}}
+    assert stay_open([open_card, sink(node_name="an effect")])
+    assert not stay_open([open_card, sink(device_id="2")])
+    assert not stay_open([{"properties": {"device.id": "1", suspend: "5"}}])
+    assert not stay_open([])

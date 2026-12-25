@@ -243,7 +243,7 @@ The tests use a fake MiniLab and play nothing aloud. Those for the tray icon use
 start a private audio system, so they cannot change your volumes. Those for the
 [Chrome extension](https://github.com/grinco/fifthwheel/blob/main/fifthwheel/extension/README.md) use a headless Chrome with made-up Meet and Slack pages. Those for
 Code start their own GNU screen and tmux sessions with a made-up Claude. Without the sounds, a MIDI system,
-PipeWire, Chrome, `dbus-daemon`, GNU screen or tmux some are skipped, but not in CI. On a Mac, run
+PipeWire, WirePlumber, Chrome, `dbus-daemon`, GNU screen or tmux some are skipped, but not in CI. On a Mac, run
 the files that the `mac` job in [ci.yml](https://github.com/grinco/fifthwheel/blob/main/.github/workflows/ci.yml) names.
 
 Changes go through pull requests. The [engineering tenets](https://github.com/grinco/fifthwheel/blob/main/docs/ENGINEERING-TENETS.md) say how

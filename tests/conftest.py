@@ -71,6 +71,7 @@ class Desktop:
     """A private audio system with made-up devices. The real one is never touched."""
 
     def __init__(self, folder):
+        self.folder = folder
         settings = folder / "config/pipewire/pipewire.conf.d"
         settings.mkdir(parents=True)
         # On a real desktop the session manager makes this list of defaults.
@@ -98,7 +99,7 @@ class Desktop:
         self._until(lambda: self.run("pw-cli", "info", "0"))
         self.servers.append(self._spawn("pipewire-pulse"))
         self._until(lambda: self.run("pactl", "info"))
-        self.add("speakers", "Audio/Sink")
+        self.add("speakers", "Audio/Sink", "session.suspend-timeout-seconds=0")
         for name in ("mic", "headset"):
             self.add(name, "Audio/Source/Virtual")
         self.default("sink", "speakers")
@@ -110,8 +111,9 @@ class Desktop:
             process.wait()
         self.apps.clear()
 
-    def add(self, name, kind):
-        module = ("load-module", "module-null-sink", f"media.class={kind}", f"sink_name={name}")
+    def add(self, name, kind, properties=""):
+        module = ("load-module", "module-null-sink", f"media.class={kind}", f"sink_name={name}",
+                  f"sink_properties={properties}")  # fmt: skip
         assert self.run("pactl", *module)
 
     def default(self, kind, name):
@@ -120,10 +122,10 @@ class Desktop:
                  "Spa:String:JSON")  # fmt: skip
         self._until(lambda: f": {name}\n" in self.run("pactl", "info"))
 
-    def play(self, name, binary, *, before=(), record=None):
+    def play(self, name, binary, *, before=(), record=None, rate=48000):
         """An app that plays silence, or records from a microphone."""
         env = {**self.env, "PULSE_PROP": f"application.process.binary={binary}"}
-        what = ["parec", f"--device={record}"] if record else ["pacat"]
+        what = ["parec", f"--device={record}"] if record else ["pacat", f"--rate={rate}"]
         count = len(self._streams())
         process = subprocess.Popen(
             [*before, *what, f"--client-name={name}", "/dev/null" if record else "/dev/zero"],

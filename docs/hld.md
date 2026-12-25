@@ -836,6 +836,39 @@ Designed, not built. A view over any mode (section 3.1).
 - **Channels:** reverb and echo are set for each MIDI channel. Loop and voice need channels of their own, more than the 16 of today, so the synth gets 32.
 - On a Mac, the equaliser and the voice are left out for now. Reverb and echo on Fifthwheel's music need nothing from Linux.
 
+### 4.6 The sound card while Fifthwheel is silent
+
+PipeWire can run a card at the rate of the music, if it is allowed more than one rate. It changes the rate
+only while nothing runs on the card. Fifthwheel's stream always ran, so every song was converted to the rate that was
+there first. Now, after 5 s of silence, Fifthwheel lets the card go. It never asks for a rate or changes one: PipeWire
+converts its 48 kHz to whatever the card has.
+
+- **How:** the stream is passive (`node.passive`), so alone it does not make the card run. A second node without any sound
+  (`waker.py`) is in the same link group and says when Fifthwheel needs the card. Every key, chord, beat, chime and alert
+  does that first. While it is needed, that node also keeps the rate as it is (`node.lock-rate`), or the first key after a
+  song would switch the card back.
+- **The first key after a rest:** 3.3 ms on average until the synth makes its sound, against 2.5 ms without a rest, and 5.2 against
+  5.0 ms for nine keys of ten (150 keys each). The buffer of 5.3 ms stays the same. Measured with PipeWire 1.6.8, a
+  made-up ALSA card and a busy computer.
+
+| Other way to let go | First key after a song | Used? |
+|---|---|---|
+| Leave out the wish for 48 kHz (`node.rate`) only | As now | No. A card that runs is never switched, so nothing changes |
+| Pause the stream | Up to 83 ms | No. The card keeps the large buffer of the song |
+| Close the stream and open a new one | Up to 94 ms | No |
+
+- **No click:** what reached the made-up card stayed silent through 40 rests and wakes, and a tone that played meanwhile had no jump.
+- **It does not rest** while a beat runs, a note sounds or Jam records, because the clock of the sequencer stands still in a rest.
+- **Only where every card stays open while idle** (`session.suspend-timeout-seconds` is 0). WirePlumber usually
+  closes a card after 5 s, and opening it again would delay the key: 10 to 24 ms with the made-up card, and a real one was not tried.
+  There the stream stays open as before.
+- **Not solved:** a song that starts less than 5 s after the last sound of Fifthwheel is still converted, until
+  the card is idle again.
+- **Not Fifthwheel's doing:** a USB card whose playback takes its time from its microphone side can only run at the
+  rate of that side while it is open. This is a rule of the Linux kernel (`hw_rule_rate` in `sound/usb/pcm.c`). The graph then follows the music, and the card does not.
+- If the second node cannot be made, the stream is always open. PipeWire 1.0.5 needs the link group: with
+  only `node.group`, Fifthwheel stayed silent there.
+
 ## 5. Code
 
 Claude Code [hooks](https://code.claude.com/docs/en/hooks) report events to Fifthwheel over local
