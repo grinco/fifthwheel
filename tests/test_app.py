@@ -638,11 +638,11 @@ async def test_a_lesson_from_the_menu(rig):
         await until(lambda: app.modes.current.name == "Lessons")
         assert app.jam.ringing is None
         state = await page.settle()
-        assert (state["mode"], state["view"]["say"]) == ("Lessons", "Press Am, pad 1")
+        assert (state["mode"], state["view"]["say"]) == ("Lessons", "Press Em, pad 1")
         assert [p["number"] for p in state["pads"] if p["blink"]] == [1]
         fake.pad(1)
         fake.pad(1, down=False)
-        await until(lambda: app.modes.current.view()["say"] == "Press G, pad 2")
+        await until(lambda: app.modes.current.view()["say"] == "Press D, pad 2")
         state = await page.settle()
         assert [p["number"] for p in state["pads"] if p["blink"]] == [2]
         steady = {n: c for n, c in cards(state).items() if n != 2}

@@ -32,9 +32,10 @@ def listed(names: list[str]) -> str:
 
 
 def tones(chord: Chord) -> dict[int, str]:
-    """Pitch class and name of the root, third and fifth."""
-    third = chord.root + (-3 if chord.minor else 4)
-    return {music.pitch_class(n): music.name(n) for n in (chord.root, third, chord.root + 1)}
+    """Pitch class and name of the root, third and fifth. A power chord has no third."""
+    third = [] if chord.kind == "5" else [chord.root + (-3 if chord.minor else 4)]
+    notes = [chord.root, *third, chord.root + 1]
+    return {music.pitch_class(n): music.name(n) for n in notes}
 
 
 class Lessons:
@@ -311,9 +312,10 @@ class Lessons:
         pads = {number: PadState("off", "", "") for number in range(1, 17)}
         counting = self.beat_from is not None
         for number, chord in enumerate(self.song.chords, start=1):
-            home = chord.name == self.song.key
-            role = "Home" if home else "Minor" if chord.minor else "Major"
-            colour = {"Home": "magenta", "Minor": "cyan", "Major": "yellow"}[role]
+            role = "Minor" if chord.minor else "Power" if chord.kind == "5" else "Major"
+            if chord.root == self.song.home:
+                role = "Home"
+            colour = {"Home": "magenta", "Minor": "cyan"}.get(role, "yellow")
             if chord == self.ringing:
                 colour = "white"
             press = self.step in (PADS, BEAT) and not self.listening and chord == self.wanted
@@ -349,7 +351,12 @@ class Lessons:
         elif self.step == BEAT:
             now = "Start with this"
         return {
-            "song": {"title": self.song.title, "artist": self.song.artist, "key": self.song.key},
+            "song": {
+                "title": self.song.title,
+                "artist": self.song.artist,
+                "key": self.song.key,
+                "place": f"{SONGS.index(self.song) + 1} of {len(SONGS)}",
+            },
             "steps": [self._step_view(step) for step in range(len(STEPS))],
             "chords": [
                 {
@@ -410,7 +417,10 @@ class Lessons:
                 f"Any {names[0]} will do. The other keys are silent."
             )
         missing = self._missing()
-        hint = "Hold all three. Any octave will do, and the other keys are silent."
+        hint = (
+            "Hold all three." if len(names) == 3 else "A power chord has only two notes. Hold both."
+        )
+        hint += " Any octave will do, and the other keys are silent."
         if missing and len(missing) < len(names):
             hint = f"You hold {listed([n for n in names if n not in missing])}. "
             hint += f"Add {listed(missing)}."
