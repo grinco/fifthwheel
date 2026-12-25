@@ -15,7 +15,8 @@ While Fifthwheel runs on Linux, a small wheel is in the tray, near the clock.
 | Stop Fifthwheel | Right click the wheel and choose "Quit Fifthwheel". If it starts by itself, it is back after the next login |
 
 The page makes itself smaller when the window is small, so that everything fits; to change the size yourself,
-hold Ctrl and press minus, plus, or 0 to go back.
+hold Ctrl and press minus, plus, or 0 to go back. In a very low or narrow window it scrolls instead, and also
+when you make it larger than the window.
 
 No wheel? Fifthwheel works the same without it: open <http://127.0.0.1:8765> in a browser.
 

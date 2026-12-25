@@ -9,6 +9,7 @@ from helpers import FakeSound
 from test_extension import Tab, chrome_command, started_chrome
 
 from fifthwheel.app import Fifthwheel
+from fifthwheel.chain import NEEDS
 from fifthwheel.device import Click, Key, Pad
 from fifthwheel.loop import Note
 from fifthwheel.server import Display
@@ -24,6 +25,7 @@ chords = "Bbmaj7 Ebmaj7 Bbmaj7 Ebmaj7 F7 Gm7 Cm7 F7 Bbmaj7 Ebmaj7 Bbmaj7 Ebmaj7 
 [[song]]
 title = "Broken"
 """
+LONG_REPEAT = "Song: chorus, 7 of 7. Chords repeat. Next: Ebmaj7. Loop: playing, 3 layers"
 LONG_TEXT = "Check the last change again and fix what is wrong, then stop"  # 60 letters, the most
 
 
@@ -58,7 +60,7 @@ def fill(state, in_call):
         "Saved in Music/Fifthwheel: 2026-12-25 23-59-59 Singer-songwriter in B♭.flac"
     )
     state["quiet"] = "Turned down for the call: Spotify, Games."
-    state["effects"] = "Equaliser, Reverb, Echo, Even out, Warmth on"
+    state["effects"] = "Equaliser does not work, Reverb on, Echo on, Even out on, Warmth on"
     state["next_meeting"] = "Next meeting in 10 min"
     state["focus"] |= {
         "short": "Break over", "hint": "" if in_call else "To focus again, turn dial 2 in Code",
@@ -84,27 +86,46 @@ def scenes(app):
     jam = app.jam
     menu(app)
     found["menu"] = app.view()
-    record = {"number": 7, "colour": "cyan", "role": "Jam", "label": "Record", "blink": False}
+    record = {"number": 7, "colour": "white", "role": "Sound file", "label": "Stop recording"}
     found["menu"]["menu"].insert(-1, record)  # this app has no recorder
+    found["menu"]["menu"][5]["label"] = "Stop repeating"
+    assert [pad["number"] for pad in found["menu"]["menu"]] == list(range(1, 9))
     app.modes.close_menu()
     press(app, 7)  # Jazz, which has the longest chord names
     press(app, 1)
     app.modes.handle(Key(60, 90), 0.0)
     found["jam"] = app.view()
     found["jam"]["view"]["chord"] = "G♯m7"  # the widest
-    found["jam"]["view"]["repeat"] = "Chords repeat. Next: Ebmaj7. Loop: playing, 3 layers"
+    found["jam"]["view"]["repeat"] = LONG_REPEAT
 
-    menu(app, 5)
+    menu(app, 1)  # in Jam it opens Tracks
     jam.loop.layers = [[Note(i, i, 60 + i % 12, 90, 0, 0, 1) for i in range(32)]] * 3
     jam.loop.bars = 8
     found["tracks"] = app.view()
     tracks = found["tracks"]["over"]
     tracks["loop"]["bar"] = 3
     tracks["next"] = "Play over the loop. It all comes round again. Press pad 12 when you are done."
+    jam.parts.used = True
+    tracks_song = app.view()
+    jam.parts.place, jam.parts.change, jam.parts.next = 3, 64, jam.parts.chorus
+    found["tracks song"] = app.view()
+    assert found["tracks song"]["over"]["part"] == "Song: verse, 4 of 7"
+    found["tracks"]["over"] |= {
+        "parts": tracks_song["over"]["parts"], "part": "The chorus begins in 4 bars",
+    }  # fmt: skip
+    jam.parts.leave()
     jam.loop.layers, jam.loop.bars = [], 0
 
     menu(app, 8)
     found["effects"] = app.view()
+    app.effects.equaliser.on = True
+    app.effects.equaliser.dials[1].value = 0.9
+    app.effects.equaliser.state = "On"
+    found["effects on"] = app.view()
+    assert "bands" in found["effects on"]["over"]
+    app.effects.equaliser.state = f"The sound does not go through it. {NEEDS}"
+    found["effects failed"] = app.view()
+    assert found["effects failed"]["over"]["failed"]
     press(app, 3)
     found["effects simple"] = app.view()
 
@@ -176,7 +197,7 @@ LOOK = """(() => {
     if (footer && main.contains(e) && e !== main) inside(e, main.getBoundingClientRect(), "its part");
     const mayCut = e.id === "chord" || getComputedStyle(e).overflow !== "visible";
     if (mayCut && e.scrollWidth > e.clientWidth + 1) wrong.push(`${e.id || e.className || e.textContent} is cut off`);
-    const card = e.closest(".pad, #choices li, .code-actions li, .lesson-chords li, .tracks li");
+    const card = e.closest(".pad, #choices li, .code-actions li, .lesson-chords li, .tracks li, .parts li");
     if (card) inside(e, card.getBoundingClientRect(), "its card");
     if (![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue;
     count += 1;
