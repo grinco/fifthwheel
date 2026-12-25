@@ -80,10 +80,14 @@ def test_the_extension_asks_for_nothing_but_meet_and_slack():
     manifest = json.loads(
         (Path(__file__).parent.parent / "fifthwheel/extension/manifest.json").read_text()
     )
-    assert not {"permissions", "host_permissions", "optional_permissions"} & set(manifest)
+    sites = ["https://meet.google.com/*", "https://app.slack.com/*"]
+    # Only to give the script to tabs of these two that are open already.
+    assert manifest["permissions"] == ["scripting"]
+    assert manifest["host_permissions"] == sites
+    assert not {"optional_permissions", "optional_host_permissions"} & set(manifest)
     assert [s["matches"] for s in manifest["content_scripts"]] == [
-        ["https://meet.google.com/*"],
-        ["https://app.slack.com/*"],
+        sites[:1],
+        sites[1:],
     ]
     assert not any("all_frames" in s for s in manifest["content_scripts"])
     # Only Slack: a huddle's own window starts empty.

@@ -27,7 +27,8 @@ OWN_DATA = tempfile.TemporaryDirectory()
 os.environ["XDG_CONFIG_HOME"] = OWN_DATA.name
 with pytest.MonkeyPatch.context() as patch:
     patch.setattr(Path, "home", lambda: Path(OWN_DATA.name))
-    import fifthwheel.call  # noqa: F401 - it works out the folder once, here
+    import fifthwheel.call  # it works out the folder once, here
+    import fifthwheel.extension_folder  # noqa: F401 - and so does this, for Documents
 
 
 if sys.platform == "darwin":
