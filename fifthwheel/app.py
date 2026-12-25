@@ -53,7 +53,7 @@ class Fifthwheel:
         device_name: str = "MiniLab",
         other_modes: Sequence[Mode] = (),  # after the built-in ones, in the order of the menu
         data: Path = DATA,  # for the marks, and the marker that push-to-talk leaves
-        auto_call: bool = True,  # a Meet call opens Call mode
+        auto_call: bool = True,  # a call in Meet or Slack opens Call mode
     ) -> None:
         self.synth = synth
         self.audio = audio

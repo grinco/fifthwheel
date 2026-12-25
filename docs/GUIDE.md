@@ -171,16 +171,18 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
 |---|---|
 | Pad 1 | Mute or unmute |
 | Pad 2 | Hold to talk, while you are muted. Let go, and you are muted again |
-| Pad 3, Meet only | Camera: hold for half a second to turn it on, press once to turn it off |
+| Pad 3, Meet and Slack | Camera: hold for half a second to turn it on, press once to turn it off |
 | Pad 4, Meet only | Raise or lower your hand |
-| Pad 5, Meet only | Leave the call: press twice within 3 seconds |
+| Pad 5, Meet and Slack | Leave the call: press twice within 3 seconds |
 | Pads 6, 7 and 8 | Write down the time of an action item, a decision or a question |
 
-- **Pads 3, 4 and 5 work only in Google Meet**, and need the
-  Chrome extension: [install it](../fifthwheel/extension/README.md#install) in five steps.
-  With it, pads 1 and 2 also press the mute button in Meet, so you see in the call that you are muted.
-  It has not been tried in a real call yet.
-- **With the extension, a Meet call opens Call mode by itself.** The mode before comes back after the
+- **Pads 3 and 5 work only in Google Meet and in Slack huddles, and pad 4 only in Meet.** Both must be
+  open in Chrome, not in Slack's own app, and need the
+  Chrome extension: [install it](../fifthwheel/extension/README.md#install) in five steps. With it, pads 1 and 2 also press the mute
+  button in Meet or Slack, so you see in the call that you are muted. It has not been tried in a real call yet.
+- **Slack must be in English.** In another language pad 1 mutes only your system microphone.
+- **With two calls open** you can only mute and turn the camera off, and that acts on both.
+- **With the extension, a call in Meet or Slack opens Call mode by itself.** The mode before comes back after the
   call. To choose modes only by hand, put this at the top of `~/.config/fifthwheel/config.toml`, above
   any `[dials...]` section, and start Fifthwheel again:
 
@@ -219,7 +221,7 @@ leave copy mode first (press `q`).
 4. A yellow box there says "Claude needs you: website" or "Claude is done: website". Finish what you are
    playing, then hold dial 1 and press pad 4 to go back to Code. The box is gone once you have been there.
 
-Nothing makes a sound or stops your music. In a Meet call the line is hidden, if you use the
+Nothing makes a sound or stops your music. In a call in Meet or Slack the line is hidden, if you use the
 [Chrome extension](../fifthwheel/extension/README.md).
 
 ## When something is not right

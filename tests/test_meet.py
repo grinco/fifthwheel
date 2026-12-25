@@ -76,12 +76,16 @@ def test_the_id_follows_from_the_key_in_the_manifest():
     assert f"chrome-extension://{ident}" == meet.ORIGIN
 
 
-def test_the_extension_asks_for_nothing_but_meet():
+def test_the_extension_asks_for_nothing_but_meet_and_slack():
     manifest = json.loads(
         (Path(__file__).parent.parent / "fifthwheel/extension/manifest.json").read_text()
     )
     assert not {"permissions", "host_permissions", "optional_permissions"} & set(manifest)
-    assert [s["matches"] for s in manifest["content_scripts"]] == [["https://meet.google.com/*"]]
+    assert [s["matches"] for s in manifest["content_scripts"]] == [
+        ["https://meet.google.com/*"],
+        ["https://app.slack.com/*"],
+    ]
+    assert not any("all_frames" in s for s in manifest["content_scripts"])
 
 
 async def test_only_the_extension_gets_in_and_only_there(rig):
@@ -111,6 +115,20 @@ async def test_states_have_their_own_words(rig):
     assert (link.mic, link.camera, link.hand) == ("live", "on", "up")
     await rig.say(socket, {"mic": "perhaps", "camera": True})
     assert (link.mic, link.camera, link.hand) == ("unknown",) * 3
+
+
+async def test_the_site_and_a_hand_that_it_does_not_have(rig):
+    link = rig.link
+    slack = {**CALL, "site": "Slack", "hand": "none"}
+    socket = await rig.connect(slack)
+    assert (link.site, link.mic, link.hand) == ("Slack", "muted", "none")
+    link.set_hand(True)
+    assert await hear(socket) == []
+    await rig.say(socket, slack, {**CALL, "site": "Google Meet"})
+    assert (link.calls, link.site) == (2, "Every call")
+    for site in ("Zoom", ["Slack"], None):
+        await rig.say(socket, {**CALL, "site": site, "mic": "none", "hand": ["none"]})
+        assert (link.site, link.mic, link.hand) == ("Google Meet", "unknown", "unknown")
 
 
 async def test_commands(rig):

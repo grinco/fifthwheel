@@ -53,7 +53,7 @@ def load(path: Path) -> Apps:
 
 
 def auto_call_mode(path: Path) -> bool:
-    """Whether a Meet call opens Call mode. A mistake elsewhere in the file does not change it."""
+    """Whether a call in Meet or Slack opens Call mode. A mistake elsewhere in the file does not change it."""
     try:
         with path.open("rb") as file:
             wanted = tomllib.load(file).get("auto_call_mode", True)

@@ -30,20 +30,21 @@ MARKS = {6: ("Action item", "yellow"), 7: ("Decision", "magenta"), 8: ("Question
 MARKS_SHOWN = 6
 CAMERA_SECONDS = 0.5  # to hold pad 3 before the camera turns on
 LEAVE_SECONDS = 3.0  # for the second press of pad 5
-CONFIRM_SECONDS = 1.5  # Meet answers within 1 s, or its state is unknown
-RENEW_SECONDS = 0.25  # Meet mutes about 1 s after the last renewal
+CONFIRM_SECONDS = 1.5  # The call answers within 1 s, or its state is unknown
+RENEW_SECONDS = 0.25  # the extension mutes about 1 s after the last renewal
 RETRY_SECONDS = 0.5  # before asking again for a mute that failed
-CAMERA_WARNING = "Your camera may be on. Check Meet."
+CAMERA_WARNING = "Your camera may be on. Check Meet or Slack."
 
 
 class Link(Protocol):
-    """The Meet extension."""
+    """The Chrome extension, for Google Meet and Slack."""
 
     calls: int  # open calls it controls; 0 when there is none or it is not connected
     lost: bool  # it disappeared during a call and has not come back
+    site: str  # "Google Meet" or "Slack", or "Every call" when both are open
     mic: str  # muted, live or unknown
     camera: str  # on, off or unknown
-    hand: str  # up, down or unknown
+    hand: str  # up, down or unknown, or none where the site has no button for it
 
     def set_mic(self, live: bool) -> None: ...
     def set_camera(self, on: bool) -> None: ...
@@ -55,7 +56,7 @@ class Link(Protocol):
 class NoLink:
     """Without the extension there is only the system microphone."""
 
-    calls, lost = 0, False
+    calls, lost, site = 0, False, ""
     mic = camera = hand = "unknown"
 
     def set_mic(self, live: bool) -> None: ...
@@ -126,7 +127,7 @@ class Call:
         self._opened = left_open(data)
         self._closing = bool(self._opened)  # the system microphone must become muted
         self._retry_at = 0.0
-        # Meet
+        # The call in Meet or Slack. Below, "meet" stands for either.
         self._meet_mute_by: float | None = None  # or else the system microphone is muted
         self._asked: dict[str, float] = {}  # "mic" or "camera" was asked to open, until when
         self._calls, self._lost = self.link.calls, False
@@ -148,7 +149,7 @@ class Call:
         return "live" if states == {"live"} else "unknown"
 
     def _meet(self, what: str) -> str:
-        """Meet's microphone or camera. Not closed while Meet may be opening it."""
+        """The call's microphone or camera. Not closed while the call may be opening it."""
         state: str = getattr(self.link, what)
         return "unknown" if what in self._asked and state in ("muted", "off") else state
 
@@ -356,7 +357,10 @@ class Call:
             else:
                 self.notice = "Two calls are open, so the camera can only be turned off."
         elif number == HAND and link.calls == 1:
-            link.set_hand(link.hand == "down")
+            if link.hand == "none":
+                self.notice = f"Fifthwheel cannot raise a hand in {link.site}."
+            else:
+                link.set_hand(link.hand == "down")
         elif number == LEAVE and link.calls == 1:
             if self._leave_until is None:
                 self._leave_until = self.now + LEAVE_SECONDS
@@ -415,7 +419,7 @@ class Call:
             LEAVE: PadState("off", "No call", "Leave"),
         }
         if self.camera_warning:
-            pads[CAMERA] = PadState("white", "Unknown", "Check Meet", blink=True)
+            pads[CAMERA] = PadState("white", "Unknown", "Check the call", blink=True)
         elif self.link.calls:
             pads[CAMERA] = {
                 "on": PadState("green", "On", "Turn off"),
@@ -427,6 +431,7 @@ class Call:
                 "up": PadState("yellow", "Raised", "Lower hand"),
                 "down": PadState("off", "Down", "Raise hand"),
                 "unknown": PadState("white", "Unknown", "Lower hand", blink=True),
+                "none": PadState("off", f"Not in {self.link.site}", "Raise hand"),
             }[self.link.hand]
             pads[LEAVE] = PadState("off", "Press twice", "Leave")
             if self._leave_until is not None:
@@ -454,7 +459,7 @@ class Call:
             warnings.append(CAMERA_WARNING)
         if self.link.lost:
             how = "Mute in the call" if system.MAC else "Mute acts on the system microphone"
-            warnings.append(f"The Meet extension is gone. {how}.")
+            warnings.append(f"The Chrome extension is gone. {how}.")
         if self.link.calls > 1:
             warnings.append("Two calls are open")
         return warnings
@@ -468,8 +473,8 @@ class Call:
         if self.mic == "unknown":
             return "Not confirmed. Assume that people can hear you."
         if meet and self.mixer.mic == "muted":
-            return "Google Meet and the system microphone are both muted."
-        return "Google Meet is muted." if meet else "The system microphone is muted."
+            return f"{self.link.site} and the system microphone are both muted."
+        return f"{self.link.site} is muted." if meet else "The system microphone is muted."
 
     def view(self) -> dict[str, object]:
         warnings = [*self._warnings(), self.notice]

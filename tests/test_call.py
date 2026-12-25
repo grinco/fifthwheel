@@ -27,7 +27,7 @@ class Meet:
     """Answers only when told to, as the real one takes a moment."""
 
     def __init__(self):
-        self.calls, self.lost = 0, False
+        self.calls, self.lost, self.site = 0, False, "Google Meet"
         self.mic, self.camera, self.hand = "unknown", "unknown", "unknown"
         self.asked = []
 
@@ -566,6 +566,32 @@ def test_two_calls_can_only_be_closed(desk):
     desk.settle()
     desk.press(1)
     assert desk.meet.take() == [("mic", True)]
+
+
+def test_a_huddle_in_slack(desk):
+    desk.meet.join(mic="muted")
+    desk.meet.site, desk.meet.hand = "Slack", "none"
+    desk.settle()
+    assert desk.call.strip()["reason"] == "Slack is muted."
+    assert (desk.call.pads()[4].role, desk.call.pads()[4].colour) == ("Not in Slack", "off")
+    desk.press(4)
+    assert desk.meet.take() == []
+    assert desk.call.notice == "Fifthwheel cannot raise a hand in Slack."
+    desk.mics["mic"] = True
+    desk.settle()
+    assert desk.call.strip()["reason"] == "Slack and the system microphone are both muted."
+
+
+def test_a_huddle_window_that_closes_while_talking_mutes_the_system(desk):
+    desk.meet.join(mic="muted")
+    desk.settle()
+    desk.press(2)
+    desk.meet.mic = "live"
+    desk.settle()
+    assert desk.mics == {"mic": False}
+    desk.meet.calls, desk.meet.mic = 0, "unknown"
+    desk.settle()
+    assert desk.mics == {"mic": True}
 
 
 def test_nothing_but_mute_and_marks_without_a_call(desk):

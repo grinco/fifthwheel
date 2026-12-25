@@ -64,10 +64,11 @@ camera, raise your hand and leave. The pads light up to show what is on.
 You need two more things: the free program Fifthwheel, running on the same Linux computer, and the
 MiniLab. Without them the extension does nothing.
 
-Works with Google Meet™.
+Works with Google Meet™ and with Slack huddles in Chrome (Slack in English; raising a hand is only in
+Google Meet).
 
 What it reads and sends: whether a call is open, and whether your microphone and camera are on and
-your hand is raised. It sends this only to Fifthwheel on your own computer. It does not read names,
+your hand is raised, and which of the two sites it is. It sends this only to Fifthwheel on your own computer. It does not read names,
 chat, meeting titles or links, and it does not hear or see the call.
 
 A redesign of the call page can break it. It then shows "unknown" and presses nothing.
@@ -75,7 +76,8 @@ A redesign of the call page can break it. It then shows "unknown" and presses no
 Free and open source: https://github.com/grinco/fifthwheel
 
 Google Meet is a trademark of Google LLC. Use of this trademark is subject to Google Permissions.
-This extension is not made or endorsed by Google or Arturia.
+Slack is a trademark of Slack Technologies, LLC. This extension is not made or endorsed by Google,
+Slack or Arturia.
 ```
 
 ## Privacy practices
@@ -94,6 +96,7 @@ The manifest asks for no API permissions. It runs scripts on these sites only:
 | Site | Reason |
 |---|---|
 | `https://meet.google.com/*` | To find the call buttons in Google Meet, read whether each is on, and press the one the player asked for. A call can be at any address on this site |
+| `https://app.slack.com/*` | The same for a Slack huddle, which has no hand button. The huddle is in an empty window that Slack opens, so the script also runs in empty windows opened by this site |
 
 If the dashboard asks about the connection to `127.0.0.1`:
 
@@ -130,13 +133,13 @@ https://github.com/grinco/fifthwheel
 
 This is the policy of the Chrome extension "Fifthwheel for calls".
 
-**What it reads.** On `meet.google.com` it looks for four buttons: microphone, camera, raise hand and
-leave. It reads whether each of the first three is on, off or unknown. The leave button tells it that a
+**What it reads.** On `meet.google.com` and `app.slack.com`, and in the huddle window that Slack opens, it
+looks for up to four buttons: microphone, camera, raise hand (Google Meet only) and leave. It reads whether each of the first three is on, off or unknown. The leave button tells it that a
 call is open. It does not read names, chat, meeting titles or links, and it does not use the
 microphone or camera.
 
-**What it sends, and where.** It sends the state of those three buttons for each open call, and so also
-how many calls are open. It sends this only to `127.0.0.1:8765`, which is the same computer, where the
+**What it sends, and where.** It sends the state of those buttons and the name of the site for each open
+call, and so also how many calls are open. It sends this only to `127.0.0.1:8765`, which is the same computer, where the
 program Fifthwheel listens. It connects while a tab of the site is open, even without a call.
 Nothing goes to the makers of Fifthwheel or to anyone else.
 

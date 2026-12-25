@@ -1,4 +1,4 @@
-"""The real extension in a headless Chrome, against a made-up Meet page and the real server.
+"""The real extension in a headless Chrome, against made-up Meet and Slack pages and the real server.
 
 Nothing here reaches the internet, the user's own Chrome or a running Fifthwheel.
 """
@@ -21,7 +21,12 @@ from fifthwheel import meet
 from fifthwheel.server import Display
 
 EXTENSION = Path(__file__).parent.parent / "fifthwheel/extension"
-PAGE = (Path(__file__).parent / "fixtures/meet.html").read_bytes()
+FIXTURES = Path(__file__).parent / "fixtures"
+MEET, SLACK = "https://meet.google.com", "https://app.slack.com"
+PAGES = {
+    MEET: (FIXTURES / "meet.html").read_bytes(),
+    SLACK: (FIXTURES / "slack.html").read_bytes(),
+}
 FLATPAK = "com.google.Chrome"
 
 
@@ -86,11 +91,13 @@ class Chrome:
                     task.add_done_callback(self.tasks.discard)
 
     async def _serve(self, message):
+        url = message["params"]["request"]["url"]
+        page = next(page for site, page in PAGES.items() if url.startswith(site + "/"))
         await self.ask(
             "Fetch.fulfillRequest", message["sessionId"],
             requestId=message["params"]["requestId"], responseCode=200,
             responseHeaders=[{"name": "Content-Type", "value": "text/html"}],
-            body=base64.b64encode(PAGE).decode(),
+            body=base64.b64encode(page).decode(),
         )  # fmt: skip
 
     async def ask(self, method, session=None, seconds=15, **params):
@@ -104,12 +111,12 @@ class Chrome:
         assert "error" not in reply, reply
         return reply["result"]
 
-    async def open(self, path="/call"):
+    async def open(self, path="/call", site=MEET):
         target = (await self.ask("Target.createTarget", url="about:blank"))["targetId"]
         attached = await self.ask("Target.attachToTarget", targetId=target, flatten=True)
         tab = Tab(self, target, attached["sessionId"])
         await self.ask("Fetch.enable", tab.session, patterns=[{"urlPattern": "*"}])
-        await self.ask("Page.navigate", tab.session, url="https://meet.google.com" + path)
+        await self.ask("Page.navigate", tab.session, url=site + path)
         return tab
 
     async def workers(self):
@@ -139,8 +146,9 @@ class Tab:
 
     async def run(self, script):
         reply = await self.chrome.ask(
-            "Runtime.evaluate", self.session, expression=script, returnByValue=True
-        )
+            "Runtime.evaluate", self.session, expression=script, returnByValue=True,
+            userGesture=True,
+        )  # fmt: skip
         assert "exceptionDetails" not in reply, reply
         return reply["result"].get("value")
 
@@ -166,6 +174,11 @@ class Tab:
         await self.chrome.ask("Target.closeTarget", targetId=self.target)
 
 
+async def until_loaded(tab):
+    while not await tab.run("typeof join === 'function'"):
+        await asyncio.sleep(0.05)
+
+
 class Rig:
     async def start(self, chrome, port):
         self.chrome, self.port = chrome, port
@@ -177,6 +190,16 @@ class Rig:
         tab = await self.chrome.open()
         await until(lambda: self.link.calls == 1)
         assert self.link.mic == "muted"
+        return tab
+
+    async def huddle(self):
+        """The Slack tab. Its functions reach into the huddle's own window."""
+        tab = await self.chrome.open("/client/T1/C1", SLACK)
+        await until_loaded(tab)
+        await tab.run("preview()")
+        await tab.run("join()")
+        await until(lambda: self.link.calls == 1)
+        assert (self.link.site, self.link.mic) == ("Slack", "muted")
         return tab
 
     async def hold(self, seconds):
@@ -445,4 +468,121 @@ async def test_two_calls(rig):
     assert await second.muted()
     await second.close()
     await until(lambda: rig.link.calls == 1)
+    assert not rig.link.lost
+
+
+# A Slack huddle
+
+
+async def test_a_whole_huddle(rig):
+    link = rig.link
+    tab = await rig.chrome.open("/client/T1/C1", SLACK)
+    await until_loaded(tab)
+    await tab.run("preview()")
+    await asyncio.sleep(2)
+    assert link.calls == 0
+    await tab.run("join()")
+    await until(lambda: link.calls > 0)
+    await asyncio.sleep(0.5)
+    assert link.calls == 1  # the Slack tab shows a leave button too
+    assert (link.site, link.mic, link.camera, link.hand) == ("Slack", "muted", "off", "none")
+
+    # By hand, in Slack. First, because after a press the extension looks again by itself.
+    await tab.run("flip('mic')")
+    await until(lambda: link.mic == "live")
+    await tab.run("flip('mic')")
+    await until(lambda: link.mic == "muted")
+
+    link.set_mic(False)  # already so, and pressing would unmute
+    await asyncio.sleep(0.5)
+    assert await tab.run("presses.mic") == 0
+    link.set_mic(True)
+    link.set_camera(True)
+    await until(lambda: (link.mic, link.camera) == ("live", "on"))
+    link.set_mic(False)
+    link.set_camera(False)
+    await until(lambda: (link.mic, link.camera) == ("muted", "off"))
+    assert await tab.run("presses") == {"mic": 2, "camera": 2, "leave": 0}
+
+    link.leave()
+    await until(lambda: link.calls == 0)
+    assert not link.lost
+    assert await tab.run("presses.leave") == 1
+
+
+async def test_a_huddle_that_cannot_be_read_is_unknown_and_never_pressed(rig):
+    tab = await rig.huddle()
+    for label in ("Stummschaltung aufheben", "Mute microphone and more", ""):
+        await tab.run(f"get('mic').setAttribute('aria-label', '{label}')")
+        await until(lambda: rig.link.mic == "unknown")
+        rig.link.set_mic(True)
+        rig.link.set_mic(False)
+        await asyncio.sleep(0.3)
+        assert await tab.run("presses.mic") == 0, label
+        await tab.run("get('mic').setAttribute('aria-label', 'Unmute microphone')")
+        await until(lambda: rig.link.mic == "muted")
+    twice = "add(huddle.document.body, 'mic', true)"
+    gone = "for (const _ of [1, 2]) get('mic').remove()"
+    for broken in (twice, gone):
+        await tab.run(broken)
+        await until(lambda: rig.link.mic == "unknown")
+        assert rig.link.calls == 1
+        rig.link.set_mic(True)
+        rig.link.set_mic(False)
+        await asyncio.sleep(0.3)
+        assert await tab.run("presses.mic") == 0, broken
+        assert rig.link.calls == 1
+
+
+async def test_push_to_talk_in_a_huddle_ends_muted(rig):
+    tab = await rig.huddle()
+    await rig.hold(1)
+    assert not await tab.muted()
+    rig.link.hold_mic(False)
+    assert await tab.until_muted() < 0.8
+    await until(lambda: rig.link.mic == "muted")
+
+    await rig.hold(1)
+    assert not await tab.muted()
+    assert await tab.until_muted() < 2  # the renewals stopped
+    await until(lambda: rig.link.mic == "muted")
+
+    await rig.hold(0.8)
+    assert not await tab.muted()
+    (worker,) = await rig.chrome.workers()
+    await rig.chrome.ask("Target.closeTarget", targetId=worker)
+    assert await tab.until_muted() < 0.9  # sooner than the hold timer
+    await tab.stays_muted(1)
+
+
+async def test_closing_the_huddle_window_ends_the_call(rig):
+    tab = await rig.huddle()
+    await rig.hold(0.8)
+    await tab.run("huddle.close()")
+    await until(lambda: rig.link.calls == 0)
+    assert not rig.link.lost
+
+
+async def test_a_huddle_and_a_meet_call(rig):
+    slack = await rig.huddle()
+    meet_tab = await rig.chrome.open()
+    await until(lambda: rig.link.calls == 2)
+    assert rig.link.site == "Every call"
+    rig.link.set_mic(True)
+    rig.link.hold_mic(True)
+    rig.link.leave()
+    await asyncio.sleep(0.8)
+    assert await slack.muted()
+    assert await meet_tab.muted()
+    assert await slack.run("presses.leave") == await meet_tab.run("presses.leave") == 0
+
+    await slack.run("flip('mic')")
+    await meet_tab.run("flip('mic')")
+    await until(lambda: rig.link.mic == "live")
+    rig.link.set_mic(False)
+    await until(lambda: rig.link.mic == "muted")
+    assert await slack.muted()
+    assert await meet_tab.muted()
+    await meet_tab.close()
+    await until(lambda: (rig.link.calls, rig.link.site) == (1, "Slack"))
     assert not rig.link.lost

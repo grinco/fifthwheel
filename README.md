@@ -38,7 +38,7 @@ These are the real screens, with made-up sessions and marks.
 | Call | Code |
 |---|---|
 | ![Call mode: a large Muted sign, call buttons and marks from the call](https://raw.githubusercontent.com/grinco/fifthwheel/main/docs/images/call.png) | ![Code mode: one coloured card for each Claude Code session](https://raw.githubusercontent.com/grinco/fifthwheel/main/docs/images/code.png) |
-| Mute, push-to-talk and camera in Google Meet, through a small Chrome extension. Without a call, the pad mutes the system microphone. Not used in a real call yet | One pad for each Claude Code session: working, needs you, done or error. Quick actions send common prompts. Not tried with real sessions yet |
+| Mute, push-to-talk and camera in Google Meet and Slack huddles, through a small Chrome extension. Without a call, the pad mutes the system microphone. Not used in a real call yet | One pad for each Claude Code session: working, needs you, done or error. Quick actions send common prompts. Not tried with real sessions yet |
 
 The [high-level design](https://github.com/grinco/fifthwheel/blob/main/docs/hld.md) has the details.
 
@@ -210,7 +210,7 @@ After a change to `fifthwheel/static/icon.svg`, `uv run tools/icons.py` draws th
 
 The tests use a fake MiniLab and play nothing aloud. Those for the tray icon use a private D-Bus. Those for the mixer
 start a private audio system, so they cannot change your volumes. Those for the
-[Chrome extension](https://github.com/grinco/fifthwheel/blob/main/fifthwheel/extension/README.md) use a headless Chrome with a made-up Meet page. Those for
+[Chrome extension](https://github.com/grinco/fifthwheel/blob/main/fifthwheel/extension/README.md) use a headless Chrome with made-up Meet and Slack pages. Those for
 Code start their own GNU screen and tmux sessions with a made-up Claude. Without the sounds, a MIDI system,
 PipeWire, Chrome, `dbus-daemon`, GNU screen or tmux some are skipped, but not in CI. On a Mac, run
 the files that the `mac` job in [ci.yml](https://github.com/grinco/fifthwheel/blob/main/.github/workflows/ci.yml) names.

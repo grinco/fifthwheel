@@ -24,8 +24,8 @@ useful for detail but is no longer the plan.
 5. Every pad light matches its card on the screen, and the dials are useful in every mode.
 6. A stray touch never does harm.
 
-**Not in this version:** volumes and microphone on a Mac, SSH, call apps other than Google Meet,
-desktop call apps, recording. See section 9.
+**Not in this version:** volumes and microphone on a Mac, SSH, call apps other than Google Meet and
+Slack in Chrome, desktop call apps, recording. See section 9.
 
 ## 2. Shape
 
@@ -36,7 +36,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
                          │  ^  │
         display page <───┘  │  └──> pactl (mute, volumes), GNU screen or tmux (quick actions)
                             │
-        Claude Code hooks (HTTP), Chrome extension (WebSocket) ── Google Meet tab
+        Claude Code hooks (HTTP), Chrome extension (WebSocket) ── Google Meet, Slack huddle
 ```
 
 | Part | Job |
@@ -150,7 +150,7 @@ when a mode is chosen.
 
 Jam, Lessons, Call and Code are in the menu. It has been tested with a fake MiniLab, not yet on the real one.
 
-**Joining a Meet call opens Call mode**, and leaving it returns to the mode before. Pads
+**Joining a call in Meet or Slack opens Call mode**, and leaving it returns to the mode before. Pads
 ignore presses for half a second after an automatic change, so a press meant for the old mode
 does nothing, not even in a menu that was open. The mixer's pads go on, because they mean the
 same in every mode. It has been tested with a made-up extension, not yet on a real call.
@@ -411,7 +411,7 @@ and no new control: the menu leads to practice and back.
   in the quiet line, and one that is done is not mentioned.
 - Starting a session or pressing Esc in it is no news, because the player did it.
 - Each state names one session and counts the others: "website is working, and 2 more".
-- **In a Meet call the line is hidden.** Without the Chrome extension Fifthwheel does not know about
+- **In a call in Meet or Slack the line is hidden.** Without the Chrome extension Fifthwheel does not know about
   a call, so the line stays.
 - It holds folder names, states and minutes, and nothing else. `/guitar` does not show it.
 
@@ -455,6 +455,9 @@ a reason on the page at the first step that fails:
 
 The pads, the mute rule and the marks are built in `fifthwheel/call.py` and tested with made-up
 microphones and a made-up Meet, not on a real call.
+
+**Below, "Meet" also stands for a Slack huddle in Chrome**, unless the text names Slack. Section 6.4 has the
+differences.
 
 ### 6.1 Pads
 
@@ -503,7 +506,7 @@ The state is then unknown until a new answer comes, for at most 1.5 s in Meet.
   control and the page says so. When the extension returns, the rule above applies again.
 - **The camera has no fallback.** If the extension is lost while the camera is on or unknown,
   the camera pad blinks white in Call mode, and the page bar and a desktop notification say
-  "Your camera may be on. Check Meet." They stay until the state is known, or the
+  "Your camera may be on. Check Meet or Slack." They stay until the state is known, or the
   notification's Dismiss button is pressed.
 - **Push-to-talk** works only while muted. It opens whichever of the two is muted, and closes
   the same ones on release. It also mutes if the MiniLab disconnects, the mode menu opens, or a
@@ -519,9 +522,9 @@ The state is then unknown until a new answer comes, for at most 1.5 s in Meet.
 
 ### 6.3 The extension
 
-It is built and tested on a made-up page only. It has never been tried on a real Meet call.
+It is built and tested on made-up pages only. It has never been tried on a real Meet call or huddle.
 
-- It runs only on `meet.google.com`. It finds the mute, camera, hand and leave buttons,
+- It runs only on `meet.google.com` and `app.slack.com`. It finds the mute, camera, hand and leave buttons,
   presses one only when its state differs from what was asked, and reports the state it reads
   back. No confirmed state within 1 s means unknown. It never guesses.
 - **Two parts:** a background worker holds the WebSocket and sends a message every 20 s,
@@ -547,16 +550,42 @@ It is built and tested on a made-up page only. It has never been tried on a real
   page says "Two calls are open", until only one is left. The mic counts as live and the camera
   as on if either is, and as unknown if either is unknown.
 - **More apps later:** each site is one file that answers the same questions: in a call, mute,
-  camera, hand, leave. A site may answer "not supported", and that pad stays off. Teams, Slack
-  and Zoom would need their browser versions; an extension cannot reach desktop apps.
+  camera, hand, leave. A site may answer "not supported", and that pad stays off. Meet and Slack are
+  built. Teams and Zoom would need their browser versions; an extension cannot reach desktop apps.
 - It is installed by hand with Chrome's developer mode. It comes with the package, and
   `fifthwheel --extension` prints its folder. Its manifest pins a `key`, so its id is the same on
-  every install. It asks for no permissions beyond running on `meet.google.com`.
+  every install. It asks for no permissions beyond running on those two sites.
 - **It is ready for the Chrome Web Store, but not in it.** `tools/pack_extension.py` makes the
   package, and [its page](CHROME-STORE.md) has the texts, the privacy policy and the owner's steps.
   The store gives its own key at the first upload. That key then replaces the pinned one, so that
   the folder and the store version have one id. Two ids could be installed side by side: every
   call would count twice, and both would press the mute button.
+
+### 6.4 Slack huddles
+
+Built from what other open projects say about Slack's page, and tested on a made-up one. The same
+rules, timer and code as for Meet apply (`call.js`); only `slack.js` knows Slack.
+
+- **A huddle has its own window**, which starts as `about:blank` and is filled by the Slack tab. The
+  manifest's `match_about_blank` lets the script in. It covers only empty windows that Slack
+  itself opens, so it needs no further permission.
+- **One huddle is one call.** The Slack tab shows a leave button for the same huddle, but no
+  microphone or camera. So "in a call" means the leave button and at least one of those two in one
+  window. If Slack ever shows them in two windows, that counts as two calls, and Fifthwheel can only
+  mute.
+- **The timer in the huddle window** may be slower than in Meet when the window is hidden for long.
+  Chrome spares pages in a WebRTC call, but the sound of a huddle is said to run in the Slack tab.
+  Only a real huddle can tell.
+- **Slack must be in English.** Its buttons are found by structure, but their state is only in their
+  label, such as "Unmute microphone". In another language the state is unknown: pad 1 then mutes
+  the system microphone, and nothing in Slack is pressed. The microphone's icons do not help,
+  because two projects read them in opposite ways.
+- **Slack's keyboard shortcuts are not used.** They switch without showing which way.
+- **Raise hand is not supported.** In Slack it is a sticker from a menu. Pad 4 says "Not in Slack".
+- **Closing the huddle window** ends the call for Fifthwheel. If that cuts off push-to-talk, the
+  system microphone is muted.
+- **A Meet call and a huddle at once** are two calls: mute and camera off act on both, and nothing
+  else works until one is left.
 
 ## 7. Safety and privacy
 
@@ -565,7 +594,7 @@ It is built and tested on a made-up page only. It has never been tried on a real
   without permission from the server.
 - The extension connects by WebSocket to the same address. The server accepts it only with
   the extension's pinned id as `Origin`, which a web page cannot fake. The worker opens the
-  connection, because one opened from the Meet tab would carry Meet's origin. That id opens only
+  connection, because one opened from the call's page would carry that site's origin. That id opens only
   the extension's own address, and nothing else opens that one, not even Fifthwheel's page.
 - The network can report session events and call state, and read the display. Call state can
   open Call mode (unless `auto_call_mode` is off) and can cause a mute. Nothing sent to the
@@ -573,7 +602,7 @@ It is built and tested on a made-up page only. It has never been tried on a real
   unmute it. This assumes other programs run by the same user are trusted.
 - The tray icon can open the page and quit, and only programs of the same user can reach it, over
   D-Bus. The server has no address for either.
-- The extension sends button states and the number of open calls. It never reads or sends
+- The extension sends button states, the number of open calls and which of the two sites each is on. It never reads or sends
   names, chat, meeting titles or links.
 - From hooks it keeps only session id, folder name, state, tool name and window, in memory. For
   tmux the window includes the path of its socket. To
