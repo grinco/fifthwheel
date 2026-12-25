@@ -187,6 +187,7 @@ class Code:
         self._sample_at = None
         for note in list(self.jam.held):
             self.jam.handle(Key(note, 0), self.now)
+        self.jam.sound.end_echo()
         self.focus.leave()
         for session in self.sessions.pads.values():
             session.unseen = False  # the player leaves Code, and saw it there

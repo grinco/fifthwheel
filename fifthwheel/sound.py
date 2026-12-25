@@ -8,9 +8,11 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import system
+from . import reverb, system
 from .bass import BASSES, LINES, PAUSES, REST, tones
 from .beats import BEATS, KITS, LEAD_SECONDS
+from .echo import LOUDER_DB as LOUDER_ECHO
+from .echo import Echo
 from .instruments import INSTRUMENTS
 from .setup import SOUNDFONT
 from .tape import Call, Tape
@@ -48,6 +50,9 @@ _lib.fluid_synth_set_gen.argtypes = [
 _lib.fluid_synth_write_float.argtypes = [
     ctypes.c_void_p, ctypes.c_int, *[ctypes.c_void_p, ctypes.c_int, ctypes.c_int] * 2,
 ]  # fmt: skip
+_lib.fluid_event_control_change.argtypes = [
+    ctypes.c_void_p, ctypes.c_int, ctypes.c_short, ctypes.c_int,
+]  # fmt: skip
 
 KEYS, CHORDS, CHORD_PAD, DRUMS, ALERT, CHIME = 0, 1, 2, 9, 14, 15
 ELECTRIC_PIANO, WARM_PAD, VIBRAPHONE, MARIMBA = 4, 89, 11, 12
@@ -61,6 +66,11 @@ DRUM_CHANNELS = {kit: DRUMS + i for i, kit in enumerate(KITS)}
 CHORD_ROOT, CHORD_PAD_ROOT = 5, 6
 CHORD_CHANNELS = CHORDS, CHORD_PAD, CHORD_ROOT, CHORD_PAD_ROOT
 BASS_CHANNELS = {program: 3 + i for i, program in enumerate(BASSES)}
+ECHO_CHANNELS = 19, 20  # of the keys, in turn, so that a repeat does not end the one before
+LOOP_CHANNELS = 16, 17
+EXPRESSION = 11  # a second MIDI volume, for what must not touch the dials
+ROOM_DB, ROOM_DOWN_MS, ROOM_UP_MS = 2, 80, 250  # chords and loop make room for the voice
+VOICE = 18  # the sung take of section 4.4
 BASS_HIT = 90  # how hard every bass note is played
 BASS_SHARE = 0.9  # of the volume of the drums, or it would clip
 CLICK = 37  # the side of a drum stick, for counting in
@@ -69,6 +79,9 @@ CHIME_NOTES, CHIME_MS, CHIME_HIT = (67, 72), 350, 40  # each note, and how hard 
 ALERT_NOTE, ALERT_MS, ALERT_HIT = 76, 200, 50
 AHEAD_MS = 150
 RATE = 48000
+# Very fast playing on Strings with an echo needs more than the usual 256, and then some voices
+# never ended.
+VOICES = 512
 FILE_GAIN = 2 * TOP_GAIN  # of a recording, so that a usual jam is as loud as other music files
 TOO_LATE_MS = 5  # before it sounds, a chord can no longer be taken back safely
 ANY = ALL = -1  # event types, and channels
@@ -82,7 +95,8 @@ class Player(fluidsynth.Synth):  # type: ignore[misc]
     """Also writes down on the tape what it plays. The sound is made as without a tape."""
 
     def __init__(self, gain: float) -> None:
-        super().__init__(gain=gain, samplerate=float(RATE))
+        most = {"synth.polyphony": VOICES}
+        super().__init__(gain=gain, samplerate=float(RATE), **most)
         self.tape = Tape(DRUM_CHANNELS.values())
 
     def noteon(self, channel: int, note: int, velocity: int) -> None:
@@ -109,6 +123,11 @@ class Player(fluidsynth.Synth):  # type: ignore[misc]
         _lib.fluid_synth_set_gen(self.synth, channel, FILTER, cents)
         self.tape.done("filter", channel, cents)
 
+    def reverb(self, size: float, damping: float, level: float) -> None:
+        """One for all channels. The width stays as it is."""
+        self.set_reverb(size, damping, fluidsynth.fluid_synth_get_reverb_width(self.synth), level)
+        self.tape.done("reverb", size, damping, level)
+
 
 class Sequencer(fluidsynth.Sequencer):  # type: ignore[misc]
     """Also writes down its plans. `note`, of the chime and the alert, is left out: no music."""
@@ -127,6 +146,15 @@ class Sequencer(fluidsynth.Sequencer):  # type: ignore[misc]
     def note_off(self, at: int, channel: int, note: int, *, source: int, dest: int) -> None:
         super().note_off(at, channel, note, source=source, dest=dest)
         self.tape.plan(at, source, "noteoff", channel, note)
+
+    def cc(
+        self, at: int, channel: int, control: int, value: int, *, source: int, dest: int
+    ) -> None:
+        event = self._create_event(source, dest)
+        _lib.fluid_event_control_change(event, channel, control, value)
+        self._schedule_event(event, at)
+        fluidsynth.delete_fluid_event(event)
+        self.tape.plan(at, source, "cc", channel, control, value)
 
     def cancel(self, source: int, dest: int) -> None:
         _lib.fluid_sequencer_remove_events(self.sequencer, source, dest, ANY)
@@ -202,15 +230,19 @@ class Synth:
             self._synth.program_select(channel, self._font, 0, program)
         for kit, channel in DRUM_CHANNELS.items():
             self._synth.program_select(channel, self._font, 128, kit)
-        self.instrument(0)
 
         self._sequencer = Sequencer(self.tape)
         self._to_synth = self._sequencer.register_fluidsynth(self._synth)
         self._strum = self._sequencer.register_client("strum", lambda *_: None)
         self._beat = self._sequencer.register_client("beat", lambda *_: None)
         self._bass = self._sequencer.register_client("bass", lambda *_: None)
+        self._room = self._sequencer.register_client("room", lambda *_: None)
+        self._repeats = self._sequencer.register_client("echo", lambda *_: None)
+        self._echo = Echo()
+        self._no_reverb = self._reverb_now()  # the sounds have a little of their own
+        self._louder = {"reverb": 0.0, "echo": 0.0}  # dB that each effect adds to the keys
         self._bass_is_on = False
-        self._volumes = {"drums": 0.7, "chords": 0.6}
+        self._volumes = {"drums": 0.7, "chords": 0.6, "keys": 0.8}
         self._tones: dict[str, int] | None = None  # of the chord, for the bass
         self._steps: list[Step] = []  # of the bass: the one that sounds, and all after it
         self._chord: list[int] = []
@@ -223,21 +255,102 @@ class Synth:
         self._step = 0  # half beats since the first bar; below 0 is the count-in
         self._fill_asked = False
         self._filling = False
+        self.instrument(0)
         self._mix()
 
     # Keys
 
     def key_on(self, note: int, velocity: int) -> None:
-        self._synth.noteon(KEYS, note, max(1, round(velocity * self._balance)))
+        velocity = max(1, round(velocity * self._balance))
+        self._synth.noteon(KEYS, note, velocity)
+        now = self._sequencer.get_tick()
+        self._end_repeats(note, now)
+        for at, i, softer in self._echo.press(note, now, velocity, self._bpm):
+            self._sequencer.note_on(
+                at, ECHO_CHANNELS[i % 2], note, softer, source=self._repeats, dest=self._to_synth
+            )
 
     def key_off(self, note: int) -> None:
         self._synth.noteoff(KEYS, note)
+        self._end_repeats(note, self._sequencer.get_tick())
+
+    def _end_repeats(self, note: int, now: int) -> None:
+        for at, i in self._echo.let_go(note, now):
+            self._sequencer.note_off(
+                at, ECHO_CHANNELS[i % 2], note, source=self._repeats, dest=self._to_synth
+            )
 
     def instrument(self, number: int) -> None:
         """Changes the keys' instrument. Keys already held keep the old one until let go."""
         chosen = INSTRUMENTS[number]
-        self._synth.program_select(KEYS, self._font, 0, chosen.program)
+        self.end_echo()
+        for channel in (KEYS, *ECHO_CHANNELS):
+            self._synth.program_select(channel, self._font, 0, chosen.program)
         self._balance = chosen.balance
+
+    # Effects
+
+    def echo(self, amount: float, times: int = 3, beats: float = 0.5) -> None:
+        """Of the keys pressed from now on, at the tempo of that moment. 0 is off, at once."""
+        self._echo.amount, self._echo.times, self._echo.beats = amount, times, beats
+        self._louder["echo"] = amount**2 * LOUDER_ECHO
+        if not amount:
+            self.end_echo()
+        self._level_music()
+
+    def end_echo(self) -> None:
+        self._cancel(self._repeats)
+        self._echo.forget()
+        for channel in ECHO_CHANNELS:
+            self._synth.all_notes_off(channel)
+
+    def make_room(self, start: int, places: list[tuple[float, float]]) -> None:
+        """For a take that starts at this time of the sequencer: chords and loop go down by 2 dB
+        where it has a voice. The places are in seconds, from `voice_effects.singing`."""
+        for begins, ends in places:
+            for i in range(1, 5):  # in four steps, which nobody hears
+                softer = round(127 * reverb.lower(ROOM_DB * i / 4))
+                louder = round(127 * reverb.lower(ROOM_DB * (4 - i) / 4))
+                down = start + round(1000 * begins - ROOM_DOWN_MS * (4 - i) / 4)
+                up = start + round(1000 * ends + ROOM_UP_MS * i / 4)
+                for at, value in ((down, softer), (up, louder)):
+                    for channel in (*CHORD_CHANNELS, *LOOP_CHANNELS):
+                        self._sequencer.cc(
+                            at, channel, EXPRESSION, value, source=self._room, dest=self._to_synth
+                        )
+
+    def end_room(self) -> None:
+        """Also for a take that falls silent."""
+        self._cancel(self._room)
+        for channel in (*CHORD_CHANNELS, *LOOP_CHANNELS):
+            self._synth.cc(channel, EXPRESSION, 127)
+
+    def reverb(self, music: float, voice: float, size: float, brightness: float) -> None:
+        shares = {
+            **dict.fromkeys((KEYS, *ECHO_CHANNELS), 1.0),
+            **dict.fromkeys((CHORDS, CHORD_PAD), reverb.CHORDS_SHARE),
+            **dict.fromkeys((CHORD_ROOT, CHORD_PAD_ROOT), reverb.ROOT_SHARE),
+            **dict.fromkeys(DRUM_CHANNELS.values(), reverb.DRUMS_SHARE),
+        }
+        for channel, share in shares.items():
+            self._synth.cc(channel, reverb.SEND, reverb.send(music, share))
+        self._synth.cc(VOICE, reverb.SEND, reverb.send(voice))
+        self._synth.reverb(*reverb.room(size, brightness))
+        self._louder["reverb"] = music**2 * reverb.LOUDER_DB
+        self._level_music()
+
+    def reverb_off(self) -> None:
+        """Back to the sound without the effect, in which each sound has a little of its own."""
+        self.reverb(0, 0, 0, 0)
+        self._synth.reverb(*self._no_reverb)
+
+    def _reverb_now(self) -> tuple[float, float, float]:
+        synth = self._synth.synth
+        return (
+            fluidsynth.fluid_synth_get_reverb_roomsize(synth),
+            fluidsynth.fluid_synth_get_reverb_damp(synth),
+            fluidsynth.fluid_synth_get_reverb_level(synth),
+        )
 
     # Chords
 
@@ -325,11 +438,11 @@ class Synth:
             self._synth.setting("synth.gain", TOP_GAIN * value * value)
             return
         drums = tuple(DRUM_CHANNELS.values())
-        channels = {"keys": (KEYS,), "chords": (CHORDS, CHORD_PAD), "drums": drums}
-        for channel in channels[part]:
-            self._synth.cc(channel, 7, round(127 * value))
+        if part == "drums":
+            for channel in drums:
+                self._synth.cc(channel, 7, round(127 * value))
         self._volumes[part] = value
-        self._mix()
+        self._level_music()
 
     def _mix(self) -> None:
         """The bass follows the volume of the drums. While it plays, chords leave out their lowest note."""
@@ -338,7 +451,19 @@ class Synth:
         for channel in BASS_CHANNELS.values():
             self._synth.cc(channel, 7, round(127 * bass))
         for channel in (CHORD_ROOT, CHORD_PAD_ROOT):
-            self._synth.cc(channel, 7, 0 if plays else round(127 * self._volumes["chords"]))
+            self._synth.cc(channel, 7, 0 if plays else self._chord_volume())
+
+    def _chord_volume(self) -> int:
+        return round(127 * self._volumes["chords"] * reverb.lower(self._louder["reverb"]))
+
+    def _level_music(self) -> None:
+        """An effect adds sound, so what it is on is turned down by as much."""
+        keys = self._volumes["keys"] * reverb.lower(sum(self._louder.values()))
+        for channel in (KEYS, *ECHO_CHANNELS):
+            self._synth.cc(channel, 7, round(127 * keys))
+        for channel in (CHORDS, CHORD_PAD):
+            self._synth.cc(channel, 7, self._chord_volume())
+        self._mix()
 
     def tone(self, value: float) -> None:
         offset = (value - 0.5) * 2
@@ -538,6 +663,8 @@ class Synth:
     def silence(self) -> None:
         self.beat_stop()
         self.chord_off()
+        self.end_echo()
+        self.end_room()
         for channel in (KEYS, *CHORD_CHANNELS, *DRUM_CHANNELS.values()):
             self._synth.all_notes_off(channel)
 
