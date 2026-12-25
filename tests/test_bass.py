@@ -262,6 +262,27 @@ def test_no_bass_note_is_left_after_any_end(jam, how, repeats, at):
             assert not jam.sound.basses()
 
 
+@pytest.mark.parametrize("before", [0.005, 0.004, 0.003, 0.002])
+@pytest.mark.parametrize("ends", [False, True])
+def test_a_note_that_starts_while_the_plan_changes_does_not_hang(jam, ends, before):
+    """The sound card goes on by itself, also between two lines of the program."""
+    press(jam, C)
+    press(jam, 14)
+    wait(jam, 6 - before, 1)
+    cancel = jam.sound._cancel
+
+    def late(source):
+        if source == jam.sound._bass:
+            jam.sound._synth.get_samples(48 * 4)
+        cancel(source)
+
+    jam.sound._cancel = late
+    press(jam, C if ends else F)
+    jam.sound._cancel = cancel
+    wait(jam, 6.5, 1)
+    assert {note for _, note in jam.sound.basses()} == (set() if ends else {F_LOW})
+
+
 def test_lessons_has_no_bass_and_whole_chords(jam):
     """Also when the bass was on in Jam."""
     lessons = Lessons(jam.sound, jam.dials)

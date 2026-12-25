@@ -379,8 +379,9 @@ class Synth:
         at -= 2  # a note ends 1 ms before the next, so two steps are never closer than that
         later = [step for step in self._steps if step.at >= at]
         self._steps = [step for step in self._steps if step.at < at]
+        started = self._sequencer.get_tick()  # the sound goes on while this runs
         for step in later:
-            if step.starts and step.at <= now:
+            if step.starts and step.at <= started:
                 self._synth.noteoff(*step.starts)
         if not self._steps:
             self._bass_quiet()  # what sounded before is not known any more
