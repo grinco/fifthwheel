@@ -67,6 +67,7 @@ function draw(state) {
   for (const section of document.querySelectorAll("main > section")) section.hidden = section.id !== shown;
   if (state.menu) drawMenu(state.menu);
   else window[`draw${name}`]($(shown), state.over ?? state.view, state.focus);
+  fit();
 }
 
 function setStatus(text, bad) {
@@ -84,6 +85,7 @@ function connect() {
   socket.onclose = () => {
     lost = true;
     setStatus("Fifthwheel is not running", true);
+    fit();
     setTimeout(connect, 1000);
   };
 }
