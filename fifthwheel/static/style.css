@@ -113,6 +113,7 @@ footer { padding: 14px 40px 20px; background: var(--deep); display: grid; gap: 1
 }
 /* Lessons */
 #lessons { display: flex; flex-direction: column; }
+.lesson-mistake { margin: 0; padding: 10px 40px; background: var(--yellow); color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
 .lesson-song { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 28px; padding: 8px 40px 14px; }
 .lesson-song h1 { font-size: 44px; line-height: 1.1; font-weight: 700; color: var(--text); }
 .lesson-song span { color: var(--soft); }
@@ -133,6 +134,7 @@ footer { padding: 14px 40px 20px; background: var(--deep); display: grid; gap: 1
 .lesson-chords.many { gap: 8px 14px; }
 .lesson-chords.many li { min-height: 68px; padding: 8px 14px; }
 .lesson-chords.many strong { font-size: 26px; }
+.lesson-chords strong.long { font-size: 26px; }
 .lesson-now { flex: 1; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 24px 40px; padding: 20px 40px; background: var(--panel); }
 .lesson-now > :first-child { flex: 1 1 380px; }
 .lesson-now > :last-child { flex: 2 1 560px; min-width: 0; }
@@ -172,6 +174,11 @@ footer { padding: 14px 40px 20px; background: var(--deep); display: grid; gap: 1
   .lesson-now .lesson-next { font-size: 54px; }
   .lesson-count li { flex-basis: 54px; font-size: 30px; }
   .lesson-count > span, .counting p:not(.lesson-next) { display: none; }
+  /* A mistake in the player's songs takes a line, so the rest gives some room. */
+  .lesson-mistake { padding-block: 4px; font-size: 15px; }
+  .lesson-mistake ~ .lesson-steps span { display: none; }
+  .lesson-mistake ~ .lesson-now { padding-block: 6px; }
+  .lesson-mistake ~ .lesson-now .lesson-keys { height: 100px; }
 }
 
 /* Code */

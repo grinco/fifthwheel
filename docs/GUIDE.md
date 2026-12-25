@@ -137,6 +137,41 @@ play, because the song waits for you.
 You can go to any step with its pad. Pad 14 stops the sound and starts the round again. Dial 2
 is the tempo, and dials 3, 4 and 5 are the volumes, as in Jam.
 
+### Add your own songs
+
+1. Make a text file `~/.config/fifthwheel/songs.toml` and copy this into it. It is the traditional
+   "Skip to My Lou":
+
+   ```toml
+   [[song]]
+   title = "Skip to My Lou"
+   artist = "Traditional"
+   key = "G"
+   bpm = 100
+   chords = "G G D7 D7 G G D7 G"
+   ```
+
+2. Open Lessons. If it is open already, go to Jam and back.
+3. Press pad 7 until the page says "your own". Your songs come after the built-in ones, so from the first
+   song one press is enough.
+
+For another song, add another `[[song]]` part below it and change the words and numbers. To find the
+chords, search the web for the title and "chords": they are the letters above the words.
+
+| Setting | What to write |
+|---|---|
+| `title` | Up to 30 letters |
+| `artist` | The same. You can leave it out |
+| `key` | Such as `"G"`, or `"Em"` for a minor key. Usually the chord on which the song ends |
+| `bpm` | The tempo, from 40 to 160, without quotes |
+| `chords` | One round, up to 16 chords, of which 6 can be different. For a chord that lasts longer, write it again |
+| `beats` | How many beats each chord lasts: 1, 2, 4 or 8. Leave it out for 4 |
+
+- **Chords** can be like `G`, `Gm`, `G5`, `G7`, `Gm7` and `Gmaj7`, with `#` for sharp and `b` for flat,
+  as in `F#m` and `Bb`. For any other, such as `Gsus4` or `G/B`, the plain `G` often fits.
+- **A song that counts 1 2 3**, such as a waltz, does not work, because the drums count to 4.
+- **If you make a mistake,** a yellow line in Lessons says what to correct. Your other songs still work.
+
 ## Volumes and mute, in any mode
 
 ![The mixer while dial 9 is held: each pad is a channel, and the microphone is muted](images/mixer.png)

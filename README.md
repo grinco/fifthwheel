@@ -20,7 +20,8 @@ volumes, calls and Claude Code sessions.
   bass player sees the root and fifth.
 - **A drummer.** Four beats for each style, a fill and tap tempo.
 - **Lessons.** Eighteen popular songs, from pressing the pad that blinks to playing real chords on
-  the keys. A counter shows when to play, and Listen plays the round to you first.
+  the keys. A counter shows when to play, and Listen plays the round to you first. You can
+  [add your own songs](docs/GUIDE.md#add-your-own-songs).
 - **A mixer.** The second row of dials controls your microphone, speakers and app volumes, and
   the page always shows whether the microphone is live, muted or unknown.
 

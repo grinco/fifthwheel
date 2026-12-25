@@ -54,6 +54,7 @@ class Fifthwheel:
         other_modes: Sequence[Mode] = (),  # after the built-in ones, in the order of the menu
         data: Path = DATA,  # for the marks, and the marker that push-to-talk leaves
         auto_call: bool = True,  # a Meet call opens Call mode
+        songs: Path | None = None,  # the file with the player's own songs for Lessons
     ) -> None:
         self.synth = synth
         self.audio = audio
@@ -66,7 +67,7 @@ class Fifthwheel:
         self.call = Call(self.mixer, self.link, data)
         self.auto_call = auto_call
         self.code = Code()
-        self.lessons = Lessons(synth, self.jam.dials)
+        self.lessons = Lessons(synth, self.jam.dials, songs)
         self.modes = Modes([self.jam, self.lessons, self.call, self.code, *other_modes])
         self.display = Display(port, self.link, self._hear)
         self._loop = asyncio.get_running_loop()
@@ -310,7 +311,8 @@ async def serve(port: int) -> None:
     audio = desktop_audio(load(file))
     if system.MAC:
         log.info(system.MAC_LACKS)
-    app = Fifthwheel(Synth(), audio, port, auto_call=auto_call_mode(file))
+    songs = file.with_name("songs.toml")
+    app = Fifthwheel(Synth(), audio, port, auto_call=auto_call_mode(file), songs=songs)
     running = asyncio.create_task(app.run())
     icon = None
     if sys.platform == "linux":

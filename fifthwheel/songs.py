@@ -34,8 +34,8 @@ class Song:
 
 
 def chord(name: str) -> Chord:
-    """For names such as G, Am, F#5 and Bb5."""
-    sharps = {"#": 1, "b": -1}.get(name[1:2], 0)
+    """For names such as G, Am, F#5 and Bb5, also with the signs ♯ and ♭ as on the page."""
+    sharps = {"#": 1, "♯": 1, "b": -1, "♭": -1}.get(name[1:2], 0)
     return Chord(LETTERS.index(name[0]) + 7 * sharps, name[2 if sharps else 1 :])
 
 
