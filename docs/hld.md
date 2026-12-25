@@ -1028,6 +1028,51 @@ Less noise at the high rates needs another kind of filter. That is [issue 134](h
   room or a speaker does. This is reasoning and was not measured.
 - **Not tried:** a real sound card, a Bluetooth headset, a real call, PipeWire's real-time priority in the player's session, and how it sounds.
 
+### 4.7 The sound card while Fifthwheel is silent
+
+PipeWire can run a card at the rate of the music, if it is allowed more than one rate. It changes the rate
+only while nothing runs on the card. Fifthwheel's stream always ran, so every song was converted to the rate that was
+there first. Now, after 5 s of silence, Fifthwheel lets the card go. It never asks for a rate or changes one: PipeWire
+converts its 48 kHz to whatever the card has.
+
+- **How:** the stream is passive (`node.passive`), so alone it does not make the card run. A second node without any sound
+  (`waker.py`) is in the same link group and says when Fifthwheel needs the card. Every key, chord, beat, chime and alert
+  does that first. While it is needed, that node also keeps the rate as it is (`node.lock-rate`), or the first key after a
+  song would switch the card back.
+- **The first key after a rest** takes 0.6 ms longer until the synth makes its sound: a median of 2.9 ms against 2.3 ms, and 5.7
+  against 5.4 ms at worst (150 keys each). Measured with PipeWire 1.6.8 and a made-up ALSA card.
+- **The buffer stays 256 samples** at 44.1 and 48 kHz. PipeWire rounds it down to a power of two, so counted at 48 kHz it became
+  128 on a card at 44.1 kHz, and a held note broke up: some 280 gaps in 6 s on a busy computer, and none with 256. Fifthwheel had that
+  before too, when it started during a song at 44.1 kHz.
+
+| Other way to let go | First key after a song | Used? |
+|---|---|---|
+| Leave out the wish for 48 kHz (`node.rate`) only | As now | No. A card that runs is never switched, so nothing changes |
+| Pause the stream | Up to 83 ms | No. The card keeps the large buffer of the song |
+| Close the stream and open a new one | Up to 94 ms | No |
+
+- **No click from it:** silence stayed silent through 40 rests and wakes. Under a tone at 44.1, 48 and 96 kHz, 480 rests had 96 jumps and the
+  same time without rests 97. Those come from the busy computer, where the test runs without real-time priority.
+- **It does not rest** while a beat runs, a note sounds or Jam records, because the clock of the sequencer stands still in a rest.
+- **Only where every card stays open while idle** (`session.suspend-timeout-seconds` is 0). WirePlumber usually
+  closes a card after 5 s, and opening it again would delay the key: 10 to 24 ms with the made-up card, and a real one was not tried.
+  There the stream stays open as before.
+- **With the equaliser on** (section 4.6) it works the same, so Fifthwheel rests there too. The filter does not keep the card
+  running, and Fifthwheel wakes the whole way through it. With a made-up card, 100 of 100 first keys after a rest came out of it, and the card took the
+  rate of 18 of 18 songs. Keys also came out after the equaliser or the output had changed, in a rest and during a beat.
+  A rest adds as much to the first key as without the equaliser: a median of 3.7 ms against 2.9 ms (150 keys each, on a busier computer than above).
+- **The equaliser counts Fifthwheel's stream as an app,** although it is in a link group like a filter. So a rest never looks as if the sound went past the equaliser.
+- **If PipeWire itself restarts,** Fifthwheel is silent until it is started again, with or without this chapter: FluidSynth does not open its stream again.
+  That is [issue 142](https://github.com/grinco/fifthwheel/issues/142). After a restart of WirePlumber alone the keys sound again. In about 100 tries each, it went wrong once with this
+  chapter and once without.
+- **Not solved:** a song that starts less than 5 s after the last sound of Fifthwheel is still converted, until
+  the card is idle again.
+- **Not Fifthwheel's doing:** a USB card whose playback takes its time from its microphone side can only run at the
+  rate of that side while it is open. This is a rule of the Linux kernel (`hw_rule_rate` in `sound/usb/pcm.c`). The graph then follows the music, and the card does not.
+- **From PipeWire 1.6 on.** With 1.0.5 (Ubuntu 24.04) Fifthwheel sometimes started without any sound, in 1 of 6 tries. Versions in
+  between were not tried. With an older one, or if the second node cannot be made, the stream is always open, as before. Ubuntu in CI has
+  1.0.5, so the tests of the rest run there on Fedora, beside those of the equaliser.
+
 ## 5. Code
 
 Claude Code [hooks](https://code.claude.com/docs/en/hooks) report events to Fifthwheel over local
@@ -1876,3 +1921,4 @@ where it is code.
 | Documents: the README says Linux and the guide says that a Mac works too | Not so: the README says next that not everything works on a Mac, and the guide links there |
 | Documents: the new README table reads as if Spotify, games and the sound device were tried for real | Fixed: it says that nobody has used these features for real, and names dial 1 |
 | Documents: the guide's steps for the menu leave out Repeat | Not so: step 2 names pads 6 and 14, in Jam |
+| The card's rate: memory, order of arguments and the end of a loop in `waker.py`; settings that may do nothing; a start that waits up to 2 s for `pactl`; a restart of the sound system | Declined, except the last. The structure keeps its array, the order is right, and stopping a loop that never ran does nothing. Tests see the card change its rate. The 2 s come only when nobody answers. A restart was tried, and is the same with and without the change (section 4.7) |
