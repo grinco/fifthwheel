@@ -122,7 +122,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   - Lessons: the song, the step, a tempo of the player's own, and the steps that are done.
   - Not remembered: that anything played, the mode, any mute, and the microphone, calls, other apps
     and Claude sessions. A start is silent and opens Jam.
-  - A song goes by title and artist, so the list may change. Steps done stay in the file even when
+  - A song goes by title and artist, in small letters, so the list may change. Steps done stay in the file even when
     their song is gone, because it may come back.
   - A volume below 20% starts at 20%, so that nobody starts in silence without knowing why.
   - The dials do not jump: only the value is kept, and the first move of a dial tells where it is.

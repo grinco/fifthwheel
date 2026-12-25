@@ -84,7 +84,8 @@ def test_a_song_with_the_least_and_the_signs_of_the_page(file):
     lessons = learn(file)
     choose(lessons, "My Song")
     shown = lessons.view()["song"]
-    assert shown == {"title": "My Song", "artist": "", "key": "F♯m", "place": "19 of 19, your own"}
+    assert (shown["title"], shown["artist"], shown["key"]) == ("My Song", "", "F♯m")
+    assert shown["place"] == "19 of 19, your own"
     assert lessons.song.beats == 4
     assert [c["name"] for c in lessons.view()["chords"]] == ["F♯m", "B♭"]
 

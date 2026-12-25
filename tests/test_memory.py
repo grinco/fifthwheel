@@ -51,8 +51,8 @@ GOOD = {
         },
     },
     "lessons": {
-        "song": ["Riptide", "Vance Joy"], "step": "Root", "tempo": 63,
-        "done": [["My own song", "Me", "Chords"], ["Riptide", "Vance Joy", "Pads"]],
+        "song": ["riptide", "vance joy"], "step": "Root", "tempo": 63,
+        "done": [["my own song", "me", "Chords"], ["riptide", "vance joy", "Pads"]],
     },
 }  # fmt: skip
 
@@ -77,7 +77,7 @@ def test_names_in_the_file_mean_one_thing():
     assert len(set(KEY_NAMES)) == 12
     for style in STYLES:
         assert len(set(style.beats)) == 4
-    assert len({(song.title, song.artist) for song in SONGS}) == len(SONGS)
+    assert len({song.name for song in SONGS}) == len(SONGS)
 
 
 @pytest.mark.parametrize("nothing", [None, {}, {"jam": {}, "lessons": {}}])
@@ -162,10 +162,34 @@ def test_a_song_is_known_by_title_and_artist(monkeypatch):
     monkeypatch.setattr(lessons_module, "SONGS", songs)
     _, lessons, wrong = start(GOOD)
     assert lessons.song.title == "Riptide" and not wrong
-    other = {**GOOD["lessons"], "song": ["Riptide", "Somebody else"]}
+    other = {**GOOD["lessons"], "song": ["riptide", "somebody else"]}
     _, lessons, wrong = start({"lessons": other})
     assert (lessons.song, lessons.step, lessons.bpm) == (songs[0], 0, songs[0].bpm)
     assert wrong == ["song"]
+
+
+def test_an_own_song_comes_back_and_its_ticks_outlive_it(tmp_path):
+    file = tmp_path / "songs.toml"
+    text = '[[song]]\ntitle = "My Song"\nkey = "G"\nbpm = 90\nchords = "G D"\n'
+    file.write_text(text)
+    settings = {"song": ["my song", ""], "step": "Beat", "done": [["my song", "", "Pads"]]}
+
+    def begin():
+        lessons = Lessons(FakeSound(), Jam(FakeSound()).dials, file)
+        lessons.restore(Saved(settings, []))
+        lessons.start()  # as when Lessons opens
+        return lessons
+
+    lessons = begin()
+    assert (lessons.song.title, STEPS[lessons.step]) == ("My Song", "Beat")
+    assert lessons.pads()[9].label == "✓ Pads"
+    file.write_text("")
+    lessons = begin()
+    assert lessons.song == SONGS[0]
+    file.write_text(text)
+    lessons.start()
+    lessons._change_song(-1)
+    assert lessons.pads()[9].label == "✓ Pads"
 
 
 def test_only_a_tempo_of_ones_own_is_remembered():
@@ -176,7 +200,7 @@ def test_only_a_tempo_of_ones_own_is_remembered():
 
 
 def test_a_finished_song_has_a_tick():
-    done = [["Riptide", "Vance Joy", step] for step in STEPS]
+    done = [["riptide", "vance joy", step] for step in STEPS]
     _, lessons, _ = start({"lessons": {"done": done[:3]}})
     assert lessons.pads()[8].label == "Riptide →"
     _, lessons, _ = start({"lessons": {"done": done}})
