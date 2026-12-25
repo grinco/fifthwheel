@@ -25,6 +25,7 @@ from fifthwheel.inputs import OWN_NAME, Input, linked
 from fifthwheel.microphone import Microphone, clock_of
 from fifthwheel.take import read_wav
 from fifthwheel.tune import pitches
+from fifthwheel.tuner import Tuner
 from fifthwheel.tuning import CHORD, KEY, MELODY, ONE
 
 RATE = 48000
@@ -116,14 +117,19 @@ def card(studio):
 
 
 @pytest.mark.parametrize("rate", [44100, 48000, 96000])
-async def test_a_take_starts_and_ends_on_the_bar(studio, unused_tcp_port, tmp_path, rate):
+async def test_a_take_starts_and_ends_on_the_bar(
+    studio, unused_tcp_port, tmp_path, rate, monkeypatch, caplog
+):
     """The input hears the drums of the synth, so the take must have them on their beats."""
     studio.run("pw-metadata", "-n", "settings", "0", "clock.force-rate", str(rate))
     studio.link("speakers:monitor_FL", "singer:input_MONO")
+    monkeypatch.setattr(sound, "REST_SECONDS", 0.2)
     async with singing(unused_tcp_port, studio, tmp_path) as (app, _):
         await choose(app)
         before = await asyncio.to_thread(card, studio)
         assert before[1] == rate
+        if waker := app.synth._waker:  # it wakes the sound card. Not before PipeWire 1.6
+            await until(lambda: not waker._awake)
         tap(app)
         assert app.voice.pad_state().blink and "headphones" in app.voice.words()
         await state(app, "RECORDING")
@@ -137,6 +143,7 @@ async def test_a_take_starts_and_ends_on_the_bar(studio, unused_tcp_port, tmp_pa
         assert app.view()["recording"] == ""
         assert before == during == await asyncio.to_thread(card, studio)
         assert not recorders(studio)
+        assert "clock" not in caplog.text and "delay" not in caplog.text  # both were found
         take = read_wav(app.voice.take.original)
     assert len(take) == (4 + 0.2) * RATE
     late = hits_late_by(take, app)
@@ -145,6 +152,56 @@ async def test_a_take_starts_and_ends_on_the_bar(studio, unused_tcp_port, tmp_pa
     # On a busy computer one round of 5.3 ms may slip, and FluidSynth 2.3 is exact only to 1.5 ms.
     first, last = (-8, 3) if OLD else (-4, 13)
     assert np.ptp(late) < 7 and first < late.min() and late.max() < last
+
+
+async def test_a_short_take_waits_for_the_delays(studio, unused_tcp_port, tmp_path, monkeypatch):
+    """The microphone does not: it closes at the end of the take."""
+    asked, answer = asyncio.Event(), Microphone._ask_delays
+
+    async def slow(self, input):
+        await answer(self, input)
+        found, self._late = self._late, 0
+        await asked.wait()
+        self._late = found + 100
+
+    monkeypatch.setattr(Microphone, "_ask_delays", slow)
+    async with singing(unused_tcp_port, studio, tmp_path) as (app, _):
+        await choose(app)
+        sing(studio, tmp_path, [tone(57)])
+        tap(app)
+        await state(app, "RECORDING")
+        app.voice.pad(True, 0)
+        await until(lambda: app.voice._sung)
+        assert not app.voice.microphone.is_open and app.voice.microphone.heard
+        app.jam.handle(Pad(14, True, 100), 0)  # the beat ends, but the take is complete
+        await asyncio.sleep(0.3)
+        assert app.voice.state.name == "CLOSING" and not app.voice.why
+        cuts, cut = [], app.voice.microphone.frame_at
+        monkeypatch.setattr(app.voice.microphone, "frame_at",
+                            lambda ms: cuts.append(app.voice.microphone._late) or cut(ms))  # fmt: skip
+        asked.set()
+        await until(lambda: app.voice.take, 10)
+        assert cuts and min(cuts) > 100  # with the answer, and not with a guess
+
+
+async def test_a_stop_waits_for_the_tuner(tmp_path):
+    """Or it could write sung sound while its folder is deleted."""
+
+    def children():
+        command = ["pgrep", "-P", str(os.getpid())]
+        found = subprocess.run(command, capture_output=True, text=True, check=False)
+        return {pid for pid in found.stdout.split() if Path("/proc", pid).exists()}
+
+    before, tuner = children(), Tuner()
+    sung = [tone(57, 1).astype("<f4").tobytes()] * 60
+    for i in "12":  # the second one takes the place of the first
+        files = {name: str(tmp_path / f"{name}{i}") for name in ("original", "sung", "finished")}
+        cut = {"channels": 1, "first": 0, "frames": 60 * RATE}
+        tuner.start({**files, "by": 2, "cut": cut}, sung)
+        await asyncio.sleep(0.4)
+    assert children() - before
+    await tuner.close()
+    assert not children() - before
 
 
 def hits_late_by(take, app):

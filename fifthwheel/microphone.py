@@ -47,6 +47,8 @@ class Microphone:
         self._begins: float | None = None  # and the one that the take goes by
         self._checked = 0
         self._late = 0.0  # what both devices say they add, ms
+        self._asking: asyncio.Task[None] | None = None  # them. It may end after the microphone
+        self.channels = 0  # also after it has closed
 
     @property
     def is_open(self) -> bool:
@@ -57,16 +59,18 @@ class Microphone:
         return self.input.index if self.input else None
 
     @property
-    def channels(self) -> int:
-        return len(self.input.channels) if self.input else 0
+    def knows_delay(self) -> bool:
+        """Or gave up asking, after TOP_SECONDS at most."""
+        return self._asking is not None and self._asking.done()
 
     @property
     def frames(self) -> int:
         return self._frames
 
     def open(self, input: Input) -> None:
-        self.close()
+        self.forget()
         self.input, self.heard, self.wrong = input, [], ""
+        self.channels = len(input.channels)
         self._opened, self._frames, self._arrived = self._clock(), 0, []
         self._sizes = []
         self._begins = self._least = self._usual = None
@@ -86,6 +90,9 @@ class Microphone:
     def forget(self) -> None:
         """What was sung is not kept."""
         self.close()
+        if self._asking:
+            self._asking.cancel()
+            self._asking = None
         self.heard, self._sizes = [], []
 
     def start_at(self, ms: float) -> None:
@@ -136,7 +143,7 @@ class Microphone:
                 new = len(piece) // size
                 piece, left = piece[: new * size], piece[new * size :]
                 if not self._arrived:
-                    self._tasks.append(asyncio.create_task(self._ask_delays(input)))
+                    self._asking = asyncio.create_task(self._ask_delays(input))
                 self.heard.append(piece)
                 self._sizes.append(new)
                 self._frames += new
@@ -184,7 +191,10 @@ class Microphone:
             # Older versions add another list when something changes meanwhile.
             nodes, late = json.JSONDecoder().raw_decode(dump.decode())[0], 0.0
             for stream, direction in (("fluidsynth", "Input"), (OWN_NAME, "Output")):
-                device, quantum, rate = clock_of(top.decode(), stream) or ("", QUANTUM, RATE)
+                clock = clock_of(top.decode(), stream)
+                if not clock:
+                    log.warning("The clock of %s is not known. The take may start late", stream)
+                device, quantum, rate = clock or ("", QUANTUM, RATE)
                 quantum_ms = 1000 * quantum / rate
                 name = device if direction == "Input" else input.source
                 late += quantum_ms + delay_ms(nodes, name, direction, quantum_ms, rate)

@@ -44,6 +44,7 @@ class Tuner:
 
     def __init__(self) -> None:
         self._job: asyncio.Task[Made | None] | None = None
+        self._ending: set[asyncio.Task[Made | None]] = set()  # stopped, but not gone yet
 
     def start(self, wishes: Wishes, heard: Sequence[bytes] = ()) -> None:
         self.stop()
@@ -62,8 +63,16 @@ class Tuner:
 
     def stop(self) -> None:
         if self._job:
+            self._ending.add(self._job)
+            self._job.add_done_callback(self._ending.discard)
             self._job.cancel()
             self._job = None
+
+    async def close(self) -> None:
+        """Ends the job, and waits until its process is gone."""
+        jobs = [job for job in (self._job, *self._ending) if job]
+        self.stop()
+        await asyncio.gather(*jobs, return_exceptions=True)
 
 
 async def run(wishes: Wishes, heard: Sequence[bytes] = ()) -> Made | None:

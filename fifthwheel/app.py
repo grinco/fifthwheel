@@ -498,7 +498,7 @@ class Fifthwheel:
         if self.recorder:
             await asyncio.to_thread(self.recorder.close)
         if self.voice:
-            self.voice.close()
+            await self.voice.close()
         for pad in range(1, 17):
             self.minilab.light(pad, "off")
             await asyncio.sleep(LIGHT_SECONDS)

@@ -132,6 +132,7 @@ class Voice:
         self._why_until = 0.0
         self._new: Take | None = None
         self._ends = 0  # the bar
+        self._sung: tuple[float, float] | None = None  # from when to when, once it is complete
         self._look_needed = 0
         self.looks = 0  # at the audio system. The app counts them
         self.everything: dict[str, object] | None = None  # what it said, for `linked`
@@ -249,6 +250,10 @@ class Voice:
         """While the new take waits for its bar or is sung."""
         new, jam, microphone = self._new, self.jam, self.microphone
         assert new
+        if self._sung:  # to its end, so nothing can end it early any more
+            if microphone.knows_delay:
+                self._cut(new, *self._sung)
+            return
         begins, ends = self.synth.bar_at(new.begins), self.synth.bar_at(self._ends)
         if problem:
             raise problem
@@ -280,9 +285,10 @@ class Voice:
             self.state = State.CLOSING
         if self.state is State.CLOSING and now >= ends:
             microphone.start_at(begins)
-            last = microphone.frame_at(ends + SPARE_MS)
+            last = microphone.frame_at(ends + SPARE_MS) if microphone.knows_delay else None
             if now >= ends + TAIL_MS or (last is not None and microphone.frames >= last):
-                self._cut(new, begins, ends)
+                microphone.close()
+                self._sung = begins, ends
 
     def _is_linked(self) -> bool:
         found = linked(self.everything) if self.everything else None
@@ -295,11 +301,10 @@ class Voice:
             new.chords.append((second, tones))
 
     def _cut(self, new: Take, begins: float, ends: float) -> None:
-        """The microphone closes. What was sung between the two bars goes to the tuner."""
+        """What was sung between the two bars goes to the tuner. The microphone is closed."""
         microphone, jam = self.microphone, self.jam
         first = microphone.frame_at(begins - SPARE_MS)
-        channels = microphone.channels
-        microphone.close()
+        channels, self._sung = microphone.channels, None
         assert first is not None
         frames = round((ends - begins + 2 * SPARE_MS) * RATE / 1000)
         heard, first = microphone.between(first, first + frames)
@@ -330,7 +335,7 @@ class Voice:
 
     def _forget(self) -> None:
         self.microphone.forget()
-        self.state, self._new = State.NONE, None
+        self.state, self._new, self._sung = State.NONE, None, None
 
     # Tuning
 
@@ -499,10 +504,10 @@ class Voice:
                 file.unlink(missing_ok=True)
             self._old = []
 
-    def close(self) -> None:
+    async def close(self) -> None:
         """For a stop of the app, after the recorder has closed."""
         self._forget()
-        self._tuner.stop()
+        await self._tuner.close()  # or it could still write a file while the folder goes
         shutil.rmtree(self._folder, ignore_errors=True)
 
     # State
