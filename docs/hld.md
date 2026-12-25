@@ -348,8 +348,8 @@ Tested in software only: nobody has learned a song with it yet.
 - **They come after the 18 built-in ones.** The numbers of those stay the same, a beginner still
   starts with the easiest, and pad 7 on the first song goes to the last one in the file. The page says "Song 19 of 19, your own".
 - **The file is read at the start and each time Lessons opens.** Nothing sounds then, so no song
-  changes while it is played. The song stays chosen, by title and artist. If it was edited, it
-  starts again at the first step. If it is gone, the first song is chosen.
+  changes while it is played. The song stays chosen, by title and artist in any capitals. If it was edited, it
+  starts again at the first step and keeps its ticks. If it is gone, the first song is chosen.
 - **The limits are what all four steps can do:** 6 chord pads, 40 to 160 BPM on dial 2, 16 chords on
   the page, and 1, 2, 4 or 8 beats a chord, because the drums have 4 to a bar. Chords are major, minor,
   power, 7, m7 and maj7. The keys step then asks for every note, up to four. A ninth would need five.
@@ -911,3 +911,5 @@ where it is code.
 | Mac microphone: a device that does not say how many channels it has is left out, so "muted" could be wrong | Fixed: it counts, and is unknown |
 | Mac microphone: after one failed look nothing is noticed any more | Not so: the app starts listening again after 2 s, as on Linux |
 | Mac speakers without a mute: turned to 0, the dial could not turn them up again | Fixed, with a test |
+| Own songs: a song whose capitals were changed is no longer found | Fixed: one rule for what is the same song, with a test |
+| Own songs: a mode without the new `start` would crash | Not so: every mode is in this program, and mypy checks them |

@@ -48,21 +48,13 @@ def read(text: str) -> tuple[list[Song], list[str]]:
             if not re.fullmatch(r"\[\[[ \t]*song[ \t]*\]\][ \t]*(#.*)?", header):
                 raise Mistake(f"line {line + 1} is {header.strip()}. {rule}")
             song = _song(_table(part, line, number), number)
-            if any(_same(song, other) for other in (*SONGS, *songs)):
+            if song.name in [other.name for other in (*SONGS, *songs)]:
                 raise Mistake(f"'{song.title}' is there already. Change its title a little.")
             songs.append(song)
         except Mistake as mistake:
             mistakes.append(f"songs.toml: {mistake}")
         line += part.count("\n")
     return songs, mistakes
-
-
-def _same(one: Song, other: Song) -> bool:
-    """A title and artist name one song, also for what Lessons remembers."""
-    return (one.title.casefold(), one.artist.casefold()) == (
-        other.title.casefold(),
-        other.artist.casefold(),
-    )
 
 
 def _table(part: str, lines_before: int, number: int) -> dict[str, Any]:

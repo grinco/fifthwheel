@@ -19,6 +19,11 @@ class Song:
     beats: int = 4
 
     @property
+    def name(self) -> tuple[str, str]:
+        """Title and artist tell songs apart, in any capitals."""
+        return self.title.casefold(), self.artist.casefold()
+
+    @property
     def home(self) -> int:
         """The root of the key. Its chord is home, also as a power chord."""
         return chord(self.key).root

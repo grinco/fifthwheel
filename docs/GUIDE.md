@@ -167,8 +167,8 @@ chords, search the web for the title and "chords": they are the letters above th
 | `chords` | One round, up to 16 chords, of which 6 can be different. For a chord that lasts longer, write it again |
 | `beats` | How many beats each chord lasts: 1, 2, 4 or 8. Leave it out for 4 |
 
-- **Chords** can be like `G`, `Gm`, `G5`, `G7`, `Gm7` and `Gmaj7`, with `#` for sharp and `b` for flat,
-  as in `F#m` and `Bb`. For any other, such as `Gsus4` or `G/B`, the plain `G` often fits.
+- **Chords** can be like `G`, `Gm`, `G5`, `G7`, `Gm7` and `Gmaj7`, with `#` or `♯` for sharp and
+  `b` or `♭` for flat, as in `F#m` and `Bb`. For any other, such as `Gsus4` or `G/B`, the plain `G` often fits.
 - **A song that counts 1 2 3**, such as a waltz, does not work, because the drums count to 4.
 - **If you make a mistake,** a yellow line in Lessons says what to correct. Your other songs still work.
 

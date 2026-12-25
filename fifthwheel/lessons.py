@@ -53,7 +53,7 @@ class Lessons:
         self.songs, self.mistakes = self._read_songs()
         self.song = self.songs[0]
         self.step = PADS
-        self.done: set[tuple[Song, int]] = set()  # song and step
+        self.done: set[tuple[tuple[str, str], int]] = set()  # name of the song, and step
         self.dials = {2: Dial("Tempo", 0, 40, 160)} | {n: dials[n] for n in VOLUMES}
         self.dials[2].set(self.song.bpm)
         self.ringing: Chord | None = None
@@ -102,9 +102,8 @@ class Lessons:
         self.songs, self.mistakes = self._read_songs()
         if self.song in self.songs:
             return
-        names = [(song.title, song.artist) for song in self.songs]
-        name = (self.song.title, self.song.artist)
-        self.song = self.songs[names.index(name) if name in names else 0]
+        names = [song.name for song in self.songs]
+        self.song = self.songs[names.index(self.song.name) if self.song.name in names else 0]
         self.dials[2].set(self.song.bpm)
         self._go(PADS)
 
@@ -288,7 +287,7 @@ class Lessons:
         if not self.clean:
             self.feedback = "You reached the end. Play it once more to make it stick."
         else:
-            self.done.add((self.song, self.step))
+            self.done.add((self.song.name, self.step))
             if self.step == CHORDS:
                 self.feedback = f"You can play {self.song.title}! Pad 8 brings the next song."
             else:
@@ -352,7 +351,7 @@ class Lessons:
         pads[7] = PadState("blue", "Song", f"← {self._neighbour(-1).title}")
         pads[8] = PadState("blue", "Song", f"{self._neighbour(1).title} →")
         for step, name in enumerate(STEPS):
-            done = (self.song, step) in self.done
+            done = (self.song.name, step) in self.done
             colour = "white" if step == self.step else "green" if done else "yellow"
             pads[9 + step] = PadState(colour, "Step", f"✓ {name}" if done else name)
         pads[PAD_LISTEN] = PadState("white" if self.listening else "blue", "", "Listen")
@@ -418,7 +417,7 @@ class Lessons:
         }
 
     def _step_view(self, step: int) -> dict[str, str]:
-        state = "Done" if (self.song, step) in self.done else "Not yet"
+        state = "Done" if (self.song.name, step) in self.done else "Not yet"
         return {"name": STEPS[step], "state": "You are here" if step == self.step else state}
 
     def _words(self) -> tuple[str, str]:

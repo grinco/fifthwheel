@@ -210,3 +210,14 @@ def test_the_mark_that_some_editors_put_first(file):
     file.write_text(song().lstrip(), encoding="utf-8-sig")
     songs, mistakes = load(file)
     assert [s.title for s in songs] == ["My Song"] and not mistakes
+
+
+def test_other_capitals_are_still_the_same_song(file):
+    file.write_text(song())
+    lessons = learn(file)
+    choose(lessons, "My Song")
+    play_pads(lessons)
+    file.write_text(song(title='"my song"'))
+    lessons.start()
+    assert lessons.view()["song"]["title"] == "my song"
+    assert lessons.pads()[9].label == "✓ Pads"
