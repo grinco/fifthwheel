@@ -89,14 +89,14 @@ class Chrome:
             body=base64.b64encode(PAGE).decode(),
         )  # fmt: skip
 
-    async def ask(self, method, session=None, **params):
+    async def ask(self, method, session=None, seconds=15, **params):
         number = next(self.ids)
         answer = self.answers[number] = asyncio.get_running_loop().create_future()
         message = {"id": number, "method": method, "params": params}
         if session:
             message["sessionId"] = session
         self.to.write(json.dumps(message).encode() + b"\0")
-        reply = await asyncio.wait_for(answer, 15)
+        reply = await asyncio.wait_for(answer, seconds)
         assert "error" not in reply, reply
         return reply["result"]
 
@@ -118,9 +118,9 @@ class Chrome:
 
     async def stop(self):
         with contextlib.suppress(Exception):
-            await self.ask("Browser.close")
+            await self.ask("Browser.close", seconds=3)
         try:
-            await asyncio.wait_for(self.process.wait(), 10)
+            await asyncio.wait_for(self.process.wait(), 3)
         except TimeoutError:
             self.process.kill()
             await self.process.wait()
@@ -182,6 +182,24 @@ class Rig:
             await asyncio.sleep(0.2)
 
 
+async def started_chrome(command, folder, extension):
+    """Chrome with the extension. Now and then it hangs while it starts, so it gets three tries."""
+    for attempt in range(3):
+        chrome = Chrome()
+        await chrome.start(command, folder / f"chrome{attempt}")
+        try:
+            loaded = await chrome.ask("Extensions.loadUnpacked", seconds=8, path=str(extension))
+            assert f"chrome-extension://{loaded['id']}" == meet.ORIGIN
+        except TimeoutError:
+            await chrome.stop()
+        except BaseException:
+            await chrome.stop()
+            raise
+        else:
+            return chrome
+    raise AssertionError("Chrome did not load the extension in three tries")
+
+
 @pytest.fixture
 async def rig(unused_tcp_port, tmp_path):
     command = chrome_command(tmp_path)
@@ -192,12 +210,10 @@ async def rig(unused_tcp_port, tmp_path):
     worker = (copy / "worker.js").read_text()
     assert worker.count(":8765/") == 1
     (copy / "worker.js").write_text(worker.replace(":8765/", f":{unused_tcp_port}/"))
-    chrome, rig = Chrome(), Rig()
-    await rig.start(chrome, unused_tcp_port)
-    await chrome.start(command, tmp_path)
+    rig = Rig()
+    chrome = await started_chrome(command, tmp_path, copy)
     try:
-        loaded = await chrome.ask("Extensions.loadUnpacked", path=str(copy))
-        assert f"chrome-extension://{loaded['id']}" == meet.ORIGIN
+        await rig.start(chrome, unused_tcp_port)
         yield rig
     finally:
         await chrome.stop()
