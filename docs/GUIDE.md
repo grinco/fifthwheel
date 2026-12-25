@@ -260,6 +260,8 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
 | Pad 4, Meet only | Raise or lower your hand |
 | Pad 5, Meet only | Leave the call: press twice within 3 seconds |
 | Pads 6, 7 and 8 | Write down the time of an action item, a decision or a question |
+| Dial 2, Meet only | How long the call should last: off, or 5 to 120 minutes |
+| Dial 3 | How many minutes before the end the page warns: 1 to 15 |
 
 - **Pads 3, 4 and 5 work only in Google Meet**, and need the
   Chrome extension: [install it](../fifthwheel/extension/README.md#install) in five steps.
@@ -272,6 +274,14 @@ This changes your real microphone. Mute and hold to talk work in any call on thi
   ```toml
   auto_call_mode = false
   ```
+
+- **The meeting timer** also needs the extension, and works only in Google Meet. The top of the page says
+  how long the call has lasted, in every mode.
+  - Set a length with dial 2, and the page says "5 minutes left." near the end, then "Time is up." and
+    how far over you are. It never makes a sound, because the others could hear it.
+  - The length is for one call only. The minutes of dial 3 are remembered.
+  - Reload Meet and join again within a minute, and the timer goes on. It also goes on if you join
+    another call that quickly: set dial 2 again for that one. If you start Fifthwheel again during a call, it counts from 0.
 
 - **Your marks** are in `~/.local/share/fifthwheel/marks/`. They hold the time and the type, nothing
   that was said.

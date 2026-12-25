@@ -158,11 +158,16 @@ class Fifthwheel:
         saved = memory.Saved(memory.load(self._memory), wrong)
         self.jam.restore(saved.part("jam"))
         self.lessons.restore(saved.part("lessons"))
+        self.call.timer.restore(saved.part("call"))
         if wrong:
             log.warning("Not everything in %s could be used: %s", self._memory, ", ".join(wrong))
 
     def _settings(self) -> str:
-        settings = {"jam": self.jam.settings(), "lessons": self.lessons.settings()}
+        settings = {
+            "jam": self.jam.settings(),
+            "lessons": self.lessons.settings(),
+            "call": self.call.timer.settings(),
+        }
         return json.dumps(settings, indent=1)
 
     async def _remember(self) -> None:

@@ -10,8 +10,11 @@ header strong { font-size: 22px; }
 #claude { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); }
 #claude-news:not(:empty) { display: inline-block; max-width: 100%; margin-right: 14px; padding: 6px 14px; overflow: hidden; text-overflow: ellipsis;
   vertical-align: middle; border-radius: 8px; background: var(--yellow); color: var(--ink); font-weight: 700; }
-#mode, #mic, #camera, #status { flex: none; }
+#mode, #call-time, #mic, #camera, #status { flex: none; }
+#call-time { margin-left: auto; font-weight: 700; }
+#call-time:empty { display: none; }
 #mic { margin-left: auto; }
+#call-time:not(:empty) ~ #mic { margin-left: 0; }
 #mic:empty, #camera:empty { display: none; }
 #mic.off, #camera.off { color: var(--text); }
 #mic:not(:empty) ~ #status { margin-left: 0; }

@@ -17,7 +17,8 @@ from pathlib import Path
 from typing import Protocol
 
 from .audio import MIC, Audio, Desktop
-from .device import Event, Pad
+from .device import DialAt, Event, Pad
+from .meeting import Timer
 from .mixer import Mixer
 from .pads import PadState
 
@@ -117,6 +118,7 @@ class Call:
         self.marks: deque[dict[str, object]] = deque(maxlen=MARKS_SHOWN)
         self.unsaved: int | None = None  # the pad of a mark that could not be written
         self.camera_warning = False
+        self.timer = Timer()
         # Push-to-talk
         self.talking = False
         self._talk_system = self._talk_meet = False  # which of the two it opened
@@ -263,6 +265,7 @@ class Call:
         """Call it many times a second, in every mode. True when what it shows has changed."""
         self.now = now
         self._follow_link()
+        self.timer.tick(self.link.calls, self.link.lost, now)
         if self.talking and self._talk_meet and now >= self._renew_at:
             self._renew()
         for what, until in list(self._asked.items()):
@@ -338,6 +341,8 @@ class Call:
                 self._end_talk()
             case Pad(3, False):
                 self._camera_down = None
+            case DialAt(number, position):
+                self.timer.turn(number, position)
 
     def _press(self, number: int) -> None:
         link = self.link
@@ -384,6 +389,7 @@ class Call:
         self._end_talk()
         self._camera_down = self._leave_until = None
         self.notice = ""
+        self.timer.let_go()
 
     # State
 
@@ -447,10 +453,11 @@ class Call:
             # Without the extension nobody knows, and "" says that there is nothing to show.
             "camera": self._meet("camera") if in_call else "unknown" if self.camera_warning else "",
             "warnings": self._warnings(),
+            "timer": self.timer.text(),
         }
 
     def _warnings(self) -> list[str]:
-        warnings = []
+        warnings = [self.timer.warning()] if self.timer.warning() else []
         if self.camera_warning:
             warnings.append(CAMERA_WARNING)
         if self.link.lost:
@@ -484,6 +491,7 @@ class Call:
             "microphones": names,
             "warnings": [text for text in warnings if text],
             "marks": list(self.marks),
+            "meeting": self.timer.view(),
             "dials": self.mixer.dial_view(),
         }
 

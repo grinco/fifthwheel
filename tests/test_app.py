@@ -890,6 +890,57 @@ async def test_a_call_opens_call_mode_and_goes_back_after_it(rig, monkeypatch):
         assert (await page.settle())["mode"] == "Jam"
 
 
+async def test_the_meeting_timer_in_every_mode(unused_tcp_port, tmp_path, monkeypatch):
+    monkeypatch.setattr("fifthwheel.modes.IGNORE_SECONDS", 0)
+    url = f"http://127.0.0.1:{unused_tcp_port}/extension"
+    in_call = {"calls": [{"mic": "off", "camera": "off", "hand": "off"}]}
+    async with (
+        running(unused_tcp_port, data=tmp_path) as (app, fake),
+        aiohttp.ClientSession() as session,
+    ):
+        page = await open_page(session, unused_tcp_port)
+        chrome = await session.ws_connect(url, origin=ORIGIN)
+        await chrome.send_json(in_call)
+        await until(lambda: app.modes.current is app.call)
+        for dial, positions in ((74, (0, 32)), (71, (100, 110))):
+            for position in positions:
+                fake.keys.send_message([0xB0, dial, position])
+        await until(lambda: app.call.timer.minutes == 30 and app.call.timer.warn.number > 5)
+        warn = app.call.timer.warn.number
+        state = await page.settle()
+        assert (state["call"]["timer"], state["call"]["warnings"]) == ("Call: 0 of 30 min", [])
+        lights = dict(fake.lights)
+
+        app.call.timer._since -= 28 * 60  # as if 28 minutes went by
+        state = await page.settle()
+        assert state["call"]["timer"] == "Call: 28 of 30 min"
+        assert state["call"]["warnings"] == state["view"]["warnings"] == ["2 minutes left."]
+        assert fake.lights == lights == cards(state)
+        for number, mode in enumerate(app.modes.modes, start=1):
+            fake.keys.send_message(DIAL_1_DOWN)
+            await until(lambda: app.modes.open)
+            fake.keys.send_message(DIAL_1_UP)
+            fake.pad(number)
+            fake.pad(number, down=False)
+            await until(lambda mode=mode: app.modes.current is mode and not app.modes.open)
+            state = await page.settle()
+            assert (state["mode"], state["call"]["warnings"]) == (mode.name, ["2 minutes left."])
+
+        await chrome.close()
+        await until(lambda: app.link.lost)
+        chrome = await session.ws_connect(url, origin=ORIGIN)
+        await chrome.send_json(in_call)
+        await until(lambda: app.link.calls == 1)
+        assert (await page.settle())["call"]["timer"] == "Call: 28 of 30 min"
+        await chrome.send_json({"calls": []})
+        await until(lambda: not app.call.timer.running)
+        call = (await page.settle())["call"]
+        assert (call["timer"], call["warnings"]) == ("", [])
+        await chrome.close()
+    async with running(unused_tcp_port, data=tmp_path) as (app, _fake):
+        assert (app.call.timer.minutes, app.call.timer.warn.number) == (0, warn)
+
+
 async def test_the_menu_ends_hold_to_talk(desk):
     app, fake, desktop = desk
     await talk(app, fake, desktop)
