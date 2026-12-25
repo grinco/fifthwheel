@@ -1305,7 +1305,7 @@ colour of the page by it, in every mode.
 ## 6. Call
 
 The pads and the mute rule are built in `fifthwheel/call.py` and tested with made-up
-microphones and a made-up Meet. In a real Meet call the camera and Leave have worked.
+microphones and a made-up Meet. In a real Meet call the camera, raise hand and Leave have worked.
 
 **Below, "Meet" also stands for a Slack huddle in Chrome**, unless the text names Slack. Section 6.7 has the
 differences.
@@ -1402,10 +1402,17 @@ It is tested on made-up pages. In a real Meet call the camera and Leave have wor
 - **More apps later:** each site is one file that answers the same questions: in a call, mute,
   camera, hand, leave. A site may answer "not supported", and that pad stays off. Meet and Slack are
   built. Teams and Zoom would need their browser versions; an extension cannot reach desktop apps.
-- It is installed by hand with Chrome's developer mode. It comes with the package, and
-  `fifthwheel --extension` prints its folder. Its manifest pins a `key`, so its id is the same on
+- It is installed by hand with Chrome's developer mode, once. `fifthwheel --extension` copies it from the package to
+  `~/Documents/fifthwheel-extension`, which Chrome as a Flatpak can read too. Its manifest pins a `key`, so its id is the same on
   every install. It asks for no permissions beyond running on those two sites and in the empty
-  windows that Slack opens.
+  windows that Slack opens. `scripting` is only for giving its script to tabs that are open already.
+- **It updates itself** (`extension_folder.py`). At its start Fifthwheel brings that folder up to date, if it holds our extension.
+  With each message the extension says its version. If that is not the one in the folder and no call is open, it is
+  asked to load itself again, and it checks for a call once more. It then gives the new script to open Meet and Slack tabs.
+  - Fifthwheel asks at most 3 times in one run, so an extension loaded from another folder cannot reload for ever. The log then says so.
+  - **Each change of the extension needs a new version in its manifest,** or Chrome loads it only at its next start.
+  - Chrome does this only with Developer mode on. A huddle that is open while the extension is installed is not seen until the next one.
+  - Not on a Mac yet: a look into Documents may ask the player for permission there.
 - **A click on its icon opens a small window** (`popup.html`) that says in words whether Fifthwheel is
   connected, whether a call is open, and for each button whether it was found and its state. "Unknown" on
   Fifthwheel's page does not say why; this does.

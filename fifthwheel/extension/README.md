@@ -3,7 +3,7 @@
 It lets Fifthwheel mute you, switch the camera, raise your hand (Meet only) and leave, and it
 reports the state of those buttons back.
 
-**The camera and Leave have worked in a real Meet call. A real huddle has never been tried.** The tests use made-up pages with
+**The camera, raise hand and Leave have worked in a real Meet call. A real huddle has never been tried.** The tests use made-up pages with
 the same button markings.
 
 It runs only on `meet.google.com`, on `app.slack.com` and in empty windows that Slack opens. It talks only to Fifthwheel on this computer (port 8765), and
@@ -13,27 +13,28 @@ sends only button states and the name of the site, one set for each open call. I
 
 It is not in the Chrome Web Store yet, so Chrome loads it from a folder.
 
-1. In the `fifthwheel` folder, copy the extension to your Documents:
+1. In the `fifthwheel` folder, run this. It copies the extension to your Documents, into `fifthwheel-extension`:
 
    ```sh
-   from="$(uv run fifthwheel --extension)"
-   mkdir -p ~/Documents/fifthwheel-extension
-   cp "$from/manifest.json" ~/Documents/fifthwheel-extension && cp -R "$from/." ~/Documents/fifthwheel-extension
+   uv run fifthwheel --extension
    ```
 
 2. In Chrome, open `chrome://extensions` and switch on **Developer mode**, at the top right.
 3. Press **Load unpacked** and choose `fifthwheel-extension` in Documents.
 4. Check that the id is `jphjjoehlmdeiimngkaokbaaaglidhbk`. Fifthwheel accepts no other.
-5. Reload every open Meet and Slack tab.
 
-Keep the folder: Chrome reads it at every start.
+You do this once. Keep the folder, because Chrome reads it at every start, and leave Developer mode on.
 
-**After an update of Fifthwheel,** do step 1 again, press the round arrow on the extension's card, and
-reload the Meet and Slack tabs.
+**It updates itself.** On Linux, Fifthwheel brings the folder up to date each time it starts. The extension then
+loads itself again, but never during a call. It does so when a Meet or Slack tab is open, and that
+tab needs no reload. The version is on its card in `chrome://extensions`.
+
+**From a version before 0.4.0,** do step 1 again and press the round arrow on the extension's card, one last time.
+
+**On a Mac** the folder is not kept up to date yet: do step 1 again after an update of Fifthwheel.
 
 **Why a copy?** Chrome as a Flatpak sees Documents and Downloads, but not the rest of your home
-folder. `flatpak info --show-permissions com.google.Chrome` lists what it sees. Any other Chrome can
-load the folder that `uv run fifthwheel --extension` prints, without a copy.
+folder. `flatpak info --show-permissions com.google.Chrome` lists what it sees.
 
 ## Does it work?
 
