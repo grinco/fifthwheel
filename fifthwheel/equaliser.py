@@ -154,8 +154,10 @@ class Equaliser:
         own = {OWN[number]: curve for number, curve in self.own.items()}
         return next((name for name, curve in (ready | own).items() if curve == gains), YOURS)
 
-    def pads(self) -> dict[int, PadState]:
+    def pads(self, all_on: bool = True) -> dict[int, PadState]:
         look = ("white", self.name, "On") if self.on else ("cyan", self.name, "Off")
+        if self.on and not all_on:
+            look = ("yellow", self.name, "On, but all are off")
         pads = {1: PadState(*look)}
         now = self.curve
         for number, name in ({n: name for n, (name, _) in CURVES.items()} | OWN).items():
@@ -177,7 +179,7 @@ class Equaliser:
     def view(self) -> dict[str, object]:
         gains = self.gains
         down = lowered(gains)
-        hints = [f"Everything is {down:.0f} dB softer, so that nothing gets louder."] * (
+        hints = [f"With it, everything is {down:.0f} dB softer, so that nothing gets louder."] * (
             down >= STEP
         )
         if not any(gains):

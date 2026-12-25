@@ -57,6 +57,7 @@ function draw(state) {
   $("pads").replaceChildren(...state.pads.slice(0, 8).map(drawPad));
   $("pads2").replaceChildren(...state.pads.slice(8).map(drawPad));
   $("mode").textContent = state.over ? `${state.mode}: ${state.over.name}` : state.mode;
+  $("active-effects").textContent = state.effects;
   $("views").hidden = Boolean(state.lacks);
   $("lacks").textContent = state.lacks; // on a Mac, in place of the hints about dial 9
   $("lacks").hidden = !state.lacks;
