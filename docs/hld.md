@@ -368,10 +368,11 @@ a set number of minutes before the end.
     versions and the beat of Lessons are within 2.8 dB of each other.
   - **No clipping:** with every volume at full, a beat with a chord and three organ keys clipped in
     30 of 36 renders of the old beats. So kicks and toms are held back in Jam, and the top volume of
-    everything went down another 1.6 dB, also in Lessons. Now none of 388 renders clips: every
-    version at 60, 92, 120 and 160 BPM, with and without a fill. The closest is 0.13 dB below.
-    That is with FluidSynth 2.6.4. In CI, with Ubuntu's 2.3.4, some versions reach up to 1.4 dB over with
-    everything at full. No other mix was measured.
+    everything went down another 1.6 dB, also in Lessons. This was measured once, with FluidSynth
+    2.6.4: none of 388 renders clips (every version at 60, 92, 120 and 160 BPM, with and without a
+    fill), nor any of 768 with repeating chords. The closest is 0.13 dB below. The tests render fewer
+    each time: every version at 120 and 160 BPM with a fill, and one beat with each instrument. In CI,
+    with Ubuntu's FluidSynth 2.3.4, some versions reach up to 1.4 dB over, which the test allows there.
   - **Sources:** [rock and half-time](https://en.wikipedia.org/wiki/Drum_beat),
     [kick on all four](https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/07%3A_Popular_Music/7.02%3A_Drumbeats),
     [floor tom and snare](https://drumeo.com/beat/?p=30547),
@@ -1030,3 +1031,7 @@ where it is code.
 | Repeat: the guide did not say that chords from before the beat do not count | Fixed |
 | Repeat: a chord could start twice after a stall | Not so: the missed chord is planned once, when the app is back |
 | Repeat: the menu knows Jam by name, and a sixth mode would lose its pad | Declined: there are four modes. Pads 5 and 7 are free, because the fifth mode is only in a test |
+| Drums: the clipping numbers do not come from the test suite | Fixed: the design says so |
+| Drums: Jazz "Ballad" fails its own test of the backbeat | Not so: the test passes |
+| Drums: a fill asked for early in beat 4 lasts one beat | Not so: beat 4 is planned already when it sounds, so the next bar gets it |
+| Drums: `pattern_number` repeats the order of `BEATS` | Declined: a test checks them against each other |

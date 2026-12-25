@@ -208,7 +208,7 @@ class Jam:
         self.sound.follow(self._next_chord)
         if not self.playing:
             self.playing = True
-            self.sound.beat_start(self.style.pattern(self.beat), self.bpm)
+            self.sound.beat_start(self._pattern, self.bpm)
 
     def _next_chord(self, beat: int) -> tuple[list[int], int, int] | None:
         """For the drums, which ask a little before each beat, and again after a change."""

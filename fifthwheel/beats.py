@@ -390,7 +390,7 @@ BLUES = (
     # The stick on the rim plays the son clave.
     Beat(
         "Rumba", ROOM, RUMBA_FILL,
-        gain=(1.08, 0.96),
+        gain=(1.0, 0.96),
         simple="""
             hat:     o, o, o, o, | o, o, o, o,
             rim:     X. .X .. X. | .. X. X. ..
