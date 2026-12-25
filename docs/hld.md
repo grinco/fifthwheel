@@ -859,7 +859,8 @@ converts its 48 kHz to whatever the card has.
 | Pause the stream | Up to 83 ms | No. The card keeps the large buffer of the song |
 | Close the stream and open a new one | Up to 94 ms | No |
 
-- **No click:** what reached the made-up card stayed silent through 40 rests and wakes, and a tone that played meanwhile had no jump.
+- **No click from it:** silence stayed silent through 40 rests and wakes. Under a tone at 44.1, 48 and 96 kHz, 480 rests had 96 jumps and the
+  same time without rests 97. Those come from the busy computer, where the test runs without real-time priority.
 - **It does not rest** while a beat runs, a note sounds or Jam records, because the clock of the sequencer stands still in a rest.
 - **Only where every card stays open while idle** (`session.suspend-timeout-seconds` is 0). WirePlumber usually
   closes a card after 5 s, and opening it again would delay the key: 10 to 24 ms with the made-up card, and a real one was not tried.
@@ -868,7 +869,7 @@ converts its 48 kHz to whatever the card has.
   the card is idle again.
 - **Not Fifthwheel's doing:** a USB card whose playback takes its time from its microphone side can only run at the
   rate of that side while it is open. This is a rule of the Linux kernel (`hw_rule_rate` in `sound/usb/pcm.c`). The graph then follows the music, and the card does not.
-- **From PipeWire 1.6 on.** With 1.0.5 (Ubuntu 24.04) Fifthwheel sometimes started without any sound, 1 time in 6. Versions in
+- **From PipeWire 1.6 on.** With 1.0.5 (Ubuntu 24.04) Fifthwheel sometimes started without any sound, in 1 of 6 tries. Versions in
   between were not tried. With an older one, or if the second node cannot be made, the stream is always open, as before. CI has 1.0.5, so the
   tests of the rest run only on a newer desktop.
 
