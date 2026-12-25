@@ -610,7 +610,8 @@ def menu_lights(current):
     return lights
 
 
-async def test_menu_opens_while_dial_1_is_held_and_changes_the_mode(two_modes):
+async def test_menu_opens_while_dial_1_is_held_and_changes_the_mode(two_modes, monkeypatch):
+    monkeypatch.setattr("fifthwheel.modes.MENU_SECONDS", 60)  # the next test lets it close
     app, fake, other = two_modes
     async with aiohttp.ClientSession() as session:
         page = await open_page(session, app.display.port)
@@ -619,7 +620,8 @@ async def test_menu_opens_while_dial_1_is_held_and_changes_the_mode(two_modes):
         await until(lambda: app.jam.ringing is not None)
         fake.keys.send_message(DIAL_1_DOWN)
         await until(lambda: fake.lights == menu_lights(current=1))  # nothing else was sent
-        state = await page.settle()
+        await page.shows(lambda state: state["menu"])
+        state = page.state
         labels = ["Jam", "Lessons", "Call", "Code", "Other", "Repeat", "Record", "Effects"]
         assert (state["mode"], [p["label"] for p in state["menu"]]) == ("Jam", labels)
         assert fake.lights == cards(state)
@@ -630,8 +632,7 @@ async def test_menu_opens_while_dial_1_is_held_and_changes_the_mode(two_modes):
         await until(lambda: app.modes.current is other)
         assert (app.jam.ringing, app.jam.sticky) == (None, True)
         await until(lambda: fake.lights[1] == "off")
-        await page.settle()
-        assert (page.state["mode"], page.state["menu"]) == ("Other", None)
+        await page.shows(lambda state: (state["mode"], state["menu"]) == ("Other", None))
         assert [d["number"] for d in page.state["dials"]] == [1, 16]
         assert other.events == []  # neither the pad nor dial 1 was meant for it
 
