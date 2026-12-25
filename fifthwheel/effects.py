@@ -1,4 +1,7 @@
-"""The view Effects, which lies over any mode: one effect at a time. Pure logic."""
+"""The view Effects, which lies over any mode: one effect at a time.
+
+It makes no sound itself, but tells the synth what the player chose.
+"""
 
 from typing import Protocol
 

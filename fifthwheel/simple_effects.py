@@ -144,9 +144,9 @@ def echo() -> Simple:
         "It changes the keys and a voice. The chords, drums and bass stay as they are.",
         [(Dial("Keys", 0), percent), (Dial("Voice", 0), percent),
          (Dial("How often", 0, 1, MOST_TIMES), times), (Dial("Length", 0, 0, 2), length)],
-        [("Just a touch", [50, 40, 1, 0]), ("One answer", [100, 80, 1, 2]),
-         ("Galloping", [80, 50, 3, 1]), ("Canyon", [100, 80, 4, 2]),
-         ("Busy", [80, 40, 4, 0]), ("Only the voice", [0, 60, 2, 1])],
+        [("Just a touch", [70, 40, 1, 0]), ("One answer", [100, 80, 1, 2]),
+         ("Galloping", [90, 50, 3, 1]), ("Canyon", [100, 80, 4, 2]),
+         ("Busy", [90, 40, 4, 0]), ("Only the voice", [0, 60, 2, 1])],
     )  # fmt: skip
 
 
