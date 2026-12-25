@@ -118,7 +118,7 @@ def test_a_round_with_a_mistake_is_played_again(lessons):
 
 def test_pads_without_a_chord_do_nothing(lessons):
     choose(lessons, "Riptide")
-    for pad in (4, 5, 6, 15, 16):
+    for pad in (4, 5, 6, 16):
         press(lessons, pad)
     assert lessons.sound.take() == []
     assert lessons.clean
@@ -370,3 +370,84 @@ def test_views_are_always_drawable(lessons):
         assert len([c for c in view["chords"] if c["state"] == "now"]) == 1
         assert len(view["keys"]) == 25
         assert all(0 <= d["value"] <= 1 for d in view["dials"])
+
+
+def practise(lessons):
+    """Presses Practice so that the first bar begins at 0."""
+    press(lessons, 15, -LEAD_SECONDS - 4 * 60 / lessons.bpm)
+
+
+def beats_later(lessons, beats):
+    """Follows the count up to just after this beat."""
+    for half in range(-8, 2 * beats + 1):
+        lessons.tick(half * 30 / lessons.bpm + 0.001)
+
+
+@pytest.mark.parametrize("step", range(1, 5))
+def test_practice_plays_drums_and_bass_and_leaves_the_chords_to_the_player(lessons, step):
+    choose(lessons, "Riptide", step)  # Am G C C Am G C C
+    practise(lessons)
+    calls = lessons.sound.take()
+    (bass,) = [call[1] for call in calls if call[0] == "bass_song" and call[1]]
+    roots = [bass(beat)[0] % 12 for beat in range(0, 40, 4)]
+    assert roots == [9, 7, 0, 0, 9, 7, 0, 0, 9, 7]  # and round again
+    beats_later(lessons, 100)  # three rounds
+    assert not [c for c in lessons.sound.take() if c[0] in ("chord_on", "key_on", "beat_stop")]
+    assert lessons.practising and lessons.pads()[15].colour == "white"
+
+
+def test_practice_counts_to_each_chord_also_into_the_next_round(lessons):
+    choose(lessons, "Riptide")
+    practise(lessons)
+    beats_later(lessons, -3)
+    assert (lessons.view()["count"]["next"], lessons.view()["count"]["left"]) == ("Am", 3)
+    beats_later(lessons, 31)  # the last beat of the round
+    assert (lessons.view()["count"]["next"], lessons.view()["count"]["left"]) == ("Am", 1)
+    assert [c["state"] for c in lessons.view()["chords"]] == ["done"] * 7 + ["now"]
+    beats_later(lessons, 32)
+    assert lessons.view()["count"]["left"] == 0
+    assert [c["state"] for c in lessons.view()["chords"]] == ["now"] + ["later"] * 7
+
+
+def test_in_practice_nothing_is_a_mistake_and_nothing_is_done(lessons):
+    choose(lessons, "Riptide")
+    practise(lessons)
+    beats_later(lessons, 1)
+    lessons.sound.take()
+    for pad in (3, 2, 1) * 8:
+        press(lessons, pad, 1.0)
+    assert len([c for c in lessons.sound.take() if c[0] == "chord_on"]) == 24
+    assert lessons.practising and not lessons.done and lessons.feedback == ""
+    assert here(lessons) == "Pads"
+
+
+def test_in_practice_the_keys_of_this_chord_and_the_next_sound(lessons):
+    choose(lessons, "Riptide")
+    practise(lessons)
+    beats_later(lessons, 1)  # Am, and G comes
+    lessons.sound.take()
+    for note in range(48, 60):
+        lessons.handle(Key(note, 80), 0)
+        lessons.handle(Key(note, 0), 0)
+    played = {call[1] % 12 for call in lessons.sound.take() if call[0] == "key_on"}
+    assert played == {9, 0, 4} | {7, 11, 2}
+
+
+@pytest.mark.parametrize("pad", [15, 14, 13, 9, 8])
+def test_practice_ends_with_its_pad_stop_listen_a_step_or_a_song(lessons, pad):
+    choose(lessons, "Riptide")
+    practise(lessons)
+    lessons.sound.take()
+    press(lessons, pad, 1.0)
+    assert not lessons.practising
+    assert ("beat_stop",) in lessons.sound.take()
+
+
+def test_the_tempo_of_practice_keeps_its_beat(lessons):
+    choose(lessons, "Riptide")
+    practise(lessons)
+    start = next(c for c in lessons.sound.take() if c[0] == "beat_start")
+    lessons.handle(DialAt(2, 10), 1.0)
+    lessons.handle(DialAt(2, 60), 1.0)
+    changes = [c for c in lessons.sound.take() if c[0] == "beat_change"]
+    assert changes and {c[1] for c in changes} == {start[1]}
