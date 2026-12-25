@@ -8,12 +8,14 @@ import pytest
 from test_recorder import Player as Recorded
 from test_recorder import assert_same_music
 from test_repeat import Rendered, press, wait
+from test_sound import Rendered as Loud
+from test_sound import clips_from, loudest_peak
 
 from fifthwheel import sound
 from fifthwheel.beats import DRUMS, LESSONS_BEAT
 from fifthwheel.device import DialTurn, Key, Pad
 from fifthwheel.jam import Jam
-from fifthwheel.loop import State
+from fifthwheel.loop import Heard, State
 from fifthwheel.loop_sound import LOOP_CHANNELS
 from fifthwheel.tracks import Tracks
 
@@ -145,8 +147,8 @@ def test_no_note_is_lost_or_doubled_while_the_tempo_turns(jam, tracks, often):
     assert keys[:160] == [62, 64, 67, 69] * 40
 
 
-def test_the_loop_and_the_kick_are_heard_together(jam, tracks):
-    """In the sound itself: each alone, from the same start, after the tempo changed."""
+def test_the_loop_and_the_kick_are_heard_together_after_ten_minutes(jam, tracks):
+    """In the sound itself: each alone, from the same start, 900 beats of 90 BPM later."""
     first = []
     for mute in ("loop", "drums"):
         jam.sound._synth.set_reverb_level(0)
@@ -159,7 +161,12 @@ def test_the_loop_and_the_kick_are_heard_together(jam, tracks):
             jam.sound.level(part, 0)
         jam.sound.level("loop" if mute == "drums" else "drums", 1)
         tempo(jam, 90)
-        wait(jam, 21.9, 1)
+        wait(jam, 20)
+        began = jam.sound._last_beat
+        wait(jam, 919)
+        wait(jam, 919.9, 1)
+        beat, at = jam.sound._last_beat
+        assert abs((at - began[1]) - (beat - began[0]) * 60000 / 90) <= 1
         samples = []
         for i in range(200):
             samples.append(np.abs(np.asarray(jam.sound._synth.get_samples(48), dtype=float)).max())
@@ -345,6 +352,19 @@ def test_the_loop_is_in_a_recording(tmp_path):
     assert_same_music(heard, player.file())
     player.recorder.close()
     player.synth.close()
+
+
+@pytest.mark.parametrize(("version", "bpm"), [(9, 92), (11, 120), (14, 92), (29, 160), (34, 160)])
+def test_eight_layers_at_full_volume_do_not_clip(version, bpm):
+    """Above the beat, the bass, a chord and three organ keys: a note of every instrument, at once."""
+    synth = Loud(driver=None)
+    notes = [
+        Heard(0, i % 6, key, 127, 3.9) for i, key in enumerate((62, 64, 67, 69, 71, 74, 76, 79))
+    ]
+    synth.level("loop", 1)
+    synth.loop(lambda half: [] if half % 8 else notes)
+    assert loudest_peak(synth, version, 2, bpm, bass=True) < clips_from()
+    synth.close()
 
 
 def test_every_instrument_has_its_own_channel_and_the_drums_keep_theirs():

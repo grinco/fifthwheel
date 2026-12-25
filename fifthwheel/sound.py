@@ -69,12 +69,12 @@ BASS_SHARE = (
 LOOP_SHARE = 0.8  # of what its dial says, to leave room for the rest
 CHANNELS = 32  # the first 16 are for Jam, Lessons and Code. LOOP_CHANNELS names the others
 CLICK = 37  # the side of a drum stick, for counting in
-TOP_GAIN = 0.51  # with every volume at full, the loudest beat, chord and keys still do not clip
+TOP_GAIN = 0.44  # with every volume at full, the loudest beat, chord, keys and loop do not clip
 CHIME_NOTES, CHIME_MS, CHIME_HIT = (67, 72), 350, 40  # each note, and how hard it is hit
 ALERT_NOTE, ALERT_MS, ALERT_HIT = 76, 200, 50
 AHEAD_MS = 150
 RATE = 48000
-FILE_GAIN = 2 * TOP_GAIN  # of a recording, so that a usual jam is as loud as other music files
+FILE_GAIN = 1.02  # of a recording, so that a usual jam is as loud as other music files
 TOO_LATE_MS = 5  # before it sounds, a chord can no longer be taken back safely
 ANY = ALL = -1  # event types, and channels
 EARLY_MS = 100  # a chord played this little before a beat or bass note was meant for it

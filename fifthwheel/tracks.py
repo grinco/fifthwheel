@@ -121,8 +121,8 @@ class Tracks:
                 "cyan" if self._silent else COLOURS.get(state, "red"), "Loop", self._loop_card(),
                 blink=loop.waits,
             ),
-            VOICE: PadState("off", "Not built yet", "Voice: later"),
-            PART: PadState("off", "Not built yet", "Chorus: later"),
+            VOICE: PadState("off", "Not built yet", "No voice yet"),
+            PART: PadState("off", "Not built yet", "No chorus yet"),
             UNDO: self._undo_card(),
         }  # fmt: skip
 
