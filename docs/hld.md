@@ -675,7 +675,7 @@ Jam can be recorded to a sound file. Tested in software only.
   as if struck 2 s earlier. Drum hits from before are not. After the end, the last notes get 3 s to fade.
 - **Volume and mute:** dial 16, the speakers and the mute do not change the file, so nobody loses a jam to a
   volume that was low. While Fifthwheel is muted, the page says that the file is not. All other dials do change it.
-- **Loudness:** the file has a volume of its own, a little more than twice the loudest of dial 16. With the first settings, two bars of
+- **Loudness:** the file has a volume of its own, 2.6 times the loudest of dial 16. With the first settings, two bars of
   each style then have peaks at 0.36 to 0.44 of full scale, with and without the bass.
   Louder places are turned down 50 ms before they come, to 95% of full scale, and the volume rises again by 1 dB a second. So
   nothing clips, tested with 25 keys and every volume at full.
@@ -759,8 +759,8 @@ on purpose: the loop is about to play.
   while the tempo jumps between 60 and 160 BPM and the wheel turns. At 90 BPM, 900 beats later, the kick and the loop are heard
   within 6 ms of each other, as at the start, and the beat is where it should be to 1 ms.
 - **Loudness of the loop:** at full, it is 4 dB softer than the keys at full. With every volume at full, eight layers of one held note each, every instrument among them,
-  added up to 0.9 dB to the highest peaks of 1152 renders (every beat, six keys), and the four repeats of a full echo add more. So the top volume of everything went down 1.7 dB, to 0.42.
-  With it, none of 1920 renders in one key clips, with and without eight layers, reverb and echo. The loudest is at 0.97 of full scale.
+  added up to 0.9 dB to the highest peaks of 1152 renders (every beat, six keys), and the four repeats of a full echo add more. So the top volume of everything went down 2.3 dB, to 0.39.
+  With it, the loudest of 4608 renders is at 0.96 of full scale: every beat, six keys, eight layers, reverb and echo at full, and three organ keys held for four bars or struck in each.
 - **Effects:** the loop gets the reverb of the keys (section 4.5). It gets no echo, also when its keys were played with one.
 - **It ends** with the beat, and starts from its first bar with the next one. Another mode stops the sound and keeps the loop. A stop of the app
   forgets it: a start is silent, and what the player wants to keep is a recording.
@@ -884,7 +884,7 @@ have no effect until section 4.4 is built. A view over any mode (section 3.1).
 | Measured, without a sound card | Result |
 |---|---|
 | Loudness with reverb, echo or both at full, six instruments with chords, in stereo and in mono | Within 1 dB of the same music without. The exception: both at full, a large room and keys held for 1.4 s or longer, up to 1.5 dB louder |
-| Loudest peak with every volume at full: all beats, four tempos with or without bass, the organ | 0.79 of full scale with a full reverb, 0.77 with a full echo, 0.81 with both, 0.75 without. With a full loop: section 4.3 |
+| Loudest peak with every volume at full: all beats, four tempos with or without bass, the organ | 0.74 of full scale with a full reverb, 0.71 with a full echo, 0.75 with both, 0.69 without. With a full loop: section 4.3 |
 | Repeats against the tempo, at 60, 92 and 160 BPM | Within 1 ms |
 | Work of one processor core while playing 20 keys a second on the piano | 2% without effects, 3 to 6% with both |
 | The same on Strings, the heaviest | 3 to 4% without effects, 6 to 15% with both |
