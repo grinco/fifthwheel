@@ -83,9 +83,9 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   address, and puts them in place only if their SHA-256 is right. It names what else is missing but
   never installs system packages. Without the sounds or FluidSynth, a start ends with one sentence
   that names this command.
-- **On a Mac** the same command starts Jam and Lessons, and Linux comes first. FluidSynth, from
+- **On a Mac** the same command starts Jam, Lessons and Code, and Linux comes first. FluidSynth, from
   Homebrew, plays through CoreAudio, and the MiniLab is found through CoreMIDI by the same name.
-  What needs Linux is off: the volumes of single apps, the camera notification, `--apps`, and showing windows and sending prompts in Code (`/proc`).
+  What needs Linux is off: the volumes of single apps, the camera notification and `--apps`.
   - The page and the terminal say so in one sentence.
   - The microphone and the speakers go through CoreAudio (`coreaudio.py`, with `ctypes`), and
     `audio_mac.py` gives them the methods that `audio.py` has on Linux. A device is known by its UID,
@@ -96,6 +96,8 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   - `--install-service` writes a launchd agent (`service_mac.py`). launchd starts Fifthwheel again
     after a crash, at once if it ran for 10 s, and leaves it off after Quit. It never gives up, and
     has no step after a stop as systemd has.
+  - For Code, `hook.py` asks macOS about a process with `proc_pidinfo`, in place of `/proc`. The start
+    time is in microseconds. Every check before typing (section 5) is the same as on Linux.
   - `system.MAC` is the switch for all of this, except the tray icon, which asks for
     Linux.
   - CoreAudio asks for 512 or more samples at once. FluidSynth gives no sound at all if its
@@ -446,6 +448,11 @@ a reason on the page at the first step that fails:
 
 - It needs tmux, or GNU screen 5. Version 4 of GNU screen leaves Claude's prompt out of the copy, so
   every action is refused there. Tested with tmux 3.4 and 3.7c and GNU screen 5.
+- **On a Mac there can be two GNU screens**, and neither finds the sessions of the other. So Fifthwheel
+  runs the same program file as the session's own process, whatever `PATH` says, or Homebrew's if
+  that file was replaced by an update. Apple's is 4.00.03: it has no `-Q` to list its windows, and
+  copies only the low byte of each character, so `❯` looks like `o`. It can show a window, but
+  an action is refused.
 - **One inside the other:** the hook script reports the inner one, because Claude's keys come from it.
   That is the first of the two servers above Claude's process. A pad then brings the window forward
   in the inner one only.

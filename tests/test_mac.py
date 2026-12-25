@@ -4,6 +4,7 @@ import asyncio
 import contextlib
 import os
 import re
+import shutil
 import signal
 import socket
 import subprocess
@@ -13,8 +14,19 @@ from pathlib import Path
 import aiohttp
 import pytest
 from test_app import DIAL_9_DOWN, DIAL_9_UP, FakeMiniLab, cards, open_page, until
+from test_terminal import (  # noqa: F401 - the last two are fixtures
+    FAKE,
+    TEXT,
+    PrivateScreen,
+    folder,
+    read_place,
+    refused,
+    screen,
+    send,
+    sent,
+)
 
-from fifthwheel import sound
+from fifthwheel import sound, terminal
 from fifthwheel.audio import MIC, SPEAKERS
 from fifthwheel.audio_mac import INPUT, OUTPUT, MacAudio
 from fifthwheel.coreaudio import CoreAudio
@@ -164,3 +176,82 @@ async def test_the_real_microphone_and_speakers():
     assert await audio.mute_microphones()
     assert (await audio.read())[MIC][0].muted
     await audio.set_muted(found[MIC][0], False)
+
+
+# Code: which of the two GNU screens to ask. test_terminal.py has everything else.
+
+
+class ApplesScreen(PrivateScreen):
+    program = "/usr/bin/screen"
+
+    def fake(self, count):
+        """A made-up Claude in a new window. This GNU screen cannot say what is in it."""
+        place, record = self.folder / f"place{count}", self.folder / f"sent{count}"
+        record.touch()
+        self.new([sys.executable, str(FAKE), str(place), str(record), "plain"])
+        return read_place(place), record
+
+    def in_front(self):
+        """GNU screen names a copy of the window in front after its number."""
+        for old in self.folder.glob("hardcopy.*"):
+            old.unlink()
+        self.command("-X", "hardcopydir", str(self.folder))
+        self.command("-X", "hardcopy")
+        (copy,) = self.until(lambda: list(self.folder.glob("hardcopy.*")))
+        return int(copy.suffix[1:])
+
+
+async def test_apples_screen_shows_a_window_but_gets_no_prompt(folder, monkeypatch):  # noqa: F811
+    (folder / "sockets").mkdir(mode=0o700)
+    monkeypatch.setenv("SCREENDIR", f"{folder}/sockets")
+    apples = ApplesScreen(folder)
+    try:
+        (one, first), (two, second) = apples.fake(1), apples.fake(2)
+        assert (one.sty, one.number, two.number) == (apples.sty, 1, 2)
+        with pytest.raises(terminal.Refused, match="not open in a terminal"):
+            await terminal.show(one)
+        apples.open()
+        for place in (one, two, one):
+            await terminal.show(place)
+            assert apples.in_front() == place.number
+        await refused(one, "Apple's old GNU screen")
+        assert (await sent(first), await sent(second)) == ([], [])
+    finally:
+        apples.close()
+
+
+async def test_homebrews_screen_as_the_login_service_sees_it(screen, monkeypatch):  # noqa: F811
+    """launchd's PATH has only Apple's, which does not know this session."""
+    place, record = screen.claude()
+    screen.open()
+    with monkeypatch.context() as service:
+        service.setenv("PATH", "/usr/bin:/bin:/usr/sbin:/sbin")
+        service.delenv("LC_ALL")
+        await terminal.show(place)
+        await send(place)
+    assert screen.in_front() == place.number
+    assert await sent(record) == [TEXT]
+
+
+async def test_a_screen_that_homebrew_replaced_since(folder, monkeypatch):  # noqa: F811
+    (folder / "sockets").mkdir(mode=0o700)
+    monkeypatch.setenv("SCREENDIR", f"{folder}/sockets")
+    old = folder / "screen-5.0.0"
+    shutil.copy(shutil.which("screen"), old)
+    with monkeypatch.context() as before:
+        before.setattr(PrivateScreen, "program", str(old))
+        session = PrivateScreen(folder)
+    try:
+        old.unlink()
+        place, record = session.claude()
+        await send(place)
+        assert await sent(record) == [TEXT]
+    finally:
+        session.close()
+
+
+async def test_another_program_is_never_run_as_gnu_screen():
+    """STY is only what the session says, so its number may be of anything above Claude."""
+    with pytest.raises(terminal.Refused, match="not in the GNU screen session"):
+        terminal._program_of(os.getpid())
+    assert terminal._program_of(2**31 - 1) == terminal.BREW / "screen"
