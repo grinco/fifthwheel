@@ -380,7 +380,7 @@ print("played", flush=True)
 time.sleep(60)
 """
     program = subprocess.Popen([sys.executable, "-c", script], stdout=subprocess.PIPE)
-    assert program.stdout.readline() == b"played\n"
+    assert b"played\n" in iter(program.stdout.readline, b"")  # pyfluidsynth talks too in CI
     file = next((tmp_path / "Music/Fifthwheel").iterdir())
     for _ in range(200):  # the thread is a little behind
         if file.stat().st_size > 2.7 * RATE * 4:
