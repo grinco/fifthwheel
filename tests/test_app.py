@@ -88,7 +88,7 @@ async def until(check, seconds=5.0):
 
 
 @contextlib.asynccontextmanager
-async def running(port, audio=None, other_modes=(), data=None):
+async def running(port, audio=None, other_modes=(), data=None, songs=None):
     if not sound.SOUNDFONT.exists():
         pytest.skip("the sounds are not downloaded")
     name = f"FakeLab{uuid.uuid4().hex[:6]}"
@@ -98,7 +98,7 @@ async def running(port, audio=None, other_modes=(), data=None):
         pytest.skip("no access to MIDI; log in to the desktop")
     folder = tempfile.TemporaryDirectory()  # never the player's own
     data = data or Path(folder.name)
-    app = Fifthwheel(sound.Synth(driver=None), audio, port, name, other_modes, data)
+    app = Fifthwheel(sound.Synth(driver=None), audio, port, name, other_modes, data, songs=songs)
     task = asyncio.create_task(app.run())
     await until(lambda: len(fake.lights) == 16)
     yield app, fake
@@ -650,6 +650,30 @@ async def test_a_lesson_from_the_menu(rig):
         assert [p["number"] for p in state["pads"] if p["blink"]] == [2]
         steady = {n: c for n, c in cards(state).items() if n != 2}
         assert {n: c for n, c in fake.lights.items() if n != 2} == steady
+
+
+async def test_own_songs_are_read_when_lessons_opens(unused_tcp_port, tmp_path):
+    songs = tmp_path / "songs.toml"
+    async with (
+        running(unused_tcp_port, songs=songs) as (app, fake),
+        aiohttp.ClientSession() as session,
+    ):
+        page = await open_page(session, unused_tcp_port)
+        mine = '[[song]]\nkey = "G"\nbpm = 90\nchords = "G D7"\n'
+        songs.write_text(f'{mine}title = "Mine"\n{mine}title = "Bad"\nbeats = 3\n')
+        fake.keys.send_message(DIAL_1_DOWN)
+        await until(lambda: app.modes.open)
+        fake.keys.send_message(DIAL_1_UP)
+        fake.pad(2)
+        fake.pad(2, down=False)
+        await until(lambda: app.modes.current.name == "Lessons")
+        fake.pad(7)
+        fake.pad(7, down=False)
+        await until(lambda: app.lessons.song.title == "Mine")
+        view = (await page.settle())["view"]
+        assert view["song"]["place"] == "19 of 19, your own"
+        (mistake,) = view["mistakes"]
+        assert mistake.startswith("songs.toml: 'Bad' has beats = 3.")
 
 
 async def test_the_count_on_the_page_stays_with_the_drums(rig):

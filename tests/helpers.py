@@ -40,6 +40,8 @@ class FakeMode:
     def handle(self, event, _now: float) -> None:
         self.events.append(event)
 
+    def start(self) -> None: ...
+
     def stop(self) -> None:
         self.stops += 1
 

@@ -342,6 +342,22 @@ Tested in software only: nobody has learned a song with it yet.
   to press blinks, or with drums flashes on the beat. Listen is blue, and white while it plays.
   Steps are white for the current one, green when done and yellow otherwise.
 
+**The player's own songs** are in `~/.config/fifthwheel/songs.toml`, one `[[song]]` table each. The
+[guide](GUIDE.md#add-your-own-songs) lists the settings.
+
+- **They come after the 18 built-in ones.** The numbers of those stay the same, a beginner still
+  starts with the easiest, and pad 7 on the first song goes to the last one in the file. The page says "Song 19 of 19, your own".
+- **The file is read at the start and each time Lessons opens.** Nothing sounds then, so no song
+  changes while it is played. The song stays chosen, by title and artist in any capitals. If it was edited, it
+  starts again at the first step and keeps its ticks. If it is gone, the first song is chosen.
+- **The limits are what all four steps can do:** 6 chord pads, 40 to 160 BPM on dial 2, 16 chords on
+  the page, and 1, 2, 4 or 8 beats a chord, because the drums have 4 to a bar. Chords are major, minor,
+  power, 7, m7 and maj7. The keys step then asks for every note, up to four. A ninth would need five.
+- **A mistake** leaves out that song only, even a missing quote, because each `[[song]]` is read by
+  itself. The page shows the first mistake and how many more there are, and the log has all.
+- **A title and artist name one song.** A second song with both the same, in any capitals, is left out as a mistake,
+  also when the first is a built-in one.
+
 The 18 songs have 2 to 4 chords, and come easiest first. The page says where you are, such as "Song
 3 of 18". The repository holds only titles, artists and chords, never words or tunes. Each is one part of the song, simplified, and the tempos are our own choice.
 
@@ -895,3 +911,5 @@ where it is code.
 | Mac microphone: a device that does not say how many channels it has is left out, so "muted" could be wrong | Fixed: it counts, and is unknown |
 | Mac microphone: after one failed look nothing is noticed any more | Not so: the app starts listening again after 2 s, as on Linux |
 | Mac speakers without a mute: turned to 0, the dial could not turn them up again | Fixed, with a test |
+| Own songs: a song whose capitals were changed is no longer found | Fixed: one rule for what is the same song, with a test |
+| Own songs: a mode without the new `start` would crash | Not so: every mode is in this program, and mypy checks them |

@@ -114,6 +114,8 @@ class Jam:
                 dial.value = dial.follow(position)
                 self._apply(number)
 
+    def start(self) -> None: ...
+
     def stop(self) -> None:
         """Ends every sound, for a mode change, a lost device or shutdown."""
         self.sound.silence()

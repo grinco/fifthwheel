@@ -129,6 +129,8 @@ class Code:
                 if self.set.number != old:
                     self.armed = None
 
+    def start(self) -> None: ...
+
     def stop(self) -> None:
         """Disarms, and holds back the Enter of anything being typed."""
         self.armed = self.request = None

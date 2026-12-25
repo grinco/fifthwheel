@@ -378,6 +378,8 @@ class Call:
             {"time": f"{at:%H:%M}", "type": kind, "saved": self.unsaved is None},
         )
 
+    def start(self) -> None: ...
+
     def stop(self) -> None:
         self._end_talk()
         self._camera_down = self._leave_until = None
