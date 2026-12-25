@@ -28,7 +28,7 @@ time you open the app: the app is only the page.
 
 ## Stop everything
 
-**Tap the Shift key twice**, with a short pause: once for the menu, and once more while the menu is on the page. The beat, the chords, the loop,
+**Tap the Shift key twice**: once for the menu, and once more while the menu is on the page. The beat, the chords, the loop,
 the keys and their echo stop at once, and so does a round in Lessons. If nothing plays, only the menu closes.
 
 - **A recording goes on.** So do the focus timer and a call. No mute and no volume changes.
