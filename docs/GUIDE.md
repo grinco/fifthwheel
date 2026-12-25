@@ -141,7 +141,7 @@ The touch strips never do anything, because bending could turn a safe note into 
 
 Open <http://127.0.0.1:8765/guitar> on a second monitor or in a second window of the same computer.
 It shows the chord, its shape and the capo, large enough to read from a distance.
-With a real bass player, turn off [the bass](#add-a-bass) of Fifthwheel. This page says when it is on.
+With a real bass player, turn off [the bass](#add-a-bass) of Fifthwheel. This page says "with bass" while it is on.
 
 ## Lessons
 

@@ -403,7 +403,7 @@ The meeting timer in Call never makes a sound (section 6.4).
     clipped in 54 of 2304 renders, so it is a little softer than the dial says and the top volume of everything went down
     1.1 dB. Measured once, with FluidSynth 2.6.4: none of 4608 renders clips with the bass (every version, all 12 keys, at 60, 92, 120 and
     160 BPM, with a fill, with one chord and with repeating ones), nor any of 4608 without it. The closest is 0.1 dB below.
-  - **The page** says "with bass" in the line about the beat, and `/guitar` "Fifthwheel plays the bass". The shapes for
+  - **The page** and `/guitar` say "with bass" in the line about the beat. The shapes for
     a bass player stay: root and fifth fit this line too.
 
   | Style | Pad 9 | Pad 10 | Pad 11 | Pad 12 |
