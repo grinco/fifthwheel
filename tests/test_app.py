@@ -10,6 +10,7 @@ import tempfile
 import threading
 import time
 import uuid
+from functools import partial
 from pathlib import Path
 
 import aiohttp
@@ -873,18 +874,21 @@ async def test_every_mode_has_its_part_of_the_page(unused_tcp_port):
                     assert f"function draw{mode.name}(" in await answer.text()
 
 
+async def report(port, event, **more):
+    """Runs the real hook script, as Claude Code does."""
+    script = Path(sound.__file__).with_name("hook.py")
+    said = {"hook_event_name": event, "session_id": "one", "cwd": "/tmp/fifthwheel"} | more
+    process = await asyncio.create_subprocess_exec(
+        sys.executable, script, str(port), stdin=asyncio.subprocess.PIPE
+    )
+    await process.communicate(json.dumps(said).encode())
+
+
 async def test_a_claude_code_session_through_the_whole_app(unused_tcp_port, monkeypatch):
     """The real hook script reports, in another mode, and Code shows it when it opens."""
     monkeypatch.setattr("fifthwheel.terminal.running", lambda place: True)
 
-    async def hook(event, **more):
-        script = Path(sound.__file__).with_name("hook.py")
-        said = {"hook_event_name": event, "session_id": "one", "cwd": "/tmp/fifthwheel"} | more
-        process = await asyncio.create_subprocess_exec(
-            sys.executable, script, str(unused_tcp_port), stdin=asyncio.subprocess.PIPE
-        )
-        await process.communicate(json.dumps(said).encode())
-
+    hook = partial(report, unused_tcp_port)
     async with running(unused_tcp_port) as (app, fake), aiohttp.ClientSession() as session:
         page = await open_page(session, unused_tcp_port)
         await hook("SessionStart", source="startup")
@@ -899,3 +903,55 @@ async def test_a_claude_code_session_through_the_whole_app(unused_tcp_port, monk
         await hook("PermissionRequest", tool_name="Bash")
         await until(lambda: app.pads()[1].blink)
         assert app.pads()[1].colour == "yellow"
+
+
+async def test_jam_says_what_claude_does_and_plays_on(unused_tcp_port, monkeypatch):
+    monkeypatch.setattr("fifthwheel.terminal.running", lambda place: True)
+    monkeypatch.setattr("fifthwheel.modes.IGNORE_SECONDS", 0)
+    hook = partial(report, unused_tcp_port)
+    async with running(unused_tcp_port) as (app, fake), aiohttp.ClientSession() as session:
+        page = await open_page(session, unused_tcp_port)
+
+        async def choose(pad):
+            """The way there is with the menu."""
+            fake.keys.send_message(DIAL_1_DOWN)
+            await until(lambda: app.modes.open)
+            fake.keys.send_message(DIAL_1_UP)
+            fake.pad(pad)
+            fake.pad(pad, down=False)
+            await until(lambda: app.modes.current is app.modes.modes[pad - 1])
+            return (await page.settle())["claude"]
+
+        fake.pad(2)
+        fake.pad(2, down=False)
+        await until(lambda: app.jam.ringing is not None)
+        ringing = app.jam.ringing
+        await hook("UserPromptSubmit", prompt="a secret plan")
+        working = {"news": "", "rest": "Claude: fifthwheel is working"}
+        assert (await page.settle())["claude"] == working
+        await hook("PermissionRequest", tool_name="Bash")
+        asks = {"news": "Claude needs you: fifthwheel", "rest": ""}
+        assert (await page.settle())["claude"] == asks
+        assert not {"secret", "Bash"} & set(re.findall(r"\w+", json.dumps(page.state)))
+        assert (page.state["mode"], app.jam.ringing) == ("Jam", ringing)  # nothing was interrupted
+        assert await choose(2) == asks  # Lessons too
+        assert await choose(4) is None  # Code has its own page
+        assert await choose(1) == {"news": "", "rest": "Claude: fifthwheel needs you"}
+        await hook("Stop")
+        done = {"news": "Claude is done: fifthwheel", "rest": ""}
+        assert (await page.settle())["claude"] == done
+
+        url = f"http://127.0.0.1:{unused_tcp_port}/extension"
+        chrome = await session.ws_connect(url, origin=ORIGIN)
+        await chrome.send_json({"calls": [{"mic": "off", "camera": "off", "hand": "off"}]})
+        await until(lambda: app.modes.current is app.call)
+        assert await choose(1) is None  # in Jam by hand, but still in the call
+        await chrome.send_json({"calls": []})
+        await until(lambda: app.link.calls == 0)
+        assert (await page.settle())["claude"] == done
+
+
+def test_the_guitar_page_never_mentions_claude():
+    static = Path(sound.__file__).parent / "static"
+    for file in ("guitar.html", "guitar.js", "shared.js"):
+        assert "claude" not in (static / file).read_text().lower()

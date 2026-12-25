@@ -39,6 +39,8 @@ function draw(state) {
   $("mic").className = { live: "green", muted: "red", unknown: "off" }[mic];
   $("camera").textContent = camera && `Camera ${camera}`;
   $("camera").className = { on: "green", off: "red", unknown: "off" }[camera] ?? "";
+  $("claude-news").textContent = state.claude?.news ?? "";
+  $("claude-rest").textContent = state.claude?.rest ?? "";
   $("warnings").textContent = warnings.join(" ");
   $("warnings").hidden = !warnings.length || state.mode === "Call"; // Call shows them itself
   $("dials").style.setProperty("--count", state.dials.length);

@@ -109,13 +109,16 @@ class Fifthwheel:
             dials = self.mixer.dial_view()
         dials = [d for d in dials if d["number"] != OWN]
         dials += [d for d in self.jam.dial_view() if d["number"] == OWN]
+        call = self.call.strip()
+        practising = self.modes.current.name in ("Jam", "Lessons") and not call["in_call"]
         return {
             "mode": self.modes.current.name,
             "view": view,  # only the current mode's section reads this
             "menu": None if self.mixer.held else self.modes.menu(),
             "dials": dials,
             "pads": [{"number": n, **vars(p)} for n, p in sorted(self.pads().items())],
-            "call": self.call.strip(),  # for the bar on every mode's page
+            "call": call,  # for the bar on every mode's page
+            "claude": self.code.strip() if practising else None,
             "connected": self.minilab.connected,
         }
 
