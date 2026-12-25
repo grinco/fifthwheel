@@ -8,6 +8,7 @@ Follow [the engineering tenets](docs/ENGINEERING-TENETS.md):
   messages.
 - Start with the backlog: `gh issue list`. Pick an issue from it, and turn every new request, idea
   or bug into an issue before working on it (tenet 9).
+- A change in what the player can do updates [the guide](docs/GUIDE.md) in the same pull request.
 - Work on a branch and open a pull request that says `Closes #<issue>`, or `Part of #<issue>`
   if some of it is left. Never push to `main`.
 - Before each commit:
