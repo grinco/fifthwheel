@@ -10,6 +10,8 @@ import tempfile
 import threading
 import time
 import uuid
+import wave
+from array import array
 from functools import partial
 from pathlib import Path
 
@@ -89,7 +91,14 @@ async def until(check, seconds=5.0):
 
 @contextlib.asynccontextmanager
 async def running(
-    port, audio=None, other_modes=(), data=None, songs=None, prompts=None, calendar=""
+    port,
+    audio=None,
+    other_modes=(),
+    data=None,
+    songs=None,
+    prompts=None,
+    calendar="",
+    recordings=None,
 ):
     if not sound.SOUNDFONT.exists():
         pytest.skip("the sounds are not downloaded")
@@ -103,6 +112,7 @@ async def running(
     app = Fifthwheel(
         sound.Synth(driver=None), audio, port, name, other_modes, data,
         songs=songs, prompts=prompts, calendar=calendar,
+        recordings=recordings or Path(folder.name) / "Music",
     )  # fmt: skip
     task = asyncio.create_task(app.run())
     await until(lambda: len(fake.lights) == 16)
@@ -592,8 +602,8 @@ def menu_lights(current):
     lights = dict.fromkeys(range(1, 17), "off")
     for pad in (1, 2, 3, 4, 5, 9, 10, 11, 12, 13):
         lights[pad] = "white" if (pad - 1) % 8 + 1 == current else "blue"
-    if current == 1:  # Jam adds Repeat
-        lights[6] = lights[14] = "cyan"
+    if current == 1:  # Jam adds Repeat and Record
+        lights |= dict.fromkeys((6, 7, 14, 15), "cyan")
     return lights
 
 
@@ -607,10 +617,10 @@ async def test_menu_opens_while_dial_1_is_held_and_changes_the_mode(two_modes):
         fake.keys.send_message(DIAL_1_DOWN)
         await until(lambda: fake.lights == menu_lights(current=1))  # nothing else was sent
         state = await page.settle()
-        labels = ["Jam", "Lessons", "Call", "Code", "Other", "Repeat"]
+        labels = ["Jam", "Lessons", "Call", "Code", "Other", "Repeat", "Record"]
         assert (state["mode"], [p["label"] for p in state["menu"]]) == ("Jam", labels)
         assert fake.lights == cards(state)
-        assert [p["label"] for p in state["pads"]][:8] == [*labels, "", ""]
+        assert [p["label"] for p in state["pads"]][:8] == [*labels, ""]
         fake.keys.send_message(DIAL_1_UP)
         fake.pad(13)
         fake.pad(13, down=False)
@@ -1252,6 +1262,115 @@ async def test_chords_played_over_the_beat_repeat_until_a_pad_takes_over(
         assert app.jam.ringing is None
         fake.plug_in()
         await until(lambda: app.minilab.connected)
+
+
+async def open_menu_and_press(app, fake, pad):
+    fake.keys.send_message(DIAL_1_DOWN)
+    await until(lambda: app.modes.open)
+    fake.keys.send_message(DIAL_1_UP)
+    fake.pad(pad)
+    fake.pad(pad, down=False)
+    await until(lambda: not app.modes.open)
+
+
+def loudest(file):
+    """How loud each second of a recording is, up to 1."""
+    with wave.open(str(file)) as sound_file:
+        samples = array("h", sound_file.readframes(sound_file.getnframes()))
+    return [max(samples[i : i + 96000]) / 32767 for i in range(0, len(samples) - 95999, 96000)]
+
+
+async def test_a_jam_is_recorded_until_its_end_and_every_page_says_so(
+    unused_tcp_port, monkeypatch, desktop
+):
+    monkeypatch.setattr("fifthwheel.sound.Synth", Heard)
+    monkeypatch.setattr("fifthwheel.app.SCAN_SECONDS", 0.05)
+    desktop.play("Spotify", "spotify")
+    desktop.play("Other", "other", record="mic")
+    streams = desktop._streams()
+    base = f"http://127.0.0.1:{unused_tcp_port}"
+    async with (
+        running(unused_tcp_port, Audio(desktop.server)) as (app, fake),
+        aiohttp.ClientSession() as session,
+    ):
+        page = await open_page(session, unused_tcp_port)
+        assert (await page.settle())["recording"] == ""
+        folder = app.recorder._folder
+        assert not folder.exists()
+
+        async def says(text):
+            async with asyncio.timeout(5):
+                while text not in page.state["recording"]:
+                    page.state = json.loads(await page.socket.receive_str())
+
+        fake.keys.send_message(DIAL_1_DOWN)
+        await until(lambda: app.modes.open)
+        state = await page.settle()
+        assert {"number": 7, "colour": "cyan", "role": "Sound file", "label": "Record",
+                "blink": False} in state["menu"]  # fmt: skip
+        await until(lambda: fake.lights[7] == fake.lights[15] == "cyan")
+        fake.pad(7)
+        fake.keys.send_message(DIAL_1_UP)
+        await until(lambda: app.recorder.on)
+        fake.pad(14)
+        fake.pad(1)
+        await says("Recording 0:02. To stop: hold dial 1, then press pad 7.")
+        assert desktop._streams() == streams  # it listens to nothing
+
+        # Another mode ends it, and shows for a while where it is.
+        await open_menu_and_press(app, fake, 4)
+        await says("Recording saved in ")
+        assert page.state["mode"] == "Code"
+        (file,) = folder.iterdir()
+        assert page.state["recording"].endswith(f": {file.name}")
+        heard = loudest(file)
+        assert len(heard) in (5, 6)  # 2 or 3 s, and 3 s to fade
+        assert heard[1] > 0.03
+        for address in (f"/{file.name}", f"/Music/{file.name}", f"/../{file.name}"):
+            async with session.get(base + address.replace(" ", "%20")) as response:
+                assert response.status == 404
+
+        # So does a lost MiniLab. Nothing goes on by itself when it is back.
+        await open_menu_and_press(app, fake, 1)
+        assert not app.recorder.on
+        await open_menu_and_press(app, fake, 7)
+        await until(lambda: app.recorder.on)
+        fake.unplug()
+        await until(lambda: not app.recorder.on)
+        fake.lights = {}
+        fake.plug_in()
+        await until(lambda: len(fake.lights) == 16)
+        await says("Recording saved in ")
+        assert len(list(folder.iterdir())) == 2
+        assert not app.recorder.on
+
+
+async def test_a_call_ends_the_recording(unused_tcp_port, monkeypatch):
+    monkeypatch.setattr("fifthwheel.sound.Synth", Heard)
+    async with running(unused_tcp_port) as (app, fake):
+        await open_menu_and_press(app, fake, 7)
+        await until(lambda: app.recorder.on)
+        app.modes.follow_call(True, app.call, time.monotonic())
+        assert not app.recorder.on
+        await until(lambda: "Recording saved in" in app.view()["recording"])
+
+
+async def test_a_normal_stop_saves_and_the_next_start_does_not_go_on(
+    unused_tcp_port, monkeypatch, tmp_path
+):
+    monkeypatch.setattr("fifthwheel.sound.Synth", Heard)
+    folder = tmp_path / "Music"
+    async with running(unused_tcp_port, data=tmp_path, recordings=folder) as (app, fake):
+        await open_menu_and_press(app, fake, 7)
+        await until(lambda: app.recorder.on)
+        fake.pad(1)
+        await until(lambda: "Recording 0:01" in app.view()["recording"])
+    (file,) = folder.iterdir()
+    assert len(loudest(file)) >= 4  # the last notes have faded
+    assert loudest(file)[1] > 0.03
+    async with running(unused_tcp_port, data=tmp_path, recordings=folder) as (app, _fake):
+        assert not app.recorder.on
+        assert app.view()["recording"] == ""
 
 
 async def test_the_bass_from_the_menu_follows_the_chords_until_the_minilab_is_lost(

@@ -13,6 +13,7 @@ header strong { font-size: calc(3.4 * var(--u)); }
 #style { font-weight: 700; }
 #beat { margin-left: auto; }
 #notice:not(:empty) { padding: 0.3em 0.6em; border-radius: 12px; background: var(--yellow); color: var(--ink); font-weight: 700; }
+#recording:not(:empty) { font-size: calc(1.8 * var(--u)); font-weight: 700; overflow-wrap: anywhere; }
 main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 32vw 23vw; gap: 2vw; }
 .chord { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
 #state, #repeat { font-weight: 700; }

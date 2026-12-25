@@ -13,7 +13,7 @@ function say(title, detail) {
 
 function draw(state) {
   if (state.mode !== "Jam") {
-    say(`${state.mode} mode`, "The chords come back here in Jam mode.");
+    say(`${state.mode} mode`, `The chords come back here in Jam mode. ${state.recording}`);
     return;
   }
   $("message").hidden = true;
@@ -29,6 +29,7 @@ function draw(state) {
   const capo = jam.guitar.capo === now.capo ? "" : `Next: ${jam.guitar.capo}`;
   $("notice").textContent = state.connected ? capo : "MiniLab not found. Plug it in.";
 
+  $("recording").textContent = state.recording;
   document.body.className = now.state;
   $("state").textContent = STATES[now.state];
   $("repeat").textContent = jam.repeat;
