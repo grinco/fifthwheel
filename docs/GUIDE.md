@@ -69,7 +69,7 @@ A tap on dial 1 switches between them. The line above the dials on the page says
 
 | | Press a chord pad | Let go | Press the same pad again |
 |---|---|---|---|
-| **Sticky chords**, at the start | It plays | It keeps playing | It stops |
+| **Sticky chords**, at the first start | It plays | It keeps playing | It stops |
 | **Held chords** | It plays | It stops | It plays again |
 
 In both, a harder hit is louder, and another chord pad replaces the chord.
@@ -137,6 +137,9 @@ play, because the song waits for you.
 You can go to any step with its pad. Pad 14 stops the sound and starts the round again. Dial 2
 is the tempo, and dials 3, 4 and 5 are the volumes, as in Jam.
 
+A step you have done has a tick. When all four are done, the song says "Finished" next to its title.
+Pads 7 and 8 show the songs before and after it, with a tick if you have finished them.
+
 ### Add your own songs
 
 1. Make a text file `~/.config/fifthwheel/songs.toml`, and its folder if it is not there. Copy this into it. It is the traditional
@@ -171,6 +174,20 @@ chords, search the web for the title and "chords": they are the letters above th
   `b` or `♭` for flat, as in `F#m` and `Bb`. For any other, such as `Gsus4` or `G/B`, the plain `G` often fits.
 - **A song that counts 1 2 3**, such as a waltz, does not work, because the drums count to 4.
 - **If you make a mistake,** a yellow line in Lessons says what to correct. Your other songs still work.
+
+## What Fifthwheel remembers
+
+The next time Fifthwheel starts, these are as you left them:
+
+- **Jam:** key, style, beat, tempo, instrument, sticky or held chords, and the other dials.
+- **Lessons:** the song, the step, your own tempo, and the ticks.
+- **Fifthwheel's own volume,** dial 16.
+
+It always starts in Jam, with nothing playing and Fifthwheel not muted. A volume below 20% starts at 20%, so
+that you hear something. It remembers a change within about 4 seconds, and when it stops.
+
+To start afresh, quit Fifthwheel, delete `~/.local/share/fifthwheel/settings.json` and start it
+again. The ticks are then gone too.
 
 ## Volumes and mute, in any mode
 

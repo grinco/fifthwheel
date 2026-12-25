@@ -117,6 +117,20 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   - **Single apps ([#79](https://github.com/grinco/fifthwheel/issues/79)).** Only Spotify, through its
     own AppleScript volume, with volume 0 as mute. macOS has no volume per app, and taking over an
     app's sound needs a native helper and the permission to record the system's sound.
+- **What the player set is remembered** (`memory.py`) in `~/.local/share/fifthwheel/settings.json`:
+  - Jam: key, style, beat, instrument, sticky or held chords, and dials 2-8 and 16.
+  - Lessons: the song, the step, a tempo of the player's own, and the steps that are done.
+  - Not remembered: that anything played, the mode, any mute, and the microphone, calls, other apps
+    and Claude sessions. A start is silent and opens Jam.
+  - A song goes by title and artist, in small letters, so the list may change. Steps done stay in the file even when
+    their song is gone, because it may come back.
+  - A volume below 20% starts at 20%, so that nobody starts in silence without knowing why.
+  - The dials do not jump: only the value is kept, and the first move of a dial tells where it is.
+  - Every 2 s the app compares the settings with the last look, and writes when they changed and
+    then stayed the same. A normal stop writes too. A crash loses the last seconds. A write that fails is tried again. The write is in a
+    thread, to a second file that is then renamed.
+  - Each value is checked by itself. A wrong one is left out, with one line in the log for the whole
+    file, and a file that cannot be read is a first start.
 - **The package** holds the program, its page and the Chrome extension, so that the extension always
   fits the program. Publishing a GitHub release sends it to PyPI (`publish.yml`), with no stored
   password. Nothing has been published yet.
@@ -268,9 +282,9 @@ a set number of minutes before the end.
   Blues) and the order of the pads are our own choice. No player has judged the styles yet.
 - **Chords have two modes.** Sticky: a chord rings until the next one, and pressing the same pad
   again stops it. Hold: it sounds only while its pad is held. A tap on dial 1 switches between
-  them, and the line at the bottom of the Jam panel says which is on. It starts as sticky.
+  them, and the line at the bottom of the Jam panel says which is on. The first start is sticky.
 - **The keys play one of six instruments:** piano, electric piano, organ, strings, vibraphone or
-  synth lead. Pad 16 steps to the next and shows the current one. It starts as piano, and a
+  synth lead. Pad 16 steps to the next and shows the current one. The first start is piano, and a
   style does not change it. A key held during the change keeps its old sound until let go. The
   chords keep their own sound. Rendered offline and weighted for the ear, the six are within
   2.7 dB of each other; the vibraphone was 3 dB above the piano, so its hits are softened. The
@@ -336,7 +350,8 @@ Tested in software only: nobody has learned a song with it yet.
   look for. Notes shared by two chords may stay down. The same chord twice needs a new press.
 - **Pads during the keys steps** play their chord, only to hear it.
 - **No scores.** The page shows the steps, the chords of the round, what to press in words, and
-  the keys. Steps already done have a tick. They are forgotten when Fifthwheel stops.
+  the keys. Steps already done have a tick. A song with all four done is finished: it says
+  so next to its title, and pads 7 and 8 have a tick when the song they lead to is finished. Both are remembered after a restart.
 - **Volumes are shared with Jam.** Each song brings its own tempo, and dial 2 changes it.
 - **Lights:** as in Jam: home magenta, majors yellow, minors cyan, the ringing chord white. The pad
   to press blinks, or with drums flashes on the beat. Listen is blue, and white while it plays.
@@ -612,6 +627,8 @@ It is built and tested on a made-up page only. It has never been tried on a real
   D-Bus. The server has no address for either.
 - The extension sends button states and the number of open calls. It never reads or sends
   names, chat, meeting titles or links.
+- What the player set stays in one file on this computer (section 2). It holds song titles, and
+  nothing about the microphone, calls or Claude.
 - From hooks it keeps only session id, folder name, state, tool name and window, in memory. For
   tmux the window includes the path of its socket. To
   tell sessions apart it also keeps Claude's process number and start time, and which subagent
@@ -913,3 +930,7 @@ where it is code.
 | Mac speakers without a mute: turned to 0, the dial could not turn them up again | Fixed, with a test |
 | Own songs: a song whose capitals were changed is no longer found | Fixed: one rule for what is the same song, with a test |
 | Own songs: a mode without the new `start` would crash | Not so: every mode is in this program, and mypy checks them |
+| Remembered settings: a write that fails is not tried again | Fixed, with a test |
+| Remembered settings: the guide put the tick of the current song on pads 7 and 8 | Fixed: they show the songs before and after it |
+| Remembered settings: a mistake while collecting them could stop the app | Declined: they are plain text and numbers, and the tests write all of them |
+| Remembered settings: the file has no version number | Declined: each value is checked by itself, so an older file loses only what no longer fits |

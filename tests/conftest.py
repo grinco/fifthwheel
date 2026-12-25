@@ -2,6 +2,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -19,6 +20,12 @@ os.environ["SCREENDIR"] = os.environ["CLAUDE_CONFIG_DIR"] = "/nonexistent"
 os.environ["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=/nonexistent"
 for name in ("STY", "WINDOW", "TMUX", "TMUX_PANE", "CLAUDE_PID", "CLAUDE_PROJECT_DIR"):
     os.environ.pop(name, None)
+
+# Nor the player's own marks and settings: whatever is not told otherwise uses this folder.
+OWN_DATA = tempfile.TemporaryDirectory()
+with pytest.MonkeyPatch.context() as patch:
+    patch.setattr(Path, "home", lambda: Path(OWN_DATA.name))
+    import fifthwheel.call  # noqa: F401 - it works out the folder once, here
 
 
 if sys.platform == "darwin":

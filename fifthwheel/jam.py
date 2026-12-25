@@ -7,6 +7,7 @@ from . import music
 from .device import Click, DialAt, DialTurn, Event, Key, Pad
 from .dial import Dial, Press
 from .instruments import INSTRUMENTS
+from .memory import QUIET, Saved, is_number
 from .music import Chord
 from .pads import PadState
 from .styles import STYLES, Style
@@ -37,6 +38,8 @@ WHEEL_TICKS = 4  # dial 1 ticks for one step of the wheel
 TAP_LONGEST, TAP_SHORTEST = 1.0, 0.375  # seconds: 60 to 160 BPM
 TAPS_KEPT = 4
 KEY_COUNT = 25
+KEY_NAMES = [music.name(home) for home in range(music.HOME_MIN, music.HOME_MAX + 1)]
+VOLUMES = (3, 4, 5, 16)
 
 
 def loudness(hit: int) -> int:
@@ -228,6 +231,39 @@ class Jam:
             self.sound.level(dial.label.lower(), dial.value)
         elif number == 16:
             self.sound.level("master", 0 if self.muted else dial.value)
+
+    # Between two starts
+
+    def settings(self) -> dict[str, object]:
+        """What the next start brings back. Never that something plays, nor the mute."""
+        return {
+            "key": music.name(self.home),
+            "style": self.style.name,
+            "beat": self.style.beats[self.beat],
+            "instrument": INSTRUMENTS[self.instrument].name,
+            "sticky": self.sticky,
+            "dials": {dial.label: dial.value for dial in self.dials.values()},
+        }
+
+    def restore(self, saved: Saved) -> None:
+        """For the start, while nothing plays. What is missing or wrong stays as it is."""
+        key = saved.get("key", KEY_NAMES.__contains__, music.name(self.home))
+        self.home = KEY_NAMES.index(key) + music.HOME_MIN
+        styles = {style.name: style for style in STYLES}
+        self.style = styles[saved.get("style", list(styles).__contains__, self.style.name)]
+        beats = self.style.beats
+        self.beat = beats.index(saved.get("beat", beats.__contains__, beats[0]))
+        names = [instrument.name for instrument in INSTRUMENTS]
+        self.instrument = names.index(saved.get("instrument", names.__contains__, names[0]))
+        self.sound.instrument(self.instrument)
+        self.sticky = saved.get("sticky", lambda value: isinstance(value, bool), self.sticky)
+        dials = saved.part("dials")
+        for number, dial in self.dials.items():
+            # Only the value: where the real dial is, its first move tells.
+            dial.value = dials.get(dial.label, lambda value: is_number(value, 0, 1), dial.value)
+            if number in VOLUMES:
+                dial.value = max(QUIET, dial.value)
+            self._apply(number)
 
     # State
 

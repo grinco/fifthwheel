@@ -11,6 +11,7 @@ from .beats import BAR, BEATS, LEAD_SECONDS
 from .device import DialAt, Event, Key, Pad
 from .dial import Dial
 from .jam import KEY_COUNT, Sound, loudness
+from .memory import Saved, is_number
 from .music import Chord
 from .pads import PadState
 from .songs import SONGS, Song
@@ -53,7 +54,7 @@ class Lessons:
         self.songs, self.mistakes = self._read_songs()
         self.song = self.songs[0]
         self.step = PADS
-        self.done: set[tuple[tuple[str, str], int]] = set()  # name of the song, and step
+        self.done: set[tuple[str, str, str]] = set()  # name of the song, and step
         self.dials = {2: Dial("Tempo", 0, 40, 160)} | {n: dials[n] for n in VOLUMES}
         self.dials[2].set(self.song.bpm)
         self.ringing: Chord | None = None
@@ -287,7 +288,7 @@ class Lessons:
         if not self.clean:
             self.feedback = "You reached the end. Play it once more to make it stick."
         else:
-            self.done.add((self.song.name, self.step))
+            self.done.add((*self.song.name, STEPS[self.step]))
             if self.step == CHORDS:
                 self.feedback = f"You can play {self.song.title}! Pad 8 brings the next song."
             else:
@@ -321,6 +322,37 @@ class Lessons:
             self.beat_from = now - (now - self.beat_from) * old / self.bpm
             self.sound.beat_change(PATTERN, self.bpm)
 
+    # Between two starts
+
+    def settings(self) -> dict[str, object]:
+        """What the next start brings back. A song goes by title and artist, not by its place."""
+        return {
+            "song": list(self.song.name),
+            "step": STEPS[self.step],
+            "tempo": None if self.bpm == self.song.bpm else self.bpm,
+            "done": [list(done) for done in sorted(self.done)],
+        }
+
+    def restore(self, saved: Saved) -> None:
+        """For the start, while nothing plays. What is missing or wrong stays as it is."""
+        done = saved.get("done", lambda value: isinstance(value, list), [])
+        right = [d for d in done if isinstance(d, list) and [type(x) for x in d] == [str] * 3]
+        if len(right) < len(done):
+            saved.wrong.append("done")
+        # Also of songs that are not here now: they may come back.
+        self.done = {(title, artist, step) for title, artist, step in right}
+
+        songs = {song.name: song for song in self.songs}
+        name = saved.get("song", lambda value: value in [list(key) for key in songs])
+        if name is None:
+            return  # the step and the tempo belong to that song
+        self.song = songs[tuple(name)]
+        self.step = STEPS.index(saved.get("step", STEPS.__contains__, STEPS[PADS]))
+        dial = self.dials[2]
+        bpm = saved.get("tempo", lambda bpm: bpm is None or is_number(bpm, dial.low, dial.high))
+        dial.set(self.song.bpm if bpm is None else bpm)
+        self._start_round()
+
     # State
 
     @property
@@ -348,10 +380,10 @@ class Lessons:
             elif press:
                 role = "Start" if self.step == BEAT else "Press now"
             pads[number] = PadState(colour, role, chord.name, press and not counting)
-        pads[7] = PadState("blue", "Song", f"← {self._neighbour(-1).title}")
-        pads[8] = PadState("blue", "Song", f"{self._neighbour(1).title} →")
+        pads[7] = PadState("blue", "Song", f"← {self._ticked(self._neighbour(-1))}")
+        pads[8] = PadState("blue", "Song", f"{self._ticked(self._neighbour(1))} →")
         for step, name in enumerate(STEPS):
-            done = (self.song.name, step) in self.done
+            done = self._is_done(self.song, step)
             colour = "white" if step == self.step else "green" if done else "yellow"
             pads[9 + step] = PadState(colour, "Step", f"✓ {name}" if done else name)
         pads[PAD_LISTEN] = PadState("white" if self.listening else "blue", "", "Listen")
@@ -380,6 +412,7 @@ class Lessons:
                 "key": self.song.key,
                 "place": f"{number} of {len(self.songs)}"
                 + (", your own" if number > len(SONGS) else ""),
+                "finished": self._finished(self.song),
             },
             "mistakes": self.mistakes,
             "steps": [self._step_view(step) for step in range(len(STEPS))],
@@ -416,9 +449,19 @@ class Lessons:
             "left": left,
         }
 
-    def _step_view(self, step: int) -> dict[str, str]:
-        state = "Done" if (self.song.name, step) in self.done else "Not yet"
-        return {"name": STEPS[step], "state": "You are here" if step == self.step else state}
+    def _is_done(self, song: Song, step: int) -> bool:
+        return (*song.name, STEPS[step]) in self.done
+
+    def _finished(self, song: Song) -> bool:
+        return all(self._is_done(song, step) for step in range(len(STEPS)))
+
+    def _ticked(self, song: Song) -> str:
+        return f"✓ {song.title}" if self._finished(song) else song.title
+
+    def _step_view(self, step: int) -> dict[str, object]:
+        done = self._is_done(self.song, step)
+        state = "You are here" if step == self.step else "Done" if done else "Not yet"
+        return {"name": STEPS[step], "state": state, "done": done}
 
     def _words(self) -> tuple[str, str]:
         """What to do now, and some help with it."""

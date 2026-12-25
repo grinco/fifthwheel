@@ -12,7 +12,7 @@ function drawLessons(root, state) {
   const { song } = state;
 
   const steps = state.steps.map((step) =>
-    make("li", { "Done": "done", "You are here": "here" }[step.state] ?? "", make("strong", "", step.name), make("span", "", step.state)));
+    make("li", { "Done": "done", "You are here": "here" }[step.state] ?? "", make("strong", "", `${step.done ? "✓ " : ""}${step.name}`), make("span", "", step.state)));
   const chords = state.chords.map((chord) =>
     make("li", { done: "done", now: "here" }[chord.state] ?? "", make("strong", chord.name.length > 3 ? "long" : "", chord.name), make("span", "", chord.note)));
 
@@ -44,7 +44,7 @@ function drawLessons(root, state) {
   const say = make("h2", "", state.say);
   say.setAttribute("aria-live", "polite");
   root.replaceChildren(...warning,
-    make("div", "lesson-song", make("h1", "", song.title), make("span", "", `${song.artist ? `${song.artist}. ` : ""}Key of ${song.key}, simplified. Song ${song.place}`)),
+    make("div", "lesson-song", make("h1", "", song.title), make("span", "", `${song.artist ? `${song.artist}. ` : ""}Key of ${song.key}, simplified. Song ${song.place}${song.finished ? ". ✓ Finished" : ""}`)),
     make("ol", "lesson-steps", ...steps),
     make("ol", `lesson-chords${chords.length > 8 ? " many" : ""}`, ...chords),
     make("div", `lesson-now${count ? " counting" : ""}`,
