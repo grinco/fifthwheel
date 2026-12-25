@@ -45,14 +45,15 @@ These are the real screens, with made-up sessions, meetings and marks.
 
 | Also | What it does |
 |---|---|
-| Headset or speakers | A dial moves the sound to another device, also during a call |
+| Headset or speakers | In Call mode, dial 1 moves the sound to another device, also during a call |
 | [Meeting timer](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#call) | How long the call has lasted, and a warning before its planned end |
 | Quiet during calls | Spotify and games go down in a Google Meet call and come back after it |
 | [Next meeting](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#the-next-meeting) | The minutes until it starts, and a pad that opens its page. Off until you give it your calendar's address |
 | [Focus timer](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#focus-timer) | Minutes of work and then a break, with two soft notes |
 | [Your own prompts](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#add-your-own-prompts) | More sets of quick actions, from a text file |
 
-These are new and were only tested with made-up calls, calendars and sessions.
+These are new. They were tested with made-up devices, apps, calls, calendars and sessions, and nobody has
+used them for real yet.
 
 The [high-level design](https://github.com/grinco/fifthwheel/blob/main/docs/hld.md) has the details.
 

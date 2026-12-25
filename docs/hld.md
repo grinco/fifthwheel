@@ -1237,3 +1237,6 @@ where it is code.
 | Next meeting: reading the calendar could end without a word | Not so: it runs in the app's task group, so an error there stops the app with a message, and systemd starts it again |
 | Next meeting: pad 4 can change from raise hand to Join without a call starting or ending | Not so, with a test. But news from the calendar just after a call ended, or just before one began, got past the 1 s pause. Fixed: the pause no longer depends on a meeting |
 | Next meeting: a protocol, and a class that does nothing, for a missing calendar | Declined: there is one implementation, and it does nothing without an address |
+| Documents: the README says Linux and the guide says that a Mac works too | Not so: the README says next that not everything works on a Mac, and the guide links there |
+| Documents: the new README table reads as if Spotify, games and the sound device were tried for real | Fixed: it says that nobody has used these features for real, and names dial 1 |
+| Documents: the guide's steps for the menu leave out Repeat | Not so: step 2 names pads 6 and 14, in Jam |
