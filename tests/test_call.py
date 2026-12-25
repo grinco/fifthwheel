@@ -695,6 +695,7 @@ async def test_marker_stays_while_the_audio_system_is_silent(tmp_path):
 
 @pytest.mark.parametrize("dismissed", [True, False])
 async def test_camera_notification(desk, tmp_path, monkeypatch, dismissed):
+    monkeypatch.setattr(computer, "MAC", False)
     log = tmp_path / "log"
     answer = "echo dismiss" if dismissed else "for i in $(seq 200); do sleep 0.05; done"
     program = tmp_path / "bin" / "notify-send"
@@ -721,5 +722,56 @@ async def test_camera_notification(desk, tmp_path, monkeypatch, dismissed):
     assert not desk.call.camera_warning
     assert "Check Meet" in log.read_text()
     assert ("closed" in log.read_text()) is not dismissed
+    task.cancel()
+    await asyncio.gather(task, return_exceptions=True)
+
+
+async def test_on_a_mac_each_warning_is_shown_once(desk, tmp_path, monkeypatch):
+    """With a made-up osascript, which writes down one line for each time and what it was given."""
+    monkeypatch.setattr(computer, "MAC", True)
+    log = tmp_path / "log"
+    log.touch()
+    program = tmp_path / "bin" / "osascript"
+    program.parent.mkdir()
+    program.write_text(f'#!/bin/sh\nfor last; do before="$text"; text="$last"; done\n'
+                       f'echo "$before|$last" >> {log}\n')  # fmt: skip
+    program.chmod(0o700)
+    monkeypatch.setenv("PATH", f"{program.parent}:{os.environ['PATH']}")
+    task = asyncio.create_task(watch_camera(desk.call))
+    line = f"{call_module.CAMERA_WARNING}|Fifthwheel\n"
+    for times in (1, 2):
+        desk.call.camera_warning = True
+        for _ in range(100):
+            await asyncio.sleep(0.03)
+            if log.read_text() == line * times:
+                break
+        await asyncio.sleep(0.7)  # longer than between two looks
+        assert log.read_text() == line * times
+        assert desk.call.camera_warning  # nobody has answered
+        desk.call.camera_warning = False
+        await asyncio.sleep(0.2)
+    task.cancel()
+    await asyncio.gather(task, return_exceptions=True)
+
+
+@pytest.mark.parametrize("osascript", [None, "exit 1", "exec sleep 60"])
+async def test_a_mac_that_shows_no_notification_only_says_so(
+    desk, tmp_path, monkeypatch, caplog, osascript
+):
+    monkeypatch.setattr(computer, "MAC", True)
+    monkeypatch.setattr(call_module, "NOTIFY_SECONDS", 0.2)
+    if osascript:
+        (tmp_path / "osascript").write_text(f"#!/bin/sh\n{osascript}\n")
+        (tmp_path / "osascript").chmod(0o700)
+    monkeypatch.setenv("PATH", f"{tmp_path}:/nonexistent" if not osascript else
+                       f"{tmp_path}:{os.environ['PATH']}")  # fmt: skip
+    desk.call.camera_warning = True
+    task = asyncio.create_task(watch_camera(desk.call))
+    for _ in range(100):
+        await asyncio.sleep(0.03)
+        if caplog.text:
+            break
+    assert "only the page shows: Your camera may be on" in caplog.text
+    assert not task.done()  # it is a part of the app, which would end with it
     task.cancel()
     await asyncio.gather(task, return_exceptions=True)

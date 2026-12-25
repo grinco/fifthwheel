@@ -74,7 +74,7 @@ Quit GarageBand while you use Fifthwheel. It hears the MiniLab too, so you would
 | Muting a microphone that macOS itself cannot mute, such as some USB ones | "Unknown". Mute it in the call |
 | Showing a session's window and sending prompts in Code | The page says that it cannot |
 | `--apps` | A sentence in the terminal |
-| The desktop notification about the camera | Only the page warns |
+| Dismiss in the desktop notification about the camera | The notification has no button. The warning on the page stays until Meet is back |
 
 The Chrome extension and the Claude Code hooks need nothing from Linux, but were not tried on a Mac.
 

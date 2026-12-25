@@ -157,8 +157,7 @@ class Fifthwheel:
             tasks.create_task(self._light())
             tasks.create_task(self._blink())
             tasks.create_task(self._draw())
-            if not system.MAC:
-                tasks.create_task(watch_camera(self.call))
+            tasks.create_task(watch_camera(self.call))
             tasks.create_task(work(self.code, self._refresh))
             if self.audio:
                 tasks.create_task(self._listen(self.audio))

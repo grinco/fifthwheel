@@ -989,8 +989,6 @@ if sys.platform == "linux":  # dbus-fast is not installed elsewhere
 
 async def test_a_mac_shows_and_changes_its_own_microphone(unused_tcp_port, monkeypatch):
     monkeypatch.setattr(system, "MAC", True)
-    watched = []
-    monkeypatch.setattr("fifthwheel.app.watch_camera", watched.append)
     core = FakeCore()
     core.add(1, INPUT, False, 0.4, default=True)
     core.add(2, OUTPUT, False, 0.6, default=True)
@@ -1016,7 +1014,6 @@ async def test_a_mac_shows_and_changes_its_own_microphone(unused_tcp_port, monke
         core.add(3, INPUT, None, 0, used=True)
         await asyncio.sleep(LOOK_SECONDS)
         assert (await page.settle())["call"]["mic"] == "unknown"
-        assert not watched
 
 
 async def test_linux_says_nothing_about_a_mac(rig):

@@ -97,7 +97,8 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   that names this command.
 - **On a Mac** the same command starts Jam and Lessons, and Linux comes first. FluidSynth, from
   Homebrew, plays through CoreAudio, and the MiniLab is found through CoreMIDI by the same name.
-  What needs Linux is off: the volumes of single apps, the camera notification, `--apps`, and showing windows and sending prompts in Code (`/proc`).
+  What needs Linux is off: the volumes of single apps, `--apps`, and showing windows and sending
+  prompts in Code (`/proc`).
   - The page and the terminal say so in one sentence.
   - The microphone and the speakers go through CoreAudio (`coreaudio.py`, with `ctypes`), and
     `audio_mac.py` gives them the methods that `audio.py` has on Linux. A device is known by its UID,
@@ -522,7 +523,8 @@ The state is then unknown until a new answer comes, for at most 1.5 s in Meet.
 - **The camera has no fallback.** If the extension is lost while the camera is on or unknown,
   the camera pad blinks white in Call mode, and the page bar and a desktop notification say
   "Your camera may be on. Check Meet." They stay until the state is known, or the
-  notification's Dismiss button is pressed.
+  notification's Dismiss button is pressed. On a Mac `osascript` shows the notification once for
+  each warning. It has no button and cannot be taken away again.
 - **Push-to-talk** works only while muted. It opens whichever of the two is muted, and closes
   the same ones on release. It also mutes if the MiniLab disconnects, the mode menu opens, or a
   call starts or ends. Fifthwheel renews the hold several times a

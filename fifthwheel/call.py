@@ -32,6 +32,7 @@ LEAVE_SECONDS = 3.0  # for the second press of pad 5
 CONFIRM_SECONDS = 1.5  # Meet answers within 1 s, or its state is unknown
 RENEW_SECONDS = 0.25  # Meet mutes about 1 s after the last renewal
 RETRY_SECONDS = 0.5  # before asking again for a mute that failed
+NOTIFY_SECONDS = 10.0  # for a Mac to take a notification
 CAMERA_WARNING = "Your camera may be on. Check Meet."
 
 
@@ -492,6 +493,11 @@ async def watch_camera(call: Call) -> None:
         await asyncio.sleep(0.5)
         if not call.camera_warning:
             continue
+        if system.MAC:
+            await _notify_on_a_mac(CAMERA_WARNING)
+            while call.camera_warning:  # once is enough
+                await asyncio.sleep(0.1)
+            continue
         try:
             process = await asyncio.create_subprocess_exec(
                 "notify-send", "--app-name=Fifthwheel", "--urgency=critical", "--wait",
@@ -511,6 +517,25 @@ async def watch_camera(call: Call) -> None:
                 with contextlib.suppress(ProcessLookupError):
                     process.send_signal(signal.SIGINT)  # which also takes the notification away
             await asyncio.wait({answer}, timeout=1)
+
+
+async def _notify_on_a_mac(text: str) -> None:
+    """It cannot be answered or taken away again, so nobody waits for either."""
+    lines = ("on run argv", "display notification (item 1 of argv) with title (item 2 of argv)")
+    script = [part for line in (*lines, "end run") for part in ("-e", line)]
+    # The texts are arguments and no part of the script, so no quote in them can change it.
+    command = ("osascript", *script, text, "Fifthwheel")
+    try:
+        process = await asyncio.create_subprocess_exec(*command)
+        try:
+            failed = await asyncio.wait_for(process.wait(), NOTIFY_SECONDS)
+        except TimeoutError:
+            process.kill()
+            failed = True
+    except OSError:
+        failed = True
+    if failed:
+        log.warning("osascript showed no notification, so only the page shows: %s", text)
 
 
 if __name__ == "__main__":
