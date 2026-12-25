@@ -209,7 +209,7 @@ says how long the call has lasted, and its warnings include the one before the p
 | Pads 1-8 | 6 chords, previous or next style | The song's chords, previous or next song | One Claude session each | Call controls (section 6) |
 | Pads 9-16 | 4 beats with 2 versions each, fill, start/stop, tap tempo, next instrument for the keys | 4 steps, pad 13 plays the round, pad 14 stops the sound | Quick actions | Off |
 | Keys | Safe notes only | Only the notes to press now | Quiet playing | Silent |
-| Dial 1 | Turn the wheel to a new key. Tap: sticky or held chords | Unused | Select session | Not built: headset or speakers |
+| Dial 1 | Turn the wheel to a new key. Tap: sticky or held chords | Unused | Select session | The device that sound comes out of (section 6.5) |
 | Dial 2 | Tempo | Tempo | Focus timer | Planned length of the call (section 6.4) |
 | Dial 3 | Drum volume | Drum volume | Focus break length | Minutes before the end to warn |
 | Dial 4 | Chord volume | Chord volume | "Needs you" alert volume | Not built: type of the last mark |
@@ -250,8 +250,8 @@ says how long the call has lasted, and its warnings include the one before the p
 - Games are programs started below Steam's launcher, which Fifthwheel finds from the process
   tree. This was tested with a made-up game, not a real one. A game it misses falls under dial 15.
 - The page shows the mixer row in place of the first row while dial 9 is held, and for two
-  seconds after a mixer dial moves. Call mode always shows it, and
-  draws dials 2 and 3 beside its timer.
+  seconds after a mixer dial moves. Call mode always shows it. It draws dials 2 and 3 beside its timer,
+  and what dial 1 does in the list of sound devices.
 - Turning a dial never changes mute. Level and mute are separate settings
   in PipeWire. Mic level stops at 5%, so a live light never hides a silent mic.
 
@@ -738,6 +738,33 @@ Built in `fifthwheel/meeting.py`, and tested with a made-up clock and a made-up 
   During the gap the page shows the time only while the extension is lost, because the call may still be
   on. After it the length is off again, also when the extension stays lost, as after closing Chrome.
 
+### 6.5 The sound device
+
+Dial 1 in Call steps through the output devices, with 4 ticks for each, as for sessions in Code.
+The page lists them with their volume, because a new device can be much louder. The switch comes
+when the dial has rested for half a second, so passing over a device does nothing. Leaving Call
+before that drops the choice. Linux only: on a Mac the page says that it is not available.
+
+- **What is in the list:** outputs that belong to a device (`device.id`, so sound cards, USB and
+  Bluetooth) and whose port in use is not reported as unplugged. Virtual outputs, such as
+  effects, and network speakers are left out. If one of those is the default, the page names it and the dial
+  goes from it to a real device, but not back.
+- **What moves:** `pactl set-default-sink` changes the default, and most sound follows it by itself, as
+  does Fifthwheel's own. After about 0.4 s, `move-sink-input` moves what is still on the old device because
+  someone once put it there. From then on that follows the default too. A move is asked for again until it is seen:
+  on a busy computer PipeWire sometimes said yes and did nothing.
+- **What stays:** sound on any device other than the old default, because the player chose that, and
+  streams that say they may not be moved (`node.dont-move` or `node.dont-reconnect`).
+- **Nothing else changes:** no volume, no mute and no microphone. Dial 10 then controls the new device. A turn of
+  it that was still waiting is dropped, or it would give the new device the old one's volume.
+- **By name, never by place.** A chosen device that disappears is not replaced by its neighbour: the
+  page says it is gone, and the sound stays. A refused switch changes nothing. If the new device
+  is not the default within about 2 s, or another one becomes it meanwhile, the old one is set again, and what was moved comes back with it. If going back fails
+  too, the page says that. The log has one line for each switch and each failure, with the device's
+  name as the page shows it.
+- The switch has a task of its own, so muting the microphone never waits for it.
+- Fifthwheel does not remember the device. PipeWire does.
+
 ## 7. Safety and privacy
 
 - The server listens on 127.0.0.1 only and rejects requests with another `Host` or a
@@ -1076,3 +1103,7 @@ where it is code.
 | Own prompts: 18 positions of dial 5 for a set and 9 for the ends do not add up to 128 | Fixed: 18 and 10, measured with the real `Dial` |
 | Own prompts: with sets around it, the test of a wrong set checked no message | Fixed: it checks the words, and the numbers of the set and line |
 | Own prompts: "the letters A to Z" can be read as capitals only | Fixed in the guide |
+| Sound device: after a switch that is given up, streams that were moved may stay on the new device | Measured in a private PipeWire: they come back with the default, unless it changed just before the move. Fixed for that case: exactly those are moved back, with a test. The page also says when going back fails. On a busy computer some moves were reported as done and lost, so a move is now asked for again |
+| Sound device: the guide did not say that sound put on the old device by hand moves too | Fixed |
+| Sound device: a switch left nothing in the log | Fixed: one line for a switch that worked and one for each way it can fail |
+| Sound device: `isinstance` in `app.py` decides whether there is a choice | Declined: there are two platforms, and it is one line |

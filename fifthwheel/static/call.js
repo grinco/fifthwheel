@@ -24,7 +24,13 @@ function drawCall(root, state) {
   const side = make("div", "call-side", ...state.warnings.map((text) => make("p", "call-warning", text)),
     make("div", "call-parts", marks, timer));
 
+  const output = make("div", "call-output", make("h2", "", "Sound device and its volume, dial 1"));
+  if (state.output.text) output.append(make("p", "", state.output.text));
+  if (state.output.message) output.append(make("p", "call-warning", state.output.message));
+  output.append(make("ul", "", ...state.output.devices.map((device) => make("li", device.state && "marked",
+    make("strong", "", device.name), make("span", "", device.volume), make("span", "", device.state)))));
+
   sign.setAttribute("role", "status");
   root.classList.add("call");
-  root.replaceChildren(sign, side);
+  root.replaceChildren(make("div", "call-main", sign, output), side);
 }

@@ -17,9 +17,10 @@ from pathlib import Path
 from typing import Protocol
 
 from .audio import MIC, Audio, Desktop
-from .device import DialAt, Event, Pad
+from .device import DialAt, DialTurn, Event, Pad
 from .meeting import Timer
 from .mixer import Mixer
+from .outputs import OutputChoice
 from .pads import PadState
 
 log = logging.getLogger(__name__)
@@ -119,6 +120,7 @@ class Call:
         self.unsaved: int | None = None  # the pad of a mark that could not be written
         self.camera_warning = False
         self.timer = Timer()
+        self.output = OutputChoice()
         # Push-to-talk
         self.talking = False
         self._talk_system = self._talk_meet = False  # which of the two it opened
@@ -343,6 +345,8 @@ class Call:
                 self._camera_down = None
             case DialAt(number, position):
                 self.timer.turn(number, position)
+            case DialTurn(1, ticks):
+                self.output.turn(ticks, now)
 
     def _press(self, number: int) -> None:
         link = self.link
@@ -390,6 +394,7 @@ class Call:
         self._camera_down = self._leave_until = None
         self.notice = ""
         self.timer.let_go()
+        self.output.stop()
 
     # State
 
@@ -494,6 +499,7 @@ class Call:
             "warnings": [text for text in warnings if text],
             "marks": list(self.marks),
             "meeting": self.timer.view(),
+            "output": self.output.view(),
             "dials": self.mixer.dial_view(),
         }
 

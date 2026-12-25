@@ -24,6 +24,7 @@ from .lessons import Lessons
 from .meet import Link
 from .mixer import OWN, SHOW_SECONDS, Mixer
 from .modes import Mode, Modes
+from .outputs import follow_choice
 from .pads import PadState
 from .server import Display
 from .sessions import Report
@@ -216,6 +217,8 @@ class Fifthwheel:
             if self.audio:
                 tasks.create_task(self._listen(self.audio))
                 tasks.create_task(self._mix(self.audio))
+            if isinstance(self.audio, Audio):  # not on a Mac
+                tasks.create_task(follow_choice(self.call.output, self.audio, self._refresh))
 
     async def _watch_device(self) -> None:
         while True:
