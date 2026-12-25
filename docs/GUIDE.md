@@ -298,13 +298,46 @@ Shows your Claude Code sessions, once you have [set it up](../README.md#claude-c
 | Pads 1-8 | One session each: working, needs you, done or error. Press to select it and show its window |
 | Pads 9-16 | Send a ready-made prompt to the selected session: press once to check, again within 3 seconds to send |
 | Dial 1 | Select a session |
-| Dial 5 | Choose the set of prompts |
+| Dial 5 | Choose the set of prompts. There are two, and you can [add your own](#add-your-own-prompts) |
 
 A prompt is sent only when the session is done and nothing is typed there. If not, the page says why.
 On a Mac no prompt is ever sent, and no window is shown.
 
 Showing the window and sending prompts work for sessions that run in tmux or GNU screen 5. In tmux,
 leave copy mode first (press `q`).
+
+### Add your own prompts
+
+1. Make a text file `~/.config/fifthwheel/prompts.toml`, and its folder if it is not there. Copy this into it:
+
+   ```toml
+   [[set]]
+   name = "Writing"
+   "Shorter" = "Make the last text shorter and keep the meaning"
+   "Plain words" = "Rewrite the last text in short, plain sentences"
+   "Check facts" = "List every claim in the last text that needs a source"
+   ```
+
+2. Open Code. If it is open already, go to Jam and back.
+3. Turn dial 5 all the way up. Your sets come after the two built-in ones, and the page says "your own".
+4. Press a pad once to see its text, and again within 3 seconds to send it.
+
+Each line below `name` is one pad, from pad 9 on: first its name, then the text to send, both in quotes. For
+another set, add another `[[set]]` part below it.
+
+| What | How much fits |
+|---|---|
+| Sets of your own | 6 |
+| Prompts in a set | 8 |
+| Name of a set or pad | 14 letters |
+| Text of a prompt | 60 characters |
+
+- **A text can hold only** the letters A to Z, spaces, commas and full stops. It starts with a capital letter
+  and ends with a letter or a full stop. Write "two" for 2, and "Do not" for "Don't". Other characters can mean
+  something special to the terminal or to Claude, so commands such as `/clear` do not work.
+- **Write only what does no harm** if it ends up in the wrong window.
+- **If you make a mistake,** a yellow line in Code says what to correct. Its pad stays empty, and the other
+  prompts keep their places. After a missing quote the whole set is missing until you correct it.
 
 ### Practise while Claude works
 

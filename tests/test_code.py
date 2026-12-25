@@ -198,8 +198,9 @@ def test_dials_select_a_session_and_a_set(code):
     for position in (10, 127):
         code.handle(DialAt(5, position), 0)
     assert code.pads()[9].label == next(iter(ACTIONS["Checking"]))
+    assert code.view()["set"] == "Checking"
     text = {d["number"]: d["text"] for d in code.view()["dials"]}
-    assert text == {1: "docs", 5: "Checking", **dict.fromkeys((2, 3, 4, 6, 7, 8), "Not used")}
+    assert text == {1: "docs", 5: "2 of 2", **dict.fromkeys((2, 3, 4, 6, 7, 8), "Not used")}
 
 
 def test_two_sessions_in_one_folder_show_their_windows(code):
