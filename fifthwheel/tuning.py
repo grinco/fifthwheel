@@ -141,11 +141,13 @@ class Tuning:
     def dial_view(self) -> list[dict[str, object]]:
         names = ["", *(one.name for one in self.inputs)]
         place = names.index(self.chosen) / max(1, len(names) - 1) if self.chosen else 0.0
+        # The whole name is in the list above, and has no room here.
+        chosen = f"{names.index(self.chosen)} of {len(self.inputs)}" if self.chosen else OFF
         late = self.later_ms
         start = f"{abs(late)} ms {'later' if late > 0 else 'earlier'}" if late else "As sung"
         texts = {2: self.choice, 3: _robot_words(self.robot), 4: start}
         return [
-            {"number": 1, "label": "Input", "value": place, "text": self.chosen or OFF},
+            {"number": 1, "label": "Input", "value": place, "text": chosen},
             *(
                 {"number": n, "label": dial.label, "value": dial.value, "text": texts[n]}
                 for n, dial in self.dials.items()

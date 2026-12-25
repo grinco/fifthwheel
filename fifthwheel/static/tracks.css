@@ -1,4 +1,6 @@
 #tracks:not([hidden]) { display: flex; flex-direction: column; gap: 12px; padding: 0 40px 12px; }
+/* So that all of it is drawn: fit.js sees what is too tall, but not what was squeezed. */
+#tracks > * { flex: none; }
 .tracks-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; padding-top: 6px; font-size: 20px; }
 .tracks-title h1 { font-size: 40px; line-height: 1.1; font-weight: 700; color: var(--text); }
 .tracks-title span { margin-left: auto; }
