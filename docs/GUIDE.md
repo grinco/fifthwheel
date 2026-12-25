@@ -57,6 +57,7 @@ the first pad is 9 and the last is 16. Press it again to go back to 1-8.
 
 1. Tap Shift and let go. The page shows the menu.
 2. Press pad 1 for Jam, 2 for Lessons, 3 for Call or 4 for Code. In the other bank, use pads 9-12.
+   If you are in Jam already, pad 1 opens Tracks, and from Tracks it goes back to Jam.
 
 The menu has more pads. The other bank has the same ones, from 9 on:
 
@@ -619,7 +620,7 @@ press pad 8), or in a call in Meet or Slack. Fifthwheel knows about those only w
 | "MiniLab not found" | Plug it in. Fifthwheel finds it within a few seconds |
 | "Fifthwheel is not running" | [Start it](../README.md#play). The page connects again by itself |
 | A key makes no sound | It is not a safe note, or in Lessons not the note to play. The page shows which keys are |
-| Something does not stop | [Tap Shift twice](#stop-everything) |
+| Something does not stop | [Tap Shift twice](#stop-everything). For a note of the keys, pressing the same key again helps too |
 | Pads or keys do the wrong thing after Shift was held | [Go back to memory 1](#switch-modes) of the MiniLab |
 | A chord does not stop | Press its pad again. To have chords stop when you let go, tap dial 1 |
 | No sound at all | Turn up dials 16 and 10, and check that neither is muted. |

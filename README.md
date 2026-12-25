@@ -145,7 +145,7 @@ The [guide](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md) explai
 |---|---|
 | Play | Pads 1-6 are chords. For drums, press the bank button and then the sixth pad, which is pad 14 |
 | Switch chords between sticky and hold | Tap dial 1 |
-| Switch modes | Tap Shift, let go, then press pad 1, 2, 3 or 4 |
+| Switch modes | Tap Shift, let go, then press pad 1 for Jam, 2 for Lessons, 3 for Call or 4 for Code. In Jam, pad 1 opens [Tracks](https://github.com/grinco/fifthwheel/blob/main/docs/GUIDE.md#tracks-build-a-song-in-layers), and once more goes back |
 | Stop everything | Tap Shift twice |
 | Mute the microphone | Tap dial 9 |
 

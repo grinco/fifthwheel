@@ -471,6 +471,7 @@ def test_shift_twice_in_jam_stops_all_but_the_recording_and_the_choices():
     for event in (Pad(14, True), Pad(1, True), Key(67, 90)):
         modes.handle(event, 0)
     jam.toggle_repeat()
+    assert jam.repeat.round
     before = jam.settings()
     jam.sound.take()
     tap_shift(modes, 1)
@@ -479,5 +480,24 @@ def test_shift_twice_in_jam_stops_all_but_the_recording_and_the_choices():
     assert ("silence",) in calls and not [c for c in calls if c[0] in ("level", "drums", "bass")]
     assert (jam.playing, jam.ringing, jam.repeat.on, jam.held) == (False, None, False, set())
     assert (jam.settings(), jam.drums) == (before, False)
+    assert jam.repeat.round is None  # as after pad 14, so the next start is a fresh one
     modes.handle(Key(67, 0), 3)  # the key was still down
     assert jam.sound.take() == []
+
+
+@pytest.mark.parametrize("how", ["same key", "shift twice"])
+def test_a_key_whose_release_was_lost_during_shift_can_be_ended(how):
+    jam = Jam(FakeSound())
+    modes = Modes([jam])
+    modes.handle(Key(67, 90), 0)
+    tap_shift(modes, 1)  # and the key is let go meanwhile, but the MiniLab does not say so
+    assert jam.held == {67}  # it is not cut off
+    jam.sound.take()
+    if how == "same key":
+        modes.handle(Key(67, 90), 2)
+        modes.handle(Key(67, 0), 3)
+        assert jam.sound.take()[-1] == ("key_off", 67)
+    else:
+        modes.handle(Shift(True), 2)
+        assert ("silence",) in jam.sound.take()
+    assert not jam.held

@@ -190,7 +190,7 @@ software only.
   Shift is down. So push-to-talk ends at once.
 - **Nothing opens later** when the MiniLab was lost, or the mode changed, between press and release. A release that never comes leaves
   nothing behind but that the next one opens the menu.
-- **While dial 9 is held** the pads are the mixer's, and Shift opens nothing and stops nothing. Over a view it opens the same menu
+- **While dial 9 is held** the pads are the mixer's, and Shift opens nothing and stops nothing. If dial 9 is let go before Shift, the menu opens as usual. Over a view it opens the same menu
   as over a mode.
 
 - **A tap on dial 1 shorter than half a second belongs to the mode.** In Jam it switches between
@@ -1577,6 +1577,9 @@ Each stage is usable on its own. The order can change after stage 1.
 - **Shift has uses inside the MiniLab,** by [its manual](https://www.bax-shop.be/downloads/products/9000-0030-7769/minilab-mkii_manual_1_1_en.pdf) (version 1.1, sections 2.1, 3.2.1 and 4.2): while it is held, one pad lights up
   to show the current memory, a pad recalls another of the 8 memories, and a key sets the MIDI channel of the keys. Fifthwheel cannot prevent
   that. So it sends all lights again after each press and release of Shift.
+- **A key that is held when Shift goes down** goes on sounding, and Shift does not cut it off. If it is let go while Shift is down, the MiniLab may
+  not send that, because it then uses the keys to choose a channel. Not tried on the real MiniLab. Such a note ends when the same key is pressed and let go again, or with
+  Shift twice.
 - **Fifthwheel expects memory 1.** By the manual, the MiniLab loads it when it gets power, and it cannot be overwritten. In it pads 1-8 play
   notes and pads 9-16 control, like in the table above. That the real device was in memory 1 for this table was not written down, and the way back, Shift with the first pad, was not tried.
 - **Dials 1 and 9 are relative**, centred on 64. The other 14 are absolute, 0-127, and stop
@@ -1922,3 +1925,6 @@ where it is code.
 | Documents: the new README table reads as if Spotify, games and the sound device were tried for real | Fixed: it says that nobody has used these features for real, and names dial 1 |
 | Documents: the guide's steps for the menu leave out Repeat | Not so: step 2 names pads 6 and 14, in Jam |
 | The card's rate: memory, order of arguments and the end of a loop in `waker.py`; settings that may do nothing; a start that waits up to 2 s for `pactl`; a restart of the sound system | Declined, except the last. The structure keeps its array, the order is right, and stopping a loop that never ran does nothing. Tests see the card change its rate. The 2 s come only when nobody answers. A restart was tried, and is the same with and without the change (section 4.7) |
+| Shift (#143): in Jam, pad 1 opens Tracks, but README and guide only said "pad 1 for Jam" | Fixed in both |
+| Shift: a key let go while Shift is down may never send its release | Open: not tried on the real MiniLab. The same key again or Shift twice ends the note, with a test (section 8) |
+| Shift: the menu opens while dial 9 is held; "Not during a call" is missing on pad 1; the echo goes on; dial 1 while Shift is down | Not so: nothing opens while dial 9 is held, and if it is let go before Shift, the menu opens as usual; the pad says it, with a test; `silence()` ends the echo, with a test; the menu only stays open longer |
