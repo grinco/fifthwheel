@@ -690,7 +690,7 @@ Jam can be recorded to a sound file. Tested in software only.
 
 ### 4.3 Tracks
 
-Built without the voice (pad 13 and dial 8) and the parts (pad 15): those pads are dark, and their cards say "No voice yet" and "No chorus yet".
+Built without the voice (pad 13 and dial 8): that pad is dark, and its card says "No voice yet".
 Tested in software only: no player has tried it. A view over Jam (section 3.1) for building a song from layers. The player is a beginner, so
 every step gives something that sounds finished.
 
@@ -709,8 +709,8 @@ every step gives something that sounds finished.
 | Dial 6 | Bass, compared with the drums |
 | Dials 7 and 8 | Volume of the loop and of the voice |
 
-**Hold** is half a second, except for pad 16, and acts at once when that time is up, so the player sees it happen. Pads 9 to 12 have no hold and act
-when they are pressed. Pad 16 has one, so its short press counts when it is let go, within half a second. Let go between that and 2 s, it does nothing. Beats, fill, tap tempo and the
+**Hold** is half a second for pads 13 and 15, 2 s for pad 16, and acts at once when that time is up, so the player sees it happen. Pads 9 to 12 have no hold and act
+when they are pressed. Pads 13, 15 and 16 have one, so a short press counts when it is let go, within half a second. Pad 16 does nothing when it is let go between that and 2 s, or when the part changes under it. While the song plays, pad 15 has no hold. Beats, fill, tap tempo and the
 instrument stay in Jam. Closing the view brings them back. The card and light of a pad say what the track does now:
 off, waiting for the bar, recording, playing or silent. Each state has its own word, and waiting blinks.
 
@@ -765,15 +765,47 @@ on purpose: the loop is about to play.
 - **It ends** with the beat, and starts from its first bar with the next one. Another mode stops the sound and keeps the loop. A stop of the app
   forgets it: a start is silent, and what the player wants to keep is a recording.
 
-**Verse and chorus.** Each part has its own round of chords, loop, voice and version of the beat.
+**Verse and chorus.** Each part has its own round of chords, loop and version of the beat, simple or busier (`parts.py`). The beat itself, the key, the
+style and all dials are shared. A voice for each part comes when section 4.4 is in the same branch. Tested in software only: no player has judged it.
 
-- Pad 15 goes to the other part when the round is over, with a drum fill before it. The first time, the chorus is ready-made for the style:
-  another round of chords and the busier beat. Its chords and drums are 2 dB louder, because
-  a chorus that is no bigger than its verse does not feel like one. If reverb is on, the chords get more of it, the bass and drums do not. The top volume of everything
-  leaves room for this, measured like the bass: nothing clips with every volume at full.
-- **Hold pad 15** for a backing track: verse, verse, chorus, verse, verse, chorus, chorus, and then it stops on the home chord. The page shows
-  all parts and where the song is. A press of pad 15 leaves the song and stays in the part.
-- The ready-made rounds of the chorus get a source each, like those of the verse in section 4.
+- **A press of pad 15** goes to the other part when the round is over, with a drum fill in the last bar before it. The card says "Chorus: waiting" and
+  blinks, and the page says in how many bars. Another press stays in the part. A press less than half a beat before the end of the round is
+  too late and waits for the next end, because the drums are planned ahead.
+- **It needs a round,** so if the chords do not repeat yet, pad 15 starts that too, as pad 11 does: what was played over the beat, or the ready-made
+  round. A chord pad or pad 11 ends the repeating, and with it a change that waits, or the song. While the beat is off, pad 15 changes the part at once, and pad 14
+  starts it.
+- **The first time, the chorus is ready-made for the style:** another round of chords and the busier beat. In the chorus, chords and drums are hit harder, for
+  2 dB more, because a chorus that is no bigger than its verse does not feel like one. If reverb is on, the chords get 1.4 times as much of it, up to the
+  most there is. The bass, drums and loop do not.
+- **A part begins at its own beginning:** the first chord of its round, the first bar of its loop and the first bar of its beat. No note of a loop lasts into the other part.
+- **To make a part your own:** play other chords in it and press pad 11, record a loop with pad 12, or press the pad of the beat in Jam. Undo and clear with pad 16
+  touch only the part that is heard. A recording or a layer that is on when the part changes ends there and is kept. One that waits for that very bar begins in the
+  new part.
+- **Hold pad 15** for a backing track: verse, verse, chorus, verse, verse, chorus, chorus, and then one bar in which only the home chord rings. Then the beat stops and the next start is a
+  verse. The page shows all seven and where the song is. With the beat off, one bar counts in. A verse that repeats already counts as the first one, and from the chorus the song waits
+  for the end of the round. A press of pad 15 leaves the song at once and stays in the part.
+- **In the song, a part lasts** as long as its round, or as many rounds as it takes for 4 bars and for its whole loop. Funk has a round of 2 bars, which would be over in 5 s.
+  At 92 BPM the ready-made song takes 1 minute and 13 s in Folk, 3 minutes in Blues.
+- **The song is part of Jam,** not of the view, so it goes on when the view closes. The line about the chords, also on `/guitar`, says "Song: chorus, 3 of 7". "Next" names the first chord of the
+  next part in time.
+- **A new style** changes the ready-made rounds of both parts, the one that is heard from the next bar. The player's own rounds keep their pads. Both parts begin with their own version of the new beat.
+- **What is kept:** before the first press of pad 15, everything is as without parts. After it, both rounds and loops stay when the beat stops or another
+  mode opens. A stop of the app forgets them. The remembered version of the beat is that of the verse.
+- **Timing:** `now` is the part that is heard. Drums, bass, chords and loop are planned up to 150 ms ahead, so they ask for the part of each beat, and not for `now`. Measured without a sound card:
+  crash, kick, chord, bass and loop of the chorus start at the same millisecond, also when tempo and key turn just before. After 75 changes in
+  10 minutes, every chord and note of the loop is on its beat to the millisecond.
+- **Loudness, measured:** LOUDNESS
+
+  | Style | Ready-made round of the chorus, one bar each, in C | Source |
+  |---|---|---|
+  | Folk | F C G Am | [IV I V vi](https://en.wikipedia.org/wiki/I%E2%80%93V%E2%80%93vi%E2%80%93IV_progression), in the chorus of some songs there. The same chords as the verse, from another place |
+  | Rock | A♭5 B♭5 C5 C5 | [♭VI ♭VII I](https://viva.pressbooks.pub/openmusictheory/chapter/modal-schemas/), a way to end on the home chord |
+  | Blues | F7 F7 C7 C7, G7 F7 C7 G7 | [Eight-bar blues](https://en.wikipedia.org/wiki/Eight-bar_blues), as in "Mary Had a Little Lamb" by Buddy Guy |
+  | Country | F C G7 C | [IV I V I](https://www.guitartabs.cc/tabs/w/woody_guthrie/this_land_is_your_land_tab.html), as in "This Land Is Your Land" |
+  | Funk | E♭maj7 B♭ Cm7 Cm7 | [♭III ♭VII i](https://www.jeffreypepperrodgers.com/blog/songwriting-lesson-chord-progressions-in-minor-keys), as in the chorus of "Another Brick in the Wall", whose verse is i and IV like ours |
+  | Jazz | Cmaj7 Am7 Dm7 G7 | [I vi ii V](https://en.wikipedia.org/wiki/Turnaround_(music)), the usual turnaround |
+
+  Only the source for Blues gives the bars. The other lengths, and the sevenths in Funk, are our own choice.
 
 ### 4.4 Voice
 

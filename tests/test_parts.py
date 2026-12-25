@@ -608,6 +608,9 @@ def test_a_recording_has_the_change_of_part_as_it_was_heard(tmp_path):
     jam.sound.reverb(0.6, 0, 0.5, 0.5)
     tempo(jam, 160)
     tracks = two_parts(jam)
+    jam.sound.level(
+        "loop", 0
+    )  # its low notes last longer than a look. The tape has them, see above
     jam.press_menu(7)
     heard = [player.play(200)]
     press(tracks, 14)
@@ -617,8 +620,8 @@ def test_a_recording_has_the_change_of_part_as_it_was_heard(tmp_path):
         heard.append(player.play(200))
         jam.tick()
     assert jam.parts.now is jam.parts.chorus
-    # One wave of a low note lasts up to 25 ms, and the chorus of each synth is at another place.
-    assert_same_music(np.concatenate(heard), player.file(), 0.97, 25)
+    # One wave of a low note lasts up to 25 ms.
+    assert_same_music(np.concatenate(heard), player.file(), 0.98, 25)
     player.recorder.close()
     player.synth.close()
 

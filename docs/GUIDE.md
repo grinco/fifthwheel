@@ -118,7 +118,7 @@ To go back, hold dial 1 and press pad 5 again. That stops nothing either.
 | Pad 12 | The loop: record it, or play another layer |
 | Pad 13 | Dark. A place for your voice, which is not built yet |
 | Pad 14 | Start or stop the beat, and the loop with it |
-| Pad 15 | Dark. A place for a chorus, which is not built yet |
+| Pad 15 | Press: to the chorus, or back to the verse. Hold: play [a whole song](#a-verse-a-chorus-and-a-whole-song) |
 | Pad 16 | Press: take the last layer away. Press again: bring it back. Hold for 2 seconds: clear the whole loop |
 | Dials 1-5 | As in Jam |
 | Dial 6 | The bass, softer or louder than the drums |
@@ -131,6 +131,27 @@ To go back, hold dial 1 and press pad 5 again. That stops nothing either.
 - **Another mode silences the loop, but keeps it.** Pad 14 in Jam plays it again. When Fifthwheel stops, it is gone, so
   [record your jam](#record-your-jam) to keep it.
 - **No drums in Jam?** If "drums off" is in the line above the dials, press one of the beat pads.
+
+### A verse, a chorus and a whole song
+
+![Tracks while a whole song plays: seven boxes for its parts, two done, the chorus now, and the next verse after it](images/song.png)
+
+A song has a verse and a chorus, and Fifthwheel can play both. Each has its own chords, its own loop and its own version of the beat.
+
+**The quick way:** in Tracks, hold pad 15 for half a second. You hear four clicks, and then a whole song plays by itself: verse, verse, chorus, verse, verse,
+chorus, chorus. It ends on the home chord. Play over it on the keys. A press of pad 15 leaves the song, and the part you are in goes on.
+
+**Step by step:**
+
+1. Play your chords over the beat, once round. That is your verse. Or play nothing, for ready-made chords.
+2. Press pad 15. When the round is over, the drums play a fill and the chorus begins. The page says in how many bars. Changed your mind? Press it again.
+3. The chorus has other chords, busier drums, and is a little louder. Press pad 15 again to go back to the verse.
+4. Hold pad 15 to hear it all as a song.
+
+- **Make the chorus your own:** while it plays, play other chords, and press pad 11 to repeat them. A loop that you record there belongs to the chorus.
+- **Pad 16 takes away layers only from the part you hear.** The other part keeps its loop.
+- **A chord pad stops the song,** because then you play the chords.
+- **Your verse and chorus stay** when the beat stops, or in another mode. When Fifthwheel stops, they are gone.
 
 ### Add a bass
 

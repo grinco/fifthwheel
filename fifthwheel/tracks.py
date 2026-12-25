@@ -191,7 +191,7 @@ class Tracks:
                 {"pad": REPEAT, "name": "Chords", "state": chords},
                 {"pad": LOOP, "name": "Loop", "state": self._loop_card().removeprefix("Loop: ")},
             ],
-            "part": jam.part_words() or "Pad 15: to the chorus. Hold it: the whole song",
+            "part": jam.part_words() or "Hold pad 15: a whole song",
             "parts": self._parts_view(),
             "loop": {
                 "size": size,
@@ -232,7 +232,7 @@ class Tracks:
             words = ["Chords from pads 1 to 6"]
         words.append("busier beat" if part.busier else "simple beat")
         if layers := len(part.loop.layers):
-            words.append(f"loop with {layers} layer{'' if layers == 1 else 's'}")
+            words.append(f"{layers} layer{'' if layers == 1 else 's'}")
         return ", ".join(words)
 
     def _bass_words(self) -> str:
