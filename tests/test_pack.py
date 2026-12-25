@@ -20,7 +20,8 @@ pack = runpy.run_path(str(ROOT / "tools/pack_extension.py"))["pack"]
 
 def test_the_package_holds_what_the_extension_needs_and_nothing_else():
     archive = zipfile.ZipFile(io.BytesIO(pack()))
-    scripts = {path.name for path in EXTENSION.glob("*.js")}
+    scripts = {path.name for path in EXTENSION.glob("*.js")} | {"popup.html"}
+    assert "popup.js" in scripts
     icons = {f"icons/icon{size}.png" for size in (16, 32, 48, 128)}
     assert sorted(archive.namelist()) == sorted({"manifest.json"} | scripts | icons)
     for name in scripts | icons:

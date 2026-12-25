@@ -2,12 +2,13 @@
 
 Usage: uv run tools/pack_extension.py
 
-The zip holds the manifest and the files it names, nothing else. A new site in the manifest needs no
+The zip holds the manifest, the files it names and the script of its window, nothing else. A new site in the manifest needs no
 change here. The same files always give the same zip. docs/CHROME-STORE.md says what to do with it.
 """
 
 import io
 import json
+import re
 import zipfile
 from pathlib import Path
 
@@ -20,7 +21,12 @@ def pack(folder: Path = EXTENSION) -> bytes:
     names = {manifest["background"]["service_worker"], *manifest["icons"].values()}
     for script in manifest["content_scripts"]:
         names |= {*script["js"], *script.get("css", [])}
-    if unused := {path.name for path in folder.glob("*.js")} - names:
+    window = manifest["action"]["default_popup"]
+    names |= {window, *re.findall(r'src="([^"]+)"', (folder / window).read_text())}
+    if (
+        unused := {path.name for path in folder.iterdir() if path.suffix in (".js", ".html")}
+        - names
+    ):
         raise ValueError(f"not in manifest.json: {', '.join(sorted(unused))}")
     # The store can refuse "key", because it gives every extension a key of its own.
     manifest.pop("key", None)

@@ -132,10 +132,18 @@ function update() {
     ? { site: site.name, hand: "none" } // "none" stands for a site without that button
     : null;
   if (state) for (const [name, control] of Object.entries(controls)) state[name] = control.report();
-  const text = JSON.stringify(state);
+  // How many of each button there are is only for the extension's own window.
+  const found = Object.fromEntries(
+    Object.entries({ ...site.controls, leave: { button: site.leave } }).map(([name, { button }]) => [
+      name,
+      document.querySelectorAll(button).length,
+    ]),
+  );
+  const page = { site: site.name, state, found };
+  const text = JSON.stringify(page);
   if (!port || text === sent) return;
   sent = text;
-  port.postMessage(state);
+  port.postMessage(page);
 }
 
 function connect() {

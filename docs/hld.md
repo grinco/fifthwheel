@@ -774,6 +774,15 @@ It is built and tested on made-up pages only. It has never been tried on a real 
 - It is installed by hand with Chrome's developer mode. It comes with the package, and
   `fifthwheel --extension` prints its folder. Its manifest pins a `key`, so its id is the same on
   every install. It asks for no permissions beyond running on those two sites.
+- **A click on its icon opens a small window** (`popup.html`) that says in words whether Fifthwheel is
+  connected, whether a call is open, and for each button whether it was found and its state. "Unknown" on
+  Fifthwheel's page does not say why; this does.
+  - It only shows: no buttons, nothing saved, no permission. The page script counts the buttons, and the worker
+    keeps the count from Fifthwheel.
+  - Opening it does not connect the worker to Fifthwheel, because a new connection would clear the warning about a lost one.
+    So without a Meet or Slack tab it cannot say whether Fifthwheel runs.
+  - It cannot see a tab that was open before the installation, because that needs a permission. It
+    says that no tab has reported, and to reload it. While the worker starts, it says "Checking...".
 - **It is ready for the Chrome Web Store, but not in it.** `tools/pack_extension.py` makes the
   package, and [its page](CHROME-STORE.md) has the texts, the privacy policy and the owner's steps.
   The store gives its own key at the first upload. That key then replaces the pinned one, so that
