@@ -43,8 +43,8 @@ def settings_of(jam, lessons):
 
 GOOD = {
     "jam": {
-        "key": "E♭", "style": "Blues", "beat": STYLES[2].beats[3], "instrument": "Organ",
-        "sticky": False,
+        "key": "E♭", "style": "Blues", "beat": STYLES[2].beats[3], "busier": True,
+        "instrument": "Organ", "sticky": False,
         "dials": {
             "Tempo": 0.1, "Drums": 0.3, "Chords": 0.4, "Keys": 0.5, "Tone": 0.9, "Strum": 0.6,
             "Colour": 1, "Fifthwheel": 0.35,
@@ -70,7 +70,31 @@ def test_everything_comes_back():
     assert ("level", "keys", 0.5) in calls and ("level", "master", 0.35) in calls
     assert ("tone", 0.9) in calls and ("instrument", 2) in calls
     assert {name for name, *_ in calls} == {"level", "tone", "instrument", "beat_change"}
-    assert jam.view()["beat"] == {"name": STYLES[2].beats[3], "bpm": 70, "playing": False}
+    assert jam.view()["beat"] == {
+        "name": STYLES[2].beats[3], "version": "busier", "bpm": 70, "playing": False,
+    }  # fmt: skip
+    assert ("beat_change", STYLES[2].pattern(3, True), 70) in calls
+
+
+@pytest.mark.parametrize(
+    ("beat", "after", "wrong"),
+    [
+        ("Shuffle", "Shuffle", []),
+        ("Slow rock", "Shuffle", ["beat"]),
+        ("Swing", "Shuffle", ["beat"]),
+    ],
+)
+def test_a_file_from_before_the_versions(beat, after, wrong):
+    """Those beats of Blues that are gone become its first one, and nothing else is lost."""
+    old = {name: value for name, value in GOOD["jam"].items() if name != "busier"}
+    jam, _, found = start({"jam": {**old, "beat": beat}})
+    assert jam.settings() == {**old, "beat": after, "busier": False}
+    assert found == wrong
+
+
+def test_a_beat_that_is_gone_does_not_give_its_version_to_another():
+    jam, _, _ = start({"jam": {**GOOD["jam"], "beat": "Gone"}})
+    assert (jam.settings()["beat"], jam.settings()["busier"]) == (STYLES[2].beats[0], False)
 
 
 def test_names_in_the_file_mean_one_thing():
@@ -109,6 +133,7 @@ BAD = [
 @pytest.mark.parametrize("bad", BAD, ids=str)
 def test_one_wrong_value_loses_only_itself(bad):
     fresh = settings_of(*start()[:2])
+    goes_with = [("style", "beat"), ("style", "busier"), ("beat", "busier")]
     for part, name in [(p, n) for p in GOOD for n in GOOD[p]]:
         settings = {**GOOD, part: {**GOOD[part], name: bad}}
         jam, lessons, _ = start(settings)
@@ -118,7 +143,7 @@ def test_one_wrong_value_loses_only_itself(bad):
             assert now["lessons"] == {**fresh["lessons"], "done": GOOD["lessons"]["done"]}
         else:
             for other in GOOD[part]:
-                if other != name and (name, other) != ("style", "beat"):
+                if other != name and (name, other) not in goes_with:
                     assert now[part][other] == GOOD[part][other], (name, other)
     for label, value in GOOD["jam"]["dials"].items():
         if type(bad) in (int, float) and 0 <= bad <= 1:

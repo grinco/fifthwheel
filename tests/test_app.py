@@ -135,6 +135,16 @@ async def desk(desktop, unused_tcp_port, monkeypatch):
         yield app, fake, desktop
 
 
+async def run_the_clock(synth):
+    """Without a sound card nothing moves the drums on, so this does, in real time."""
+    began, done = time.monotonic(), 0
+    while True:
+        due = int((time.monotonic() - began) * 48000)
+        synth._synth.get_samples(due - done)
+        done = due
+        await asyncio.sleep(0.01)
+
+
 class Page:
     def __init__(self, socket):
         self.socket = socket
@@ -169,6 +179,50 @@ async def test_lights_match_cards(rig):
             fake.pad(pad, down=False)
             state = await page.settle()
             assert fake.lights == cards(state), f"after pad {pad}"
+
+
+async def test_the_drums_from_the_pads_to_the_next_start(unused_tcp_port, tmp_path, monkeypatch):
+    """The real drum sequencer, the pads, the lights, the page, and a second start."""
+    monkeypatch.setattr("fifthwheel.app.REMEMBER_SECONDS", 0.1)
+
+    async def press(fake, *pads):
+        for pad in pads:
+            fake.pad(pad)
+            fake.pad(pad, down=False)
+
+    async with running(unused_tcp_port, data=tmp_path) as (app, fake):
+        hits = []
+        note_on = app.synth._sequencer.note_on
+        app.synth._sequencer.note_on = lambda at, channel, drum, loud, **rest: (
+            hits.append((channel, drum)), note_on(at, channel, drum, loud, **rest),
+        )  # fmt: skip
+        async with aiohttp.ClientSession() as session, asyncio.TaskGroup() as tasks:
+            clock = tasks.create_task(run_the_clock(app.synth))
+            page = await open_page(session, app.display.port)
+            await press(fake, 14)
+            brush, jazz = (sound.DRUM_CHANNELS[kit] for kit in (40, 32))
+            await until(lambda: (brush, 39) in hits)  # the slap of the folk beat
+            await press(fake, 7, 11)  # jazz, and its bossa nova
+            await until(lambda: (jazz, 37) in hits)
+            assert (jazz, 51) not in hits  # the ride cymbal is only in the busier version
+            await press(fake, 11)
+            await until(lambda: (jazz, 51) in hits)
+            state = await page.settle()
+            assert (state["view"]["beat"]["name"], state["view"]["beat"]["version"]) == (
+                "Bossa", "busier",
+            )  # fmt: skip
+            labels = {p["number"]: p["label"] for p in state["pads"]}
+            assert (labels[10], labels[11]) == ("Ballad", "Bossa: busier")
+            assert fake.lights == cards(state)
+            assert (fake.lights[10], fake.lights[11]) == ("yellow", "white")
+            hits.clear()
+            await press(fake, 13)
+            await until(lambda: (jazz, 49) in hits)  # the crash that ends the fill
+            clock.cancel()
+    async with running(unused_tcp_port, data=tmp_path) as (app, _fake):
+        assert app.jam.view()["beat"]["version"] == "busier"
+        assert app.jam.pads()[11].label == "Bossa: busier"
+        assert not app.jam.playing
 
 
 async def test_light_is_sent_again_after_release_and_bank_change(rig, monkeypatch):

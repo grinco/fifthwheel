@@ -118,7 +118,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
     own AppleScript volume, with volume 0 as mute. macOS has no volume per app, and taking over an
     app's sound needs a native helper and the permission to record the system's sound.
 - **What the player set is remembered** (`memory.py`) in `~/.local/share/fifthwheel/settings.json`:
-  - Jam: key, style, beat, instrument, sticky or held chords, and dials 2-8 and 16.
+  - Jam: key, style, beat and its version, instrument, sticky or held chords, and dials 2-8 and 16.
   - Lessons: the song, the step, a tempo of the player's own, and the steps that are done.
   - Not remembered: that anything played, the mode, any mute, and the microphone, calls, other apps
     and Claude sessions. A start is silent and opens Jam.
@@ -205,7 +205,7 @@ keep the lights of the mode they are in, so outside Call mode the bar is the pla
 | Control | Jam | Lessons | Code | Call |
 |---|---|---|---|---|
 | Pads 1-8 | 6 chords, previous or next style | The song's chords, previous or next song | One Claude session each | Call controls (section 6) |
-| Pads 9-16 | 4 beats, fill, start/stop, tap tempo, next instrument for the keys | 4 steps, pad 13 plays the round, pad 14 stops the sound | Quick actions | Off |
+| Pads 9-16 | 4 beats with 2 versions each, fill, start/stop, tap tempo, next instrument for the keys | 4 steps, pad 13 plays the round, pad 14 stops the sound | Quick actions | Off |
 | Keys | Safe notes only | Only the notes to press now | Quiet playing | Silent |
 | Dial 1 | Turn the wheel to a new key. Tap: sticky or held chords | Unused | Select session | Not built: headset or speakers |
 | Dial 2 | Tempo | Tempo | Focus timer | Not built: meeting timer |
@@ -341,6 +341,59 @@ a set number of minutes before the end.
   silent. In Blues in C these sound: C, E♭, F, G♭, G and B♭.
 - **After a reconnect** every note stops, and a key still held stays silent until pressed again.
 - **The strips do nothing**, because pitch bend could turn a safe note into a wrong one.
+- **The drums:** each style has four beats of its own, the most typical on pad 9, and each beat has
+  a simple and a busier version. Pressing the pad of the chosen beat switches between them. Another
+  beat or style begins with its simple version. The card says "Shuffle: busier", and the line at the
+  bottom of the Jam panel says it too. A new style never changes the tempo.
+
+  | Style | Pad 9 | Pad 10 | Pad 11 | Pad 12 |
+  |---|---|---|---|---|
+  | Folk | Brushes: taps, slaps on 2 and 4 | Shaker, with the stick on the rim | Stomp: kick on all four, tambourine and claps | Ballad: brush sweeps, slap on 3 |
+  | Rock | Rock: eighths, snare on 2 and 4 | Driving: kick on all four | Half-time: snare on 3 | Toms: floor tom in place of the hi-hat |
+  | Blues | Shuffle | Slow 12/8: every triplet | Texas: shuffle on the snare too, kick on all four | Rumba: son clave on the rim, toms |
+  | Country | Train: snare sixteenths, accents between the beats | Two-step: kick on 1 and 3, rim on 2 and 4 | Shuffle, with the rim | Ballad: rim on 3 |
+  | Funk | Funk: kick on 1, ghost notes | Late snare: 2, and half a beat after 4 | Disco: kick on all four, open hi-hat between | Half shuffle: triplets, snare on 3 |
+  | Jazz | Swing: ride, soft kick, hi-hat foot on 2 and 4 | Ballad: brush sweeps | Bossa: rim over two bars | Two-feel: kick on 1 and 3, hi-hat opens and closes |
+
+  - **Written as grids** (`beats.py`): one line for each drum, one letter for each step, in four
+    strengths. A beat is divided in 2, 3 or 4, and a pattern has one or two bars.
+  - **Every fourth bar ends in a small variation,** always the same one. The timing is exact, never random.
+  - **Fill** plays from the next beat to the end of the bar, and a crash marks the next 1. Asked for
+    during beat 4, it lasts the whole next bar. Each genre has its own fill.
+  - **Drum kits:** brushes for some of Folk and Jazz, a power kit for Rock, a room kit for Blues, a
+    jazz kit, and the standard kit for the rest and for Lessons. Each kit has its own MIDI channel, so
+    a new style cuts no ringing drum off. The old beat plays for up to half a second more at 92 BPM, because it
+    is planned ahead, and the new one goes on at the same place in the bar.
+  - **Loudness:** rendered offline over four bars at 92 BPM and weighted for the ear, the 48
+    versions and the beat of Lessons are within 2.8 dB of each other.
+  - **No clipping:** with every volume at full, a beat with a chord and three organ keys clipped in
+    30 of 36 renders of the old beats. So kicks and toms are held back in Jam, and the top volume of
+    everything went down another 1.6 dB, also in Lessons. This was measured once, with FluidSynth
+    2.6.4: none of 388 renders clips (every version at 60, 92, 120 and 160 BPM, with and without a
+    fill), nor any of 768 with repeating chords. The closest is 0.13 dB below. The tests render fewer
+    each time: every version at 120 and 160 BPM with a fill, and one beat with each instrument. In CI,
+    with Ubuntu's FluidSynth 2.3.4, some versions reach up to 1.4 dB over, which the test allows there.
+  - **Sources:** [rock and half-time](https://en.wikipedia.org/wiki/Drum_beat),
+    [kick on all four](https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/07%3A_Popular_Music/7.02%3A_Drumbeats),
+    [floor tom and snare](https://drumeo.com/beat/?p=30547),
+    [12/8 blues](https://thedrumninja.com/?p=455),
+    [Texas shuffle](https://adrummersjourney.blogspot.com/2013/07/porcaro-and-texas-shuffles-explained.html),
+    [blues rumba](https://cruiseshipdrummer.com/2014/12/30/groove-o-the-day-al-jackson-jr-crosscut-saw/),
+    [train beat, its fill, and the kick of the bossa nova](https://drumeo.com/beat/?p=25571),
+    [rim in country verses](https://pas.org/?p=29221),
+    [late snare and disco](https://www.drumeo.com/beat/the-ultimate-guide-to-soul-and-funk-drumming/),
+    [half-time shuffle](https://www.soundbrenner.com/blogs/articles/purdie-shuffle),
+    [jazz hi-hat](https://www.drumeo.com/beat/a-drummers-guide-to-jazz/),
+    [soft jazz kick](https://cruiseshipdrummer.com/?p=3985),
+    [jazz brushes](https://percussion.byu.edu/brushes),
+    [bossa nova rim](https://www.soundbrenner.com/blogs/articles/bossa-nova-rhythm),
+    [two-feel](https://parrotfish-robin-d35b.squarespace.com/drum-swing-feel-part-3),
+    [brushes in folk](https://www.musicradar.com/tuition/tech/how-to-program-a-jazzy-beat-using-brushed-drum-samples-642641),
+    [tambourine and shaker](https://www.izotope.com/en/learn/6-percussion-instruments-to-spice-up-your-songs-rhythm?page=10),
+    [fills in the fourth bar](https://drummercafe.com/education/articles-commentary/teachers-workshop-the-3-1-exercise) and
+    [the crash after a fill](https://www.drumeo.com/beat/beginner-drum-fills/). They describe the
+    feel. The exact notes, the busier versions, the variations and fills, most of Folk, and the
+    clave in the rumba are our own choice. No player has judged the beats yet.
 - **Turning the wheel or changing the style** changes the pads and safe notes at once. Notes
   already sounding finish normally.
 - **Display:** the wheel, the current chord in large type, a keyboard with live keys
@@ -379,6 +432,7 @@ Tested in software only: nobody has learned a song with it yet.
   or a mode change stops it at once, and that press does nothing else on a chord pad or a key. It is
   no attempt, but the round begins again.
 - **Pads, Root and Chords have no counter while the player plays,** because there the song waits.
+- **The drums** play one plain beat on the standard kit, whatever Jam used before.
 - **Sound and picture:** the drum sequencer plays the clicks and drums, and Lessons keeps the time
   of the first bar on the app's clock. A new tempo changes both from the same moment. If they are
   more than 30 ms apart, Lessons moves to the sequencer's place. The app wakes on each half beat and
@@ -977,3 +1031,7 @@ where it is code.
 | Repeat: the guide did not say that chords from before the beat do not count | Fixed |
 | Repeat: a chord could start twice after a stall | Not so: the missed chord is planned once, when the app is back |
 | Repeat: the menu knows Jam by name, and a sixth mode would lose its pad | Declined: there are four modes. Pads 5 and 7 are free, because the fifth mode is only in a test |
+| Drums: the clipping numbers do not come from the test suite | Fixed: the design says so |
+| Drums: Jazz "Ballad" fails its own test of the backbeat | Not so: the test passes |
+| Drums: a fill asked for early in beat 4 lasts one beat | Not so: beat 4 is planned already when it sounds, so the next bar gets it |
+| Drums: `pattern_number` repeats the order of `BEATS` | Declined: a test checks them against each other |

@@ -7,6 +7,7 @@ import pytest
 from helpers import FakeSound
 
 from fifthwheel import sound
+from fifthwheel.beats import DRUMS
 from fifthwheel.device import Click, DialAt, DialTurn, Pad
 from fifthwheel.jam import Jam
 from fifthwheel.repeat import READY, Repeat, played
@@ -110,7 +111,7 @@ class Rendered(sound.Synth):
 
     def _hit(self, at, drum, velocity):
         super()._hit(at, drum, velocity)
-        if drum == sound.KICK:
+        if drum == DRUMS["kick"]:
             self.kicks.append(max(at, self._sequencer.get_tick()))  # late ones sound at once
 
     def _chord_at(self, at, chord):
@@ -347,6 +348,47 @@ def test_beats_tempo_and_fill_go_on_while_repeating(jam):
     wait(jam, 8.5)
     assert jam.repeat.on and jam.ringing.name == "Em"
     hold(jam)
+
+
+@pytest.mark.parametrize("busier", [False, True])
+@pytest.mark.parametrize("style", range(len(STYLES)))
+def test_chords_and_drums_stay_together_through_every_change(jam, style, busier):
+    """A fill, the other version, every beat of the style and then the next style."""
+    jam.dials[7].value = 1  # the slowest strum
+    hits, hit = [], jam.sound._hit
+    jam.sound._hit = lambda at, drum, loud: (hits.append((at, drum)), hit(at, drum, loud))
+    for _ in range(style):
+        press(jam, 8)
+    if busier:
+        press(jam, 9)
+    jam.press_menu(6)
+    changes = [(9, 13), (10, 13), (10, 13), (11, 13), (11, 13), (12, 13), (12, 13), (8, 13)]
+    for bar, pads in enumerate(changes, start=1):
+        wait(jam, bar * 4 + 1.5)
+        for pad in pads:
+            press(jam, pad)
+        wait(jam, bar * 4 + 3.5)
+        hold(jam)
+    wait(jam, 40.5)
+    first = min(at for at, _ in hits)
+    starts = {beat: at - first for beat, at in jam.sound.starts.items()}
+    assert len(starts) >= 8
+    assert all(abs(at - beat * 500) <= 1 for beat, at in starts.items())
+    kicks = [at - first for at in jam.sound.kicks]
+    for at in starts.values():
+        assert min(abs(at - kick) for kick in kicks) <= 1
+    crashes = {at - first for at, drum in hits if drum == DRUMS["crash"]}
+    assert len(crashes) == len(changes)
+    assert all(abs(at - bar * 2000) <= 1 for bar, at in enumerate(sorted(crashes), start=2))
+
+
+def test_repeating_starts_the_beat_in_the_chosen_version():
+    jam = Jam(FakeSound())
+    press(jam, 10)
+    press(jam, 10)
+    jam.press_menu(6)
+    asked = [call for call in jam.sound.take() if call[0] == "beat_start"]
+    assert asked == [("beat_start", jam.style.pattern(1, busier=True), jam.bpm)]
 
 
 def test_repeating_is_not_remembered():

@@ -18,7 +18,7 @@ volumes, calls and Claude Code sessions.
   where they are.
 - **A screen for the guitarist.** It shows the chord, its shape and where to put the capo. A
   bass player sees the root and fifth.
-- **A drummer.** Four beats for each style, a fill and tap tempo.
+- **A drummer.** Four beats for each style, each in a simple and a busier version, a fill and tap tempo.
 - **Lessons.** Eighteen popular songs, from pressing the pad that blinks to playing real chords on
   the keys. A counter shows when to play, and Listen plays the round to you first. You can
   [add your own songs](docs/GUIDE.md#add-your-own-songs).

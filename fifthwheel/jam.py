@@ -83,6 +83,7 @@ class Jam:
         self.held: set[int] = set()
         self.lowest_key = 48  # moves with the octave buttons, which only show in the notes
         self.beat = 0
+        self.busier = False  # the second version of the beat
         self.playing = False
         self.muted = False
         self.taps: list[float] = []
@@ -207,7 +208,7 @@ class Jam:
         self.sound.follow(self._next_chord)
         if not self.playing:
             self.playing = True
-            self.sound.beat_start(self.style.pattern(self.beat), self.bpm)
+            self.sound.beat_start(self._pattern, self.bpm)
 
     def _next_chord(self, beat: int) -> tuple[list[int], int, int] | None:
         """For the drums, which ask a little before each beat, and again after a change."""
@@ -267,13 +268,18 @@ class Jam:
                 self.repeat.start_ready(self.sound.beat_place() or 0, self.style.name)
             self.sound.follow(self._next_chord)
 
-    def _choose_beat(self, beat: int) -> None:
-        self.beat = beat
-        self.sound.beat_change(self.style.pattern(beat), self.bpm)
+    def _choose_beat(self, beat: int, busier: bool = False) -> None:
+        self.beat, self.busier = beat, busier
+        self.sound.beat_change(self._pattern, self.bpm)
+
+    @property
+    def _pattern(self) -> int:
+        return self.style.pattern(self.beat, self.busier)
 
     def _press_beat_pad(self, number: int, now: float) -> None:
         if number <= 12:
-            self._choose_beat(number - 9)
+            beat = number - 9
+            self._choose_beat(beat, beat == self.beat and not self.busier)
         elif number == PAD_FILL and self.playing:
             self.sound.fill()
         elif number == PAD_START:
@@ -283,7 +289,7 @@ class Jam:
                 self._end_chord()
             self.repeat.forget()
             if self.playing:
-                self.sound.beat_start(self.style.pattern(self.beat), self.bpm)
+                self.sound.beat_start(self._pattern, self.bpm)
             else:
                 self.sound.beat_stop()
         elif number == PAD_TAP:
@@ -327,7 +333,7 @@ class Jam:
     def _apply(self, number: int) -> None:
         dial = self.dials[number]
         if number == 2:
-            self.sound.beat_change(self.style.pattern(self.beat), self.bpm)
+            self.sound.beat_change(self._pattern, self.bpm)
         elif number == 6:
             self.sound.tone(dial.value)
         elif number in (3, 4, 5):
@@ -343,6 +349,7 @@ class Jam:
             "key": music.name(self.home),
             "style": self.style.name,
             "beat": self.style.beats[self.beat],
+            "busier": self.busier,
             "instrument": INSTRUMENTS[self.instrument].name,
             "sticky": self.sticky,
             "dials": {dial.label: dial.value for dial in self.dials.values()},
@@ -355,7 +362,10 @@ class Jam:
         styles = {style.name: style for style in STYLES}
         self.style = styles[saved.get("style", list(styles).__contains__, self.style.name)]
         beats = self.style.beats
-        self.beat = beats.index(saved.get("beat", beats.__contains__, beats[0]))
+        name = saved.get("beat", beats.__contains__)
+        self.beat = beats.index(name) if name else 0
+        self.busier = saved.get("busier", lambda value: isinstance(value, bool), False)
+        self.busier = self.busier and name is not None  # another beat begins with the simple one
         names = [instrument.name for instrument in INSTRUMENTS]
         self.instrument = names.index(saved.get("instrument", names.__contains__, names[0]))
         self.sound.instrument(self.instrument)
@@ -374,6 +384,10 @@ class Jam:
     def bpm(self) -> int:
         return self.dials[2].number
 
+    @property
+    def _version(self) -> str:
+        return "busier" if self.busier else "simple"
+
     def pads(self) -> dict[int, PadState]:
         pads = {}
         for i, chord in enumerate(self.chords(), start=1):
@@ -385,7 +399,9 @@ class Jam:
         pads[7] = PadState("blue", "Style", f"← {self._neighbour(-1).name}")
         pads[8] = PadState("blue", "Style", f"{self._neighbour(1).name} →")
         for i, beat in enumerate(self.style.beats):
-            pads[9 + i] = PadState("white" if i == self.beat else "yellow", "Beat", beat)
+            chosen = i == self.beat
+            label = f"{beat}: {self._version}" if chosen else beat
+            pads[9 + i] = PadState("white" if chosen else "yellow", "Beat", label)
         pads[PAD_FILL] = PadState("cyan" if self.playing else "off", "", "Fill")
         pads[PAD_START] = (
             PadState("red", "", "Stop beat")
@@ -422,7 +438,12 @@ class Jam:
             "scale": [music.name(note) for note in self.style.scale_notes(self.home)],
             "scale_name": self.style.scale_name,
             "keys": self._keys(),
-            "beat": {"name": self.style.beats[self.beat], "bpm": self.bpm, "playing": self.playing},
+            "beat": {
+                "name": self.style.beats[self.beat],
+                "version": self._version,
+                "bpm": self.bpm,
+                "playing": self.playing,
+            },
             "dials": self.dial_view(),
         }
 

@@ -99,8 +99,8 @@ The page says "Chords repeat" and which chord comes next.
 |---|---|
 | Pads 1-6 | The chords of the key and style. The pad of the home chord says "Home" |
 | Pads 7 and 8 | Previous or next style: folk, rock, blues, country, funk, jazz |
-| Pads 9-12 | Choose a beat |
-| Pad 13 | Drum fill, while the beat plays |
+| Pads 9-12 | Choose a beat. Press the same pad again for its busier version, and again for the simple one |
+| Pad 13 | Drum fill to the end of the bar, while the beat plays |
 | Pad 14 | Start or stop the beat |
 | Pad 15 | Tap two or more times to set the tempo |
 | Pad 16 | Next instrument for the keys |
@@ -110,6 +110,19 @@ The page says "Chords repeat" and which chord comes next.
 | Dial 6 | Tone: warm, clear or bright |
 | Dial 7 | Strum: how fast the notes of a chord follow each other |
 | Dial 8 | Colour: bare, full or seventh chords |
+
+**The beats:** every style has four of its own, and pad 9 has the most typical one. The white card says
+which one is on and which version, such as "Shuffle: busier". A new beat or style starts with the simple
+version. Every fourth bar ends a little differently, as a drummer would play it. The tempo stays yours.
+
+| Style | Pad 9 | Pad 10 | Pad 11 | Pad 12 |
+|---|---|---|---|---|
+| Folk | Brushes | Shaker | Stomp | Ballad |
+| Rock | Rock | Driving | Half-time | Toms |
+| Blues | Shuffle | Slow 12/8 | Texas | Rumba |
+| Country | Train | Two-step | Shuffle | Ballad |
+| Funk | Funk | Late snare | Disco | Half shuffle |
+| Jazz | Swing | Ballad | Bossa | Two-feel |
 
 The touch strips never do anything, because bending could turn a safe note into a wrong one.
 
@@ -198,7 +211,7 @@ chords, search the web for the title and "chords": they are the letters above th
 
 The next time Fifthwheel starts, these are as you left them:
 
-- **Jam:** key, style, beat, tempo, instrument, sticky or held chords, and the other dials.
+- **Jam:** key, style, beat and its version, tempo, instrument, sticky or held chords, and the other dials.
 - **Lessons:** the song, the step, your own tempo, and the ticks.
 - **Fifthwheel's own volume,** dial 16.
 
