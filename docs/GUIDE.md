@@ -23,8 +23,8 @@ time you open the app: the app is only the page.
 
 - **Chrome:** open <http://127.0.0.1:8765>, then the three dots, "Cast, save and share" and "Install
   page as app". An icon for it may also be at the end of the address bar.
-- **Safari on a Mac** (macOS Sonoma or newer): open the page, then File and "Add to Dock". The page
-  must be on the same Mac, and Fifthwheel itself only runs on Linux so far.
+- **Safari on a Mac** (macOS Sonoma or newer): open the page, then File and "Add to Dock". Fifthwheel
+  must run on the same Mac, where [not everything works](../README.md#on-a-mac).
 
 ## The four things that are hard to guess
 
@@ -44,7 +44,7 @@ the first pad is 9 and the last is 16. Press it again to go back to 1-8.
 
 ## Switch modes
 
-![The mode menu: Jam on pad 1, Lessons on pad 2, Call on pad 3 and Code on pad 4](images/menu.png)
+![The mode menu: Jam on pad 1, Lessons on pad 2, Call on pad 3, Code on pad 4, and Repeat on pad 6](images/menu.png)
 
 1. Hold dial 1 down until the page shows the menu. You can let go then.
 2. Press pad 1 for Jam, 2 for Lessons, 3 for Call or 4 for Code. In the other bank, use pads 9-12.
@@ -133,7 +133,7 @@ It shows the chord, its shape and the capo, large enough to read from a distance
 
 ## Lessons
 
-![Lessons: the song Riptide, its four steps, the chords in a row, and a counter that says C in 2](images/lessons.png)
+![Lessons: the song Riptide, its four steps, the chords in a row, and a counter that says Am in 4](images/lessons.png)
 
 Eighteen popular songs, as simplified chords. The song waits for you, so take your time.
 
@@ -214,6 +214,7 @@ The next time Fifthwheel starts, these are as you left them:
 - **Jam:** key, style, beat and its version, tempo, instrument, sticky or held chords, and the other dials.
 - **Lessons:** the song, the step, your own tempo, and the ticks.
 - **Focus timer:** the minutes of focus and break. It never starts by itself.
+- **Meeting timer:** how many minutes before the end it warns.
 - **Fifthwheel's own volume,** dial 16.
 
 It always starts in Jam, with nothing playing and Fifthwheel not muted. A volume below 20% starts at 20%, so
@@ -224,7 +225,7 @@ again. The ticks are then gone too.
 
 ## Volumes and mute, in any mode
 
-![The mixer while dial 9 is held: each pad is a channel, and the microphone is muted](images/mixer.png)
+![The mixer in Jam while dial 9 is held: each pad is a channel, and the microphone is muted](images/mixer.png)
 
 The second row of dials controls your computer's sound, whatever the mode. On a Mac dials 9, 10
 and 16 work. macOS cannot mute every microphone. For one that it cannot, the page says "unknown": mute
