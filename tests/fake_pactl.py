@@ -69,6 +69,9 @@ def main(command):
         if when == "after the move":
             set_default(state, other)
         state["taken_over"] = ["", ""]
+    elif command[0] == "set-sink-input-volume" and state["volumes"]:
+        stream = next(s for s in state["list"]["sink_inputs"] if s["index"] == int(command[1]))
+        stream["volume"] = {"front-left": {"value": int(command[2])}}
     else:
         return 1  # nothing else may be asked for, such as a volume or a mute
     new = FILE.with_suffix(".new")

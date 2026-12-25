@@ -225,6 +225,8 @@ real call.
 - WirePlumber's memory goes by kind of sound first ("music", "game"), then by app, and so does the
   file. **The exception:** an app on another dial that gets the low volume that way is turned up again
   after half a second. Chrome and Slack are not, so they would stay low if they shared a kind.
+- **A switch of the sound device** in the call changes none of this: a sound keeps its number and its
+  volume when it moves. Seen with the real WirePlumber, too.
 - **No pumping:** after a call nothing goes up for 15 s, for a page that is loaded again or the next
   call. Without the extension it waits 60 s, because the call may go on.
 - **A stop** turns everything up again. **After a crash** the next start waits 15 s for the call to
