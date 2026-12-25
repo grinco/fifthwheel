@@ -751,3 +751,8 @@ where it is code.
 | Guide: when the menu closes, a mistake in Lessons, and what works only in Meet were unclear | Fixed |
 | Hints on the page: holding dial 9 does nothing until a pad is pressed, and dial 1 is similar | Fixed: both hints name the pad |
 | Hints on the page: a rule for short screens changed the pads of every mode | Fixed: removed, it was not needed |
+| Lesson counter: Listen could end a moment too late, on the next bar | Not so: the app also wakes every 25 ms, not only on half beats |
+| Lesson counter: Listen could go on in another mode | Not so: leaving a mode always stops it |
+| Lesson counter: after a missed change it can say "D in 5" with 4 beats to a chord | As meant: the next change is really 5 beats away |
+| Lesson counter: the guide did not name everything that stops Listen | Fixed |
+| Lesson counter: no test holds the measured delays | Not adopted: they depend on the computer. The tests hold wider limits |
