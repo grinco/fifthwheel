@@ -83,8 +83,8 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
     and on a dark menu bar.
   - `open -n -a "Google Chrome" --args --app=…` opens the window. macOS starts the browser then, so
     it is no part of Fifthwheel and stays open after it.
-- **Quit in the menu** is the same normal stop as `Ctrl+C`. systemd and launchd start the service again only
-  after a failure, so it stays off until the next login.
+- **Quit in the menu** is the same normal stop as `Ctrl+C`. systemd and launchd start the
+  service again only after a failure, so it stays off until the next login.
 - **It can run as a systemd user service** in the desktop session. `fifthwheel --install-service`
   writes and enables it, only when the player asks, and `--remove-service` undoes that. It starts
   after PipeWire and ends with the session. After a crash it starts again 3 s later, and gives up
