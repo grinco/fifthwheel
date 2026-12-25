@@ -31,13 +31,19 @@ function drawLessons(root, state) {
   const marked = state.keys.find((key) => key.name)?.kind;
   const caption = { press: "Press the marked keys", sounds: "The notes you hear" }[marked] ?? "";
 
+  // The count, large. The current beat is filled in and the others are outlines.
+  const count = state.count && make("div", "lesson-count",
+    make("p", `lesson-next${state.count.left ? "" : " due"}`, make("strong", "", state.count.next), state.count.left ? ` in ${state.count.left}` : " now"),
+    make("span", "", state.count.label),
+    make("ol", "", ...Array.from({ length: state.count.beats }, (_, i) => make("li", i + 1 === state.count.beat ? "here" : "", String(i + 1)))));
+
   const say = make("h2", "", state.say);
   say.setAttribute("aria-live", "polite");
   root.replaceChildren(
     make("div", "lesson-song", make("h1", "", song.title), make("span", "", `${song.artist}. Key of ${song.key}, simplified`)),
     make("ol", "lesson-steps", ...steps),
     make("ol", `lesson-chords${chords.length > 8 ? " many" : ""}`, ...chords),
-    make("div", "lesson-now",
-      make("div", "", say, make("p", "", state.hint), make("strong", "", state.feedback)),
+    make("div", `lesson-now${count ? " counting" : ""}`,
+      make("div", "", ...(count ? [count] : []), say, make("p", "", state.hint), make("strong", "", state.feedback)),
       make("div", "", keyboard, make("p", "", caption))));
 }

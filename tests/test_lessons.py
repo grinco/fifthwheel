@@ -3,6 +3,7 @@ import random
 import pytest
 from helpers import FakeSound
 
+from fifthwheel.beats import LEAD_SECONDS
 from fifthwheel.device import LIGHT_VALUES, DialAt, DialTurn, Key, Pad
 from fifthwheel.jam import Jam
 from fifthwheel.lessons import STEPS, Lessons, tones
@@ -29,11 +30,24 @@ def press(lessons, pad, now=0.0):
     lessons.handle(Pad(pad, False, 0), now)
 
 
+def to_press(lessons):
+    """The one pad that the cards say to press, now or in some beats."""
+    roles = {n: p.role for n, p in lessons.pads().items()}
+    (pad,) = [n for n, r in roles.items() if r in ("Start", "Press now") or r.startswith("In ")]
+    return pad
+
+
 def play_pads(lessons, start=0.0, seconds=0.0):
-    """One round, pressing the pad that blinks."""
+    """One round, pressing the pad that is asked for. `start` is the first beat."""
+    if here(lessons) == "Beat" and lessons.beat_from is None:
+        start_beat(lessons, start)
     for i in range(len(lessons.song.round)):
-        (pad,) = [n for n, p in lessons.pads().items() if p.blink]
-        press(lessons, pad, start + i * seconds)
+        press(lessons, to_press(lessons), start + i * seconds)
+
+
+def start_beat(lessons, first_beat):
+    """Starts the count-in so that the first bar begins then."""
+    press(lessons, to_press(lessons), first_beat - LEAD_SECONDS - 4 * 60 / lessons.bpm)
 
 
 def play(lessons, *notes):
@@ -103,20 +117,25 @@ def test_a_round_with_a_mistake_is_played_again(lessons):
 
 def test_pads_without_a_chord_do_nothing(lessons):
     choose(lessons, "Riptide")
-    for pad in (4, 5, 6, 13, 15, 16):
+    for pad in (4, 5, 6, 15, 16):
         press(lessons, pad)
     assert lessons.sound.take() == []
     assert lessons.clean
 
 
-def test_the_drums_start_with_the_player(lessons):
+def test_the_blinking_pad_starts_the_count_in(lessons):
     choose(lessons, "Knockin' on Heaven's Door", 2)
-    press(lessons, 2)  # wrong
-    assert "beat_start" not in [c[0] for c in lessons.sound.take()]
+    assert (lessons.pads()[1].role, lessons.pads()[1].blink) == ("Start", True)
+    press(lessons, 2)  # another chord, only to hear it
+    assert [c[0] for c in lessons.sound.take()] == ["chord_on"]
+    assert lessons.clean
     press(lessons, 1)
-    assert "beat_start" in [c[0] for c in lessons.sound.take()]
+    assert [(c[0], *c[2:]) for c in lessons.sound.take()] == [
+        ("chord_off",), ("beat_start", lessons.bpm, 4),
+    ]  # fmt: skip
+    assert cards(lessons) == []
     press(lessons, 14)
-    assert [c[0] for c in lessons.sound.take()] == ["beat_stop", "chord_off"]
+    assert [c[0] for c in lessons.sound.take()] == ["beat_stop"]
     assert lessons.pads()[14].colour == "off"
 
 
@@ -135,6 +154,7 @@ def test_the_drums_start_with_the_player(lessons):
 def test_timing_is_told_in_words(lessons, beats, note):
     choose(lessons, "Knockin' on Heaven's Door", 2)
     beat = 60 / lessons.bpm
+    start_beat(lessons, 10)
     press(lessons, 1, 10)
     press(lessons, 2, 10 + beats * beat)
     assert cards(lessons) == ["On the beat", note]
@@ -153,6 +173,7 @@ def test_a_new_tempo_keeps_the_count(lessons):
     choose(lessons, "Knockin' on Heaven's Door", 2)
     lessons.handle(DialAt(2, 0), 0)
     lessons.dials[2].set(60)
+    start_beat(lessons, 10)
     press(lessons, 1, 10)
     lessons.handle(DialAt(2, 127), 12)  # after two beats, to 160 BPM
     assert lessons.bpm == 160
@@ -265,10 +286,17 @@ def test_views_are_always_drawable(lessons):
             DialAt(rng.randint(2, 8), rng.randint(0, 127)),
         ])  # fmt: skip
         lessons.handle(event, i / 3)
+        lessons.tick(i / 3 + 0.1)
         pads, view = lessons.pads(), lessons.view()
         assert sorted(pads) == list(range(1, 17))
         assert all(p.colour in LIGHT_VALUES for p in pads.values())
-        assert sum(p.blink for p in pads.values()) == (here(lessons) in ("Pads", "Beat"))
+        counting = lessons.beat_from is not None
+        asked = here(lessons) in ("Pads", "Beat") and not counting
+        assert sum(p.blink for p in pads.values()) == asked
+        assert (view["count"] is not None) == counting
+        if counting:
+            assert 1 <= view["count"]["beat"] <= view["count"]["beats"]
+            assert view["count"]["left"] >= 0
         assert len([c for c in view["chords"] if c["state"] == "now"]) == 1
         assert len(view["keys"]) == 25
         assert all(0 <= d["value"] <= 1 for d in view["dials"])

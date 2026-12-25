@@ -63,9 +63,8 @@ class Fifthwheel:
         self.call = Call(self.mixer, self.link, data)
         self.auto_call = auto_call
         self.code = Code()
-        self.modes = Modes(
-            [self.jam, Lessons(synth, self.jam.dials), self.call, self.code, *other_modes]
-        )
+        self.lessons = Lessons(synth, self.jam.dials)
+        self.modes = Modes([self.jam, self.lessons, self.call, self.code, *other_modes])
         self.display = Display(port, self.link, self._hear)
         self._loop = asyncio.get_running_loop()
         self.minilab = MiniLab(device_name)
@@ -247,11 +246,14 @@ class Fifthwheel:
         while True:
             self.synth.pump()
             now = time.monotonic()
-            if self.modes.tick(now):
+            changed = self.modes.tick(now)
+            if self.lessons.tick(now) or changed:
                 self._light_changed.set()
                 self._changed.set()
             self._follow_call()
-            await asyncio.sleep(PUMP_SECONDS)
+            # While Lessons counts, wake on the beat and not up to one pump after it.
+            wait = self.lessons.due - time.monotonic()
+            await asyncio.sleep(max(0, min(PUMP_SECONDS, wait)))
 
     def _follow_call(self) -> None:
         now = time.monotonic()

@@ -5,7 +5,10 @@ import pytest
 
 from fifthwheel import sound
 from fifthwheel.beats import BEATS
+from fifthwheel.device import DialAt, Pad
 from fifthwheel.instruments import INSTRUMENTS
+from fifthwheel.jam import Jam
+from fifthwheel.lessons import Lessons
 
 if not sound.SOUNDFONT.exists():
     pytest.skip("the sounds are not downloaded", allow_module_level=True)
@@ -87,6 +90,58 @@ def test_beat_keeps_time(synth, bpm):
     kicks = [at for at, drum in hits if drum == sound.KICK]
     gaps = np.diff(kicks)
     assert np.allclose(gaps, 120000 / bpm, atol=1)
+
+
+def test_four_clicks_are_heard_before_the_drums(synth):
+    synth.level("drums", 1)
+    synth._synth.set_reverb_level(0)
+    hits = []
+    original = synth._hit
+    synth._hit = lambda at, drum, velocity: (hits.append((at, drum)), original(at, drum, velocity))
+    synth.beat_start(1, 120, 4)
+    heard = onsets(synth.render(1900))
+    assert [drum for _, drum in hits][:4] == [sound.CLICK] * 4
+    assert np.allclose(heard, [20, 520, 1020, 1520], atol=15)
+    synth.render(200)
+    assert [at for at, drum in hits if drum == sound.KICK][:1] == [2020]
+
+
+@pytest.mark.parametrize("starter", ["count", "listen"])
+def test_the_count_of_lessons_stays_with_the_drums_while_the_tempo_turns(synth, starter):
+    """Without the correction from the sound card, so that nothing hides an error."""
+    assert synth.beat_place() is None  # with no driver
+    lessons = Lessons(synth, Jam(synth).dials)
+    hits = {}
+    synth._hit = lambda at, drum, _velocity: hits.setdefault(synth._step, at)
+    now = lambda: synth._sequencer.get_tick() / 1000
+    lessons.handle(Pad(10, True, 80), now())
+    lessons.handle(DialAt(2, 60), now())
+    lessons.handle(Pad(13 if starter == "listen" else 1, True, 80), now())
+    shown = {}
+    for i in range(2400):  # 12 s: the count-in, then the drums
+        synth._synth.get_samples(RATE // 200)
+        if i % 5 == 0:
+            synth.pump()
+        if i % 3 == 0:  # up and down between about 40 and 160 BPM, twice
+            place = abs((i / 3 + 200) % 400 - 200)
+            lessons.handle(DialAt(2, round(place * 127 / 200)), now())
+        if lessons.tick(now()):
+            shown[lessons.half] = now() * 1000
+    both = [half for half in shown if half in hits]
+    assert len(both) > 25 and min(both) < 0
+    assert max(abs(shown[half] - hits[half]) for half in both) < 25
+
+
+def test_the_place_of_the_drums_is_known(synth):
+    synth._heard = True
+    synth.beat_start(1, 120, 4)
+    synth.render(1000)
+    assert synth.beat_place() == pytest.approx(-4 + 0.98 * 2, abs=0.02)
+    synth.beat_change(1, 60)
+    synth.render(1000)
+    assert synth.beat_place() == pytest.approx(-4 + 0.98 * 2 + 1, abs=0.02)
+    synth.beat_stop()
+    assert synth.beat_place() is None
 
 
 def test_sequencer_time_follows_the_sound(synth):

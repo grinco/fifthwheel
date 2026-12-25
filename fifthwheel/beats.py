@@ -2,6 +2,9 @@
 
 from dataclasses import dataclass
 
+BAR = 4  # beats in one bar of drums
+LEAD_SECONDS = 0.02  # from asking for a beat to its first sound
+
 
 @dataclass(frozen=True)
 class Beat:

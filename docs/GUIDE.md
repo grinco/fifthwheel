@@ -79,13 +79,16 @@ It shows the chord, its shape and the capo, large enough to read from a distance
 
 ## Lessons
 
-![Lessons: the song Riptide, its four steps, the chords in a row and the one to play now](images/lessons.png)
+![Lessons: the song Riptide, its four steps, the chords in a row, and a counter that says C in 2](images/lessons.png)
 
 Eight popular songs, as simplified chords. The song waits for you, so take your time.
 
 1. Choose a song with pads 7 and 8. The easiest come first.
-2. Press the pad that blinks. The page also says which chord comes next.
-3. Play a round with every chord right, and the next step begins. After a mistake the song goes on, and
+2. If you do not know it, press Listen, pad 13 (the bank button brings pads 9-16). You hear one
+   round, with the drums. Any chord pad, key, or press of pad 13 or 14 stops it, and you start the
+   round from its first chord.
+3. Press the pad that blinks. The page also says which chord comes next.
+4. Play a round with every chord right, and the next step begins. After a mistake the song goes on, and
    at the end you play the round once more.
 
 | Step | You play |
@@ -94,6 +97,16 @@ Eight popular songs, as simplified chords. The song waits for you, so take your 
 | Beat, pad 10 | The same, in time with the drums |
 | Root, pad 11 | The lowest note of each chord, on the keys |
 | Chords, pad 12 | All three notes of each chord, on the keys |
+
+**When to press, in the Beat step:**
+
+1. Press the pad that blinks. It makes no chord yet, but starts 4 clicks: 1 2 3 4.
+2. Press the same pad again on the next 1, when the page says "now".
+3. The page counts down to the next chord: "G in 3", "G in 2", "G in 1", "G now". The circles show the
+   beats of the chord you are in, and the pad to press flashes with the drums.
+
+If you miss a change, wait for the next "now". In the other three steps nothing counts while you
+play, because the song waits for you.
 
 You can go to any step with its pad. Pad 14 stops the sound and starts the round again. Dial 2
 is the tempo, and dials 3, 4 and 5 are the volumes, as in Jam.
