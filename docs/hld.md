@@ -1275,6 +1275,10 @@ where it is code.
 | Slack: this design leaves out the empty windows that the extension runs in | Fixed, and a test holds the manifest to it |
 | Slack: the guide says that pad 4 does nothing in a huddle | Fixed: the page says that it cannot |
 | Slack: a huddle counted twice would also lose pad 5 | True, and accepted: mute still works, and Slack's own button leaves |
+| Needs-you sound: a session that asks just before the note gets none of its own | As meant: one note is for all that wait, and the page names them |
+| Needs-you sound: a saved brightness of 0 makes the page black | Not so: 0 is the low end of the dial, which is 80%, with a test |
+| Needs-you sound: `/guitar` could get darker too | Not so: it has its own styles and script |
+| Needs-you sound: `call` also means a phone call in the code | Fixed: renamed |
 | Mac login: installing it again shows a command that launchd refuses | Fixed: it first says to unload the old one, with a test |
 | Mac login: the remove command says "stopped" when nothing ran | Fixed, with a test |
 | Mac microphone: a device that does not say how many channels it has is left out, so "muted" could be wrong | Fixed: it counts, and is unknown |

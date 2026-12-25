@@ -40,7 +40,7 @@ def asks(code, name, now, **more):
 def calls(code, start, end):
     """When the sound is due, looking every 0.1 s."""
     times = [start + n / 10 for n in range(round((end - start) * 10) + 1)]
-    return [now for now in times if code.call(now)]
+    return [now for now in times if code.sound_due(now)]
 
 
 def test_one_sound_for_each_need(code):
@@ -118,7 +118,7 @@ def test_dial_4_lets_the_player_hear_the_volume_once(code):
     assert not calls(code, 0, 2)
     for n in range(20):
         turn(code, 4, 61 + n, now=2 + n / 10)
-        assert not code.call(2 + n / 10)
+        assert not code.sound_due(2 + n / 10)
     assert calls(code, 4, 10) == [pytest.approx(3.9 + SAMPLE_SECONDS, abs=0.11)]
 
 

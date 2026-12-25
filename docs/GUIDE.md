@@ -376,7 +376,7 @@ leave copy mode first (press `q`).
 When a session has waited 5 seconds for your answer, you hear one soft, short note, in every mode. Answer sooner,
 and there is no sound. The page says which session it is.
 
-- **To change the volume,** turn dial 4 in Code and let go: you hear the note once. For no sound, turn it all the way
+- **To change the volume,** turn dial 4 in Code and let go: you hear the note once, unless something plays or you are in a call. For no sound, turn it all the way
   down, to "Off". It stays off after the next start, too.
 - **There is no sound** while something plays in Jam or Lessons, while Fifthwheel is muted (hold dial 9 and press
   pad 8), in the break of the focus timer, or in a call in Meet or Slack. Fifthwheel knows about those only with the

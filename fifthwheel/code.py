@@ -156,10 +156,10 @@ class Code:
                 if self.set.number != old:
                     self.armed = None
 
-    def call(self, now: float) -> bool:
+    def sound_due(self, now: float) -> bool:
         """Call it often. True when the "Needs you" sound is due."""
         # A break has its own sound at its end, and until then the page says who waits.
-        due = self.sessions.call(now) and self.focus.running != BREAK
+        due = self.sessions.sound_due(now) and self.focus.running != BREAK
         if self._sample_at is not None and now >= self._sample_at:
             self._sample_at, due = None, True
         return due and self.alert.number > 0

@@ -343,7 +343,7 @@ class Fifthwheel:
                 self._changed.set()
             self._follow_call()
             self._follow_focus(now)
-            if self.code.call(now) and self._may_sound():
+            if self.code.sound_due(now) and self._may_sound():
                 self.synth.alert(self.code.alert.value)
             # While Lessons counts, wake on the beat and not up to one pump after it.
             wait = self.lessons.due - time.monotonic()

@@ -209,7 +209,7 @@ class Sessions:
             if session.place and not self._alive(session.place):
                 self._forget(session)
 
-    def call(self, now: float) -> bool:
+    def sound_due(self, now: float) -> bool:
         """Call it often. True when the player should be called, once for each question.
 
         One call is for all that wait by then, so two calls are never closer than CALL_SECONDS.
