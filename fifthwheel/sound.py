@@ -4,10 +4,12 @@ import ctypes
 import ctypes.util
 import os
 from array import array
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from pathlib import Path
 
 from . import system
+from .bass import BASSES, LINES, PAUSES, REST, tones
 from .beats import BEATS, KITS, LEAD_SECONDS
 from .instruments import INSTRUMENTS
 from .setup import SOUNDFONT
@@ -55,8 +57,14 @@ TONE_DOWN, TONE_UP = 3000, 2400  # cents at either end of the tone dial
 
 # Each drum kit has its own channel, so that a change of kit cuts no drum off.
 DRUM_CHANNELS = {kit: DRUMS + i for i, kit in enumerate(KITS)}
+# The lowest note of a chord has channels of its own, to be silent while the bass plays it.
+CHORD_ROOT, CHORD_PAD_ROOT = 5, 6
+CHORD_CHANNELS = CHORDS, CHORD_PAD, CHORD_ROOT, CHORD_PAD_ROOT
+BASS_CHANNELS = {program: 3 + i for i, program in enumerate(BASSES)}
+BASS_HIT = 90  # how hard every bass note is played
+BASS_SHARE = 0.9  # of the volume of the drums, or it would clip
 CLICK = 37  # the side of a drum stick, for counting in
-TOP_GAIN = 0.58  # with every volume at full, the loudest beat, chord and keys still do not clip
+TOP_GAIN = 0.51  # with every volume at full, the loudest beat, chord and keys still do not clip
 CHIME_NOTES, CHIME_MS, CHIME_HIT = (67, 72), 350, 40  # each note, and how hard it is hit
 ALERT_NOTE, ALERT_MS, ALERT_HIT = 76, 200, 50
 AHEAD_MS = 150
@@ -64,6 +72,7 @@ RATE = 48000
 FILE_GAIN = 2 * TOP_GAIN  # of a recording, so that a usual jam is as loud as other music files
 TOO_LATE_MS = 5  # before it sounds, a chord can no longer be taken back safely
 ANY = ALL = -1  # event types, and channels
+EARLY_MS = 100  # a chord played this little before a beat or bass note was meant for it
 
 # Says which chord starts on a beat, if any: its notes, strum in ms and velocity.
 NextChord = Callable[[int], tuple[list[int], int, int] | None]
@@ -150,6 +159,20 @@ class Copy:
         self._synth.delete()
 
 
+@dataclass
+class Step:
+    """One step of the bass line, planned a little ahead."""
+
+    at: int
+    letter: str
+    channel: int
+    beat: bool  # the first step of a beat
+    root: bool = False  # the first note of a new chord, or a pause after it
+    ends: tuple[int, int] | None = None  # channel and note
+    starts: tuple[int, int] | None = None
+    sounds: tuple[int, int] | None = None  # from here on
+
+
 class Synth:
     def __init__(self, soundfont: Path = SOUNDFONT, driver: str | None = DRIVER) -> None:
         if not soundfont.exists():
@@ -173,6 +196,8 @@ class Synth:
         for channel, program in (
             (CHORDS, ELECTRIC_PIANO), (CHORD_PAD, WARM_PAD), (CHIME, VIBRAPHONE),
             (ALERT, MARIMBA),
+            (CHORD_ROOT, ELECTRIC_PIANO), (CHORD_PAD_ROOT, WARM_PAD),
+            *((channel, program) for program, channel in BASS_CHANNELS.items()),
         ):  # fmt: skip
             self._synth.program_select(channel, self._font, 0, program)
         for kit, channel in DRUM_CHANNELS.items():
@@ -183,6 +208,11 @@ class Synth:
         self._to_synth = self._sequencer.register_fluidsynth(self._synth)
         self._strum = self._sequencer.register_client("strum", lambda *_: None)
         self._beat = self._sequencer.register_client("beat", lambda *_: None)
+        self._bass = self._sequencer.register_client("bass", lambda *_: None)
+        self._bass_is_on = False
+        self._volumes = {"drums": 0.7, "chords": 0.6}
+        self._tones: dict[str, int] | None = None  # of the chord, for the bass
+        self._steps: list[Step] = []  # of the bass: the one that sounds, and all after it
         self._chord: list[int] = []
         self._strum_ends = 0
         self._chords: NextChord | None = None
@@ -193,6 +223,7 @@ class Synth:
         self._step = 0  # half beats since the first bar; below 0 is the count-in
         self._fill_asked = False
         self._filling = False
+        self._mix()
 
     # Keys
 
@@ -216,7 +247,7 @@ class Synth:
         start = self._sequencer.get_tick()
         self._strum_ends = start + strum_ms * (len(notes) - 1)
         for i, note in enumerate(notes):
-            for channel, loud in ((CHORDS, velocity), (CHORD_PAD, round(velocity * WARMTH))):
+            for channel, loud in self._voices(i, velocity):
                 if strum_ms == 0 or i == 0:
                     self._synth.noteon(channel, note, loud)
                 else:
@@ -224,14 +255,21 @@ class Synth:
                         start + i * strum_ms, channel, note, loud,
                         source=self._strum, dest=self._to_synth,
                     )  # fmt: skip
+        self._bass_chord(start, notes)
+
+    def _voices(self, place: int, velocity: int) -> Iterator[tuple[int, int]]:
+        """The two channels for a note at this place in a chord, and how loud it is on each."""
+        yield CHORDS if place else CHORD_ROOT, velocity
+        yield CHORD_PAD if place else CHORD_PAD_ROOT, round(velocity * WARMTH)
 
     def chord_off(self) -> None:
         # Notes of an unfinished strum must never start after this.
         self._cancel(self._strum)
         for note in {*self._chord, *(self._coming[1] if self._coming else ())}:
-            self._synth.noteoff(CHORDS, note)
-            self._synth.noteoff(CHORD_PAD, note)
+            for channel in CHORD_CHANNELS:
+                self._synth.noteoff(channel, note)
         self._chord, self._coming = [], None
+        self._bass_chord(self._sequencer.get_tick(), [])
 
     # Chords on the beat
 
@@ -245,6 +283,7 @@ class Synth:
         soon = self._sequencer.get_tick() + TOO_LATE_MS
         if self._coming and self._coming[0] > soon:
             self._cancel(self._strum)
+            self._bass_chord(self._coming[0], self._chord)
             self._coming = None
         sounds = self._coming is not None
         if self._next_step is not None and self._last_beat and self._last_beat[1] > soon:
@@ -265,17 +304,19 @@ class Synth:
         # The strum is over before the next chord is planned.
         strum_ms = min(strum_ms, int((60000 / self._bpm - AHEAD_MS) / max(1, len(notes) - 1)))
         self._strum_ends = at + strum_ms * (len(notes) - 1)
-        for channel, share in ((CHORDS, 1), (CHORD_PAD, WARMTH)):
-            for note in self._chord:  # 1 ms before, because the new chord may have the same note
+        for note in self._chord:  # 1 ms before, because the new chord may have the same note
+            for channel in CHORD_CHANNELS:
                 self._sequencer.note_off(
                     at - 1, channel, note, source=self._strum, dest=self._to_synth
                 )
-            for i, note in enumerate(notes):
+        for i, note in enumerate(notes):
+            for channel, loud in self._voices(i, velocity):
                 self._sequencer.note_on(
-                    at + i * strum_ms, channel, note, round(velocity * share),
+                    at + i * strum_ms, channel, note, loud,
                     source=self._strum, dest=self._to_synth,
                 )  # fmt: skip
         self._coming = at, list(notes)
+        self._bass_chord(at, notes)
 
     # Levels
 
@@ -287,11 +328,22 @@ class Synth:
         channels = {"keys": (KEYS,), "chords": (CHORDS, CHORD_PAD), "drums": drums}
         for channel in channels[part]:
             self._synth.cc(channel, 7, round(127 * value))
+        self._volumes[part] = value
+        self._mix()
+
+    def _mix(self) -> None:
+        """The bass follows the volume of the drums. While it plays, chords leave out their lowest note."""
+        plays = self._bass_is_on and self._next_step is not None and LINES[self._pattern]
+        bass = self._volumes["drums"] * BASS_SHARE if self._bass_is_on else 0
+        for channel in BASS_CHANNELS.values():
+            self._synth.cc(channel, 7, round(127 * bass))
+        for channel in (CHORD_ROOT, CHORD_PAD_ROOT):
+            self._synth.cc(channel, 7, 0 if plays else round(127 * self._volumes["chords"]))
 
     def tone(self, value: float) -> None:
         offset = (value - 0.5) * 2
         cents = offset * (TONE_UP if offset > 0 else TONE_DOWN)
-        for channel in (CHORDS, CHORD_PAD):
+        for channel in CHORD_CHANNELS:
             self._synth.filter(channel, cents)
 
     # Beat
@@ -302,6 +354,8 @@ class Synth:
         self._step, self._fill_asked, self._filling = -2 * count_in, False, False
         self._next_step = self._sequencer.get_tick() + LEAD_SECONDS * 1000
         self._last_beat = None
+        self._bass_stop()
+        self._mix()
         self.pump()
 
     def beat_change(self, pattern: int, bpm: int) -> None:
@@ -310,6 +364,7 @@ class Synth:
             now = self._sequencer.get_tick()
             self._next_step = now + (self._next_step - now) * self._bpm / bpm
         self._pattern, self._bpm = pattern, bpm
+        self._mix()
 
     def beat_place(self) -> float | None:
         """Beats since the first bar began, by the clock of the sound card; below 0 counts in."""
@@ -321,6 +376,8 @@ class Synth:
     def beat_stop(self) -> None:
         self._next_step = None
         self._cancel(self._beat)
+        self._bass_stop()
+        self._mix()
 
     def fill(self) -> None:
         """Plays a fill from the next beat to the end of the bar, or a whole bar from beat 1."""
@@ -345,6 +402,8 @@ class Synth:
             self._step += 1
         if chord and self._last_beat:
             self._chord_at(self._last_beat[1], chord)
+        while len(self._steps) > 1 and self._steps[1].at < now - 2:  # see _bass_rewind
+            self._steps.pop(0)
 
     def _schedule_step(self, at: int, half_beat: float) -> None:
         if self._step < 0:
@@ -359,10 +418,102 @@ class Synth:
         beat = BEATS[self._pattern]
         for when, drum, velocity in beat.hits(self._step, self._filling, landing):
             self._hit(at + round(when * half_beat), drum, velocity)
+        line = LINES[self._pattern]
+        if not line:
+            return
+        if self._steps and self._steps[-1].at >= at - 1:  # the tempo went up
+            self._bass_rewind(at)
+        for when, letter in line.half(self._step):
+            on_beat = self._step % 2 == 0 and when == 0
+            channel = BASS_CHANNELS[line.program]
+            self._bass_step(Step(at + round(when * half_beat), letter, channel, on_beat))
 
     def _hit(self, at: int, drum: int, velocity: int) -> None:
         channel = DRUM_CHANNELS[BEATS[self._pattern].kit]
         self._sequencer.note_on(at, channel, drum, velocity, source=self._beat, dest=self._to_synth)
+
+    # Bass
+
+    def bass(self, on: bool) -> None:
+        """Whether the bass is heard. Its line always goes on with the drums, so that it can
+        come in at any moment, in the right place."""
+        self._bass_is_on = on
+        self._mix()
+
+    def _bass_chord(self, at: int, chord: list[int]) -> None:
+        """From this time on, the bass plays this chord, or nothing when it is empty."""
+        new = tones(chord) if chord else None
+        if new == self._tones:
+            return
+        self._tones = new
+        line = LINES[self._pattern]
+        if self._next_step is None or not line:
+            return
+        at = max(at, self._sequencer.get_tick())
+        later = self._bass_rewind(at)
+        # The root comes with the chord, or a moment later with the beat it was meant for.
+        soon = (s for s in later if s.at <= at + EARLY_MS and (s.beat or s.letter not in PAUSES))
+        first = next(soon, None) if chord else None
+        if first:
+            first.letter, first.root = "1", True
+        else:
+            letter = "1" if chord else REST
+            channel = BASS_CHANNELS[line.program]
+            later.insert(0, Step(at, letter, channel, beat=False, root=bool(chord)))
+        for step in later:
+            self._bass_step(step)
+
+    def _bass_rewind(self, at: int) -> list[Step]:
+        """Takes back what was planned from this time on."""
+        now = self._sequencer.get_tick()
+        self._cancel(self._bass)
+        at -= 2  # a note ends 1 ms before the next, so two steps are never closer than that
+        later = [step for step in self._steps if step.at >= at]
+        self._steps = [step for step in self._steps if step.at < at]
+        started = self._sequencer.get_tick()  # the sound goes on while this runs
+        for step in later:
+            if step.starts and step.at <= started:
+                self._synth.noteoff(*step.starts)
+        if not self._steps:
+            self._bass_quiet()  # what sounded before is not known any more
+        for step in self._steps:
+            if step.at > now:
+                self._bass_send(step)
+        return later
+
+    def _bass_step(self, step: Step) -> None:
+        """Plans one more step, after all the others."""
+        step.starts = None
+        before = self._steps[-1] if self._steps else None
+        sounding = before.sounds if before else None
+        if self._tones and step.letter not in PAUSES:
+            step.starts = step.channel, self._tones[step.letter]
+        rests = step.letter == REST and not (before and before.root)
+        step.ends = sounding if step.starts or rests else None
+        step.sounds = step.starts or (None if step.ends else sounding)
+        if before and before.root and not step.starts:
+            step.root = True  # a new root sounds until the next note, also over a rest
+        self._steps.append(step)
+        self._bass_send(step)
+
+    def _bass_send(self, step: Step) -> None:
+        if step.ends:  # 1 ms before, because the next note may be the same
+            self._sequencer.note_off(
+                step.at - 1, *step.ends, source=self._bass, dest=self._to_synth
+            )
+        if step.starts:
+            self._sequencer.note_on(
+                step.at, *step.starts, BASS_HIT, source=self._bass, dest=self._to_synth
+            )
+
+    def _bass_stop(self) -> None:
+        self._cancel(self._bass)
+        self._steps.clear()
+        self._bass_quiet()
+
+    def _bass_quiet(self) -> None:
+        for channel in BASS_CHANNELS.values():
+            self._synth.all_notes_off(channel)
 
     # Focus timer
 
@@ -387,7 +538,7 @@ class Synth:
     def silence(self) -> None:
         self.beat_stop()
         self.chord_off()
-        for channel in (KEYS, CHORDS, CHORD_PAD, *DRUM_CHANNELS.values()):
+        for channel in (KEYS, *CHORD_CHANNELS, *DRUM_CHANNELS.values()):
             self._synth.all_notes_off(channel)
 
     def close(self) -> None:

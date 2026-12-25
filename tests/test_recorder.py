@@ -80,9 +80,9 @@ def envelope(samples, ms=10):
     return np.sqrt((whole.reshape(-1, size * 2) ** 2).mean(axis=1))
 
 
-def assert_same_music(heard, file, least=0.99):
+def assert_same_music(heard, file, least=0.99, ms=10):
     """The same rise and fall at the same time, whatever the volume of each."""
-    a, b = envelope(heard), envelope(file[: len(heard)])
+    a, b = envelope(heard, ms), envelope(file[: len(heard)], ms)
     like = {lag: np.corrcoef(a[5 : len(a) - 5], b[5 + lag : len(a) - 5 + lag])[0, 1]
             for lag in range(-5, 6)}  # fmt: skip
     assert max(like, key=like.get) == 0, like
@@ -163,6 +163,73 @@ def test_repeated_chords_are_in_the_file_and_cancelled_ones_are_not(player):
     file = player.file()
     assert_same_music(heard, file, 0.98)  # the chorus of each synth is at another place
     assert envelope(file[: len(heard)])[-1] < 0.02 * envelope(file).max()
+
+
+@pytest.mark.parametrize("switch", ["on", "off", "on in the middle", "off in the middle"])
+@pytest.mark.parametrize("begins", ["with the beat", "over the bass"])
+def test_the_bass_is_in_the_file_exactly_while_it_is_heard(player, switch, begins):
+    """Without the drums, and with silent chords, so that only the bass is left."""
+    player.synth._hit = lambda *_: None
+    player.jam.handle(DialAt(4, 0), 0)
+    player.jam.handle(DialAt(4, 1), 0)
+    player.synth.level("chords", 0)
+    if switch.startswith("on") != ("middle" in switch):
+        player.jam.press_menu(5)
+    if begins == "with the beat":
+        player.jam.press_menu(7)
+    player.jam.handle(Pad(1, True, 100), 0)
+    player.jam.handle(Pad(14, True, 100), 0)
+    before = player.play(1300)
+    if begins == "over the bass":
+        player.jam.press_menu(7)
+        before = before[:0]
+    first = player.play(2000)
+    if "middle" in switch:
+        player.jam.press_menu(5)
+    player.jam.handle(Pad(2, True, 100), 0)  # the bass goes on with the root of this chord
+    second = player.play(3000)
+    heard = np.concatenate([before, first, second])
+    file = player.file()
+    parts = np.array_split(file[len(before) : len(heard)], [len(first)])
+    for live, part, on in zip(
+        (first, second), parts, (switch in ("on", "off in the middle"), "on" in switch.split()[:1]),
+        strict=True,
+    ):  # fmt: skip
+        fades = RATE // 5  # when it is switched off
+        assert (np.abs(live[fades:]).max() > 300) == on
+        assert (np.abs(part[fades:]).max() > 1000) == on
+    if switch != "off":
+        assert_same_music(heard, file, 0.97, 25)  # one wave of a low note lasts up to 25 ms
+
+
+def test_a_jam_with_the_bass_matches_what_is_heard(player):
+    player.jam.press_menu(7)
+    player.jam.press_menu(5)
+    heard = []
+    for event in (Pad(14, True, 100), Pad(1, True, 100), DialAt(6, 64), DialAt(6, 127),
+                  Pad(2, True, 60), Pad(3, True, 60)):  # fmt: skip
+        player.jam.handle(event, 0)
+        heard.append(player.play(900))
+    heard = np.concatenate(heard)
+    file = player.file()
+    assert_same_music(heard, file, 0.97, 25)
+
+    def bass_share(samples):
+        """Of all that sounds, below the lowest note that a chord still plays with the bass."""
+        power = np.abs(np.fft.rfft(samples.astype(float).sum(axis=1))) ** 2
+        low = len(samples) * 100 // RATE
+        return power[:low].sum() / power.sum()
+
+    assert bass_share(heard) > 0.2
+    assert bass_share(file[: len(heard)]) == pytest.approx(bass_share(heard), rel=0.2)
+
+
+@pytest.mark.parametrize("channel", sound.CHORD_CHANNELS)
+def test_the_tone_dial_changes_every_note_of_a_chord_in_the_file(player, channel):
+    reader = player.synth.tape.start()[2]
+    player.synth.tone(0.9)
+    calls = [reader.get_nowait()[1] for _ in sound.CHORD_CHANNELS]
+    assert ("filter", (channel, pytest.approx(0.8 * sound.TONE_UP))) in calls
 
 
 def test_the_chime_the_alert_the_volume_and_the_mute_are_not_in_the_file(player):

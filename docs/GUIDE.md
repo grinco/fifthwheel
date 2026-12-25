@@ -44,11 +44,11 @@ the first pad is 9 and the last is 16. Press it again to go back to 1-8.
 
 ## Switch modes
 
-![The mode menu: Jam on pad 1, Lessons on pad 2, Call on pad 3, Code on pad 4, and Repeat on pad 6](images/menu.png)
+![The mode menu: Jam on pad 1, Lessons on pad 2, Call on pad 3, Code on pad 4, Bass on pad 5 and Repeat on pad 6](images/menu.png)
 
 1. Hold dial 1 down until the page shows the menu. You can let go then.
 2. Press pad 1 for Jam, 2 for Lessons, 3 for Call or 4 for Code. In the other bank, use pads 9-12.
-   In Jam, pad 6 or 14 [repeats the chords](#let-the-chords-repeat).
+   In Jam, pad 5 or 13 [adds a bass](#add-a-bass), and pad 6 or 14 [repeats the chords](#let-the-chords-repeat).
    In Jam, pad 7 or 15 [records what you play](#record-your-jam).
 
 The menu closes by itself after 2 seconds, and you stay in the mode you were in. The name of the mode is at the top
@@ -94,6 +94,17 @@ The page says "Chords repeat" and which chord comes next.
 - Another key, beat, tempo or a drum fill works as always. A new key begins with the next chord. In another style, your own
   round keeps its pads, and a ready-made one changes to the round of that style.
 
+### Add a bass
+
+Hold dial 1 until the menu shows, then press pad 5. "Bass: off" was on it, and now a bass line plays with the beat.
+Press it again the same way to turn the bass off. The menu always says which it is.
+
+- **It needs the beat and a chord.** With no beat or no chord, there is no bass.
+- **It follows your chords,** and also the ones that repeat. A new chord gets its bass note at once, also in the middle of a bar.
+- **Each beat has its own bass line,** and the busier version of a beat has a busier one.
+- **Dial 3** is the volume of the drums and the bass together. Dial 4 is only the chords, so with a guitarist you can turn those down.
+- The page says "with bass" in the line above the dials. Fifthwheel remembers the choice for the next start.
+
 ### Record your jam
 
 1. Hold dial 1 until the menu shows, then press pad 7, "Record". The page says "Recording" and for how long.
@@ -103,9 +114,9 @@ The page says "Chords repeat" and which chord comes next.
 The files are in the folder **Fifthwheel inside your Music folder**. Each is named after the day and time it began, such as
 `Fifthwheel 2026-12-25 14.30.05.wav`. Open one with any music player, or drag it into GarageBand.
 
-- **Only Fifthwheel is recorded:** the chords, keys and drums. The microphone, a call, other apps and a real guitar
+- **Only Fifthwheel is recorded:** the chords, keys, drums and bass. The microphone, a call, other apps and a real guitar
   in the room are not.
-- **The volume of dial 16 and the mute do not change the file.** The volumes of the drums, chords and keys do.
+- **The volume of dial 16 and the mute do not change the file.** Dials 3, 4 and 5 do.
 - **Going to another mode ends the recording,** and so does a call that opens Call mode, or unplugging the MiniLab. The file is
   saved each time. To go on, start a new one.
 - **It ends by itself after 60 minutes,** or when the disk is almost full. The page then says so. One minute takes
@@ -122,9 +133,9 @@ The files are in the folder **Fifthwheel inside your Music folder**. Each is nam
 | Pad 14 | Start or stop the beat |
 | Pad 15 | Tap two or more times to set the tempo |
 | Pad 16 | Next instrument for the keys |
-| Dial 1 | Turn: another key. Tap: sticky or held chords. Hold: the menu, for another mode, to repeat the chords or to record |
+| Dial 1 | Turn: another key. Tap: sticky or held chords. Hold: the menu, for another mode, the bass, to repeat the chords or to record |
 | Dial 2 | Tempo |
-| Dials 3, 4 and 5 | Volume of the drums, chords and keys |
+| Dials 3, 4 and 5 | Volume of the drums with the bass, the chords and the keys |
 | Dial 6 | Tone: warm, clear or bright |
 | Dial 7 | Strum: how fast the notes of a chord follow each other |
 | Dial 8 | Colour: bare, full or seventh chords |
@@ -148,6 +159,7 @@ The touch strips never do anything, because bending could turn a safe note into 
 
 Open <http://127.0.0.1:8765/guitar> on a second monitor or in a second window of the same computer.
 It shows the chord, its shape and the capo, large enough to read from a distance.
+With a real bass player, turn off [the bass](#add-a-bass) of Fifthwheel. This page says "with bass" while it is on.
 
 ## Lessons
 
@@ -229,7 +241,7 @@ chords, search the web for the title and "chords": they are the letters above th
 
 The next time Fifthwheel starts, these are as you left them:
 
-- **Jam:** key, style, beat and its version, tempo, instrument, sticky or held chords, and the other dials.
+- **Jam:** key, style, beat and its version, tempo, instrument, sticky or held chords, bass on or off, and the other dials.
 - **Lessons:** the song, the step, your own tempo, and the ticks.
 - **Focus timer:** the minutes of focus and break. It never starts by itself.
 - **Meeting timer:** how many minutes before the end it warns.

@@ -1365,3 +1365,61 @@ async def test_a_normal_stop_saves_and_the_next_start_does_not_go_on(
     async with running(unused_tcp_port, data=tmp_path, recordings=folder) as (app, _fake):
         assert not app.recorder.on
         assert app.view()["recording"] == ""
+
+
+async def test_the_bass_from_the_menu_follows_the_chords_until_the_minilab_is_lost(
+    unused_tcp_port, monkeypatch
+):
+    monkeypatch.setattr("fifthwheel.sound.Synth", Heard)
+    async with running(unused_tcp_port) as (app, fake), aiohttp.ClientSession() as session:
+        page = await open_page(session, unused_tcp_port)
+        app.jam.dials[2].set(120)
+        started = []
+        send = app.synth._bass_send
+
+        def note(step):
+            if step.starts:
+                started.append(step.starts[1])
+            send(step)
+
+        app.synth._bass_send = note
+
+        async def tap(pad):
+            fake.pad(pad)
+            await asyncio.sleep(0.03)
+            fake.pad(pad, down=False)
+
+        async def bass(label):
+            """Presses pad 5 in the menu, where it must say this."""
+            fake.keys.send_message(DIAL_1_DOWN)
+            await until(lambda: app.modes.open)
+            fake.keys.send_message(DIAL_1_UP)
+            state = await page.settle()
+            assert state["menu"][4]["number"] == 5 and state["menu"][4]["label"] == label
+            assert fake.lights == cards(state)
+            await tap(5)
+            await until(lambda: not app.modes.open)
+            return (await page.settle())["view"]
+
+        view = await bass("Bass: off")
+        assert view["bass_line"] and view["dials"][2]["label"] == "Drums, bass"
+        await tap(14)
+        await until(lambda: app.jam.playing)
+        assert not started  # no chord yet
+        for pad, root in ((2, 31), (1, 36)):  # G and C, with their fifths
+            started.clear()
+            await tap(pad)
+            await until(lambda root=root: root in started)
+            assert started[0] == root and set(started) <= {root, root + 7, root - 5}
+            assert app.synth._steps[-1].sounds or app.synth._steps[-1].letter == "."
+        assert not (await bass("Bass: on"))["bass_line"]
+        assert (await bass("Bass: off"))["bass_line"]
+        fake.unplug()
+        await until(lambda: not app.minilab.connected)
+        assert not app.synth._steps
+        started.clear()
+        await asyncio.sleep(0.5)
+        assert not started
+        assert json.loads(app._settings())["jam"]["bass"]
+        fake.plug_in()
+        await until(lambda: app.minilab.connected)

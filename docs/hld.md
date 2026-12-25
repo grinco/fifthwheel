@@ -120,7 +120,7 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
     own AppleScript volume, with volume 0 as mute. macOS has no volume per app, and taking over an
     app's sound needs a native helper and the permission to record the system's sound.
 - **What the player set is remembered** (`memory.py`) in `~/.local/share/fifthwheel/settings.json`:
-  - Jam: key, style, beat and its version, instrument, sticky or held chords, and dials 2-8 and 16.
+  - Jam: key, style, beat and its version, instrument, sticky or held chords, bass on or off, and dials 2-8 and 16.
   - Lessons: the song, the step, a tempo of the player's own, and the steps that are done.
   - Call: how many minutes before the end the meeting timer warns, not the length of a call.
   - Focus timer: the two lengths. Never that it counts, so nothing starts by itself.
@@ -170,8 +170,8 @@ Python adds noticeable delay, only the Device and Sound parts would be rewritten
 **Hold the click on dial 1 for half a second without turning it** and the menu opens, while the
 dial is still held. All 16 pads and the page then show the menu: pad 1 is the first mode, pad 2
 the next, and pads 9-16 repeat them, so the bank does not matter. The current mode is white, the
-others blue and the rest dark. From Jam, pad 6 is there too: it repeats the chords (section 4) and
-stays in Jam. Press a pad to choose. The menu closes 2 s after it opened, or
+others blue and the rest dark. From Jam, pads 5 and 6 are there too: the bass on or off, and repeating the
+chords (section 4). Both stay in Jam. Press a pad to choose. The menu closes 2 s after it opened, or
 when a mode is chosen.
 
 From Jam, pad 7 is there too: it starts or stops a recording (section 4.2).
@@ -250,7 +250,7 @@ real call.
 | Keys | Safe notes only | Only the notes to press now | Safe notes only, as in Jam | Silent |
 | Dial 1 | Turn the wheel to a new key. Tap: sticky or held chords | Unused | Select session | The device that sound comes out of (section 6.5) |
 | Dial 2 | Tempo | Tempo | Focus timer | Planned length of the call (section 6.4) |
-| Dial 3 | Drum volume | Drum volume | Focus break length | Minutes before the end to warn |
+| Dial 3 | Volume of the drums and the bass | Drum volume | Focus break length | Minutes before the end to warn |
 | Dial 4 | Chord volume | Chord volume | Volume of the "Needs you" sound (section 5.2) | Not built: type of the last mark |
 | Dial 5 | Keys volume | Keys volume | Quick action set | Unused |
 | Dial 6 | Tone | Unused | Keys volume | Unused |
@@ -340,7 +340,7 @@ The meeting timer in Call never makes a sound (section 6.4).
 - **Chords can repeat by themselves,** so that both hands are free for the keys (`repeat.py`). Tested in
   software only.
   - **The control** is pad 6 or 14 in the menu of dial 1, while Jam is the current mode: "Repeat" in cyan,
-    then "Stop repeating" in white. It never stops the music. Pad 5 stays free.
+    then "Stop repeating" in white. It never stops the music.
   - **What repeats** is what was played over the beat, each chord on its nearest beat, in whole bars from
     the bar of the first chord. When the last bars are the same round twice, of 1, 2, 4, 8 or 12 bars,
     it is one of them, so an early mistake drops out. A round that has begun again also counts once.
@@ -376,6 +376,61 @@ The meeting timer in Call never makes a sound (section 6.4).
   | Jazz | Dm7 G7 Cmaj7 Cmaj7 | [ii V I](https://en.wikipedia.org/wiki/Ii%E2%80%93V%E2%80%93I_progression) |
 
   Only the sources for Blues and Funk give the bars. The other lengths are our own choice.
+- **A bass line can go with the beat** (`bass.py`). Tested in software only: no player has judged the feel.
+  - **The control** is pad 5 or 13 in the menu of dial 1, while Jam is the current mode: "Bass: off" in cyan,
+    "Bass: on" in white. At the first start it is off, so that Jam sounds as before until the player asks, and a real
+    bass player has room. The choice is remembered like sticky or held chords, because it plays nothing by itself.
+  - **It plays** while the beat and a chord do, whether the player pressed the chord or Repeat plays it. It ends with
+    either, so also with a held chord that is let go.
+  - **Written as grids,** like the drums: one line for each version of each beat, one letter for each step. The
+    letters are notes of the chord (root, third, fifth, sixth, seventh, octave), so one line fits every chord. They
+    come from the chord as it sounds: a power chord, or any chord with dial 8 at "bare", gets no third, and a minor chord
+    its own. A chord without a seventh gets the octave in its place.
+  - **The sixth** is the one note that is not in the chord. The walk of the blues has it, and only over major chords.
+    A minor chord gets its minor seventh there.
+  - **A new chord** gets its root at once, together with the chord, wherever that is in the bar. If a beat
+    or a note of the line comes within 100 ms, the player was a little early, so the root waits for it.
+    The root then sounds until the next note of the line. Repeated chords change on the beat, and so does the bass.
+  - **The chord leaves out its own lowest note** while the bass plays. Both are in the same octaves, so
+    together they would be muddy, and the bass moves away from the root while the chord does not. That note has two MIDI channels of its
+    own, which are silent then. So it is back at once when the bass or the beat stops.
+  - **Dial 3, the drums, sets its loudness,** and is labelled "Drums, bass" while it is on. Drums and bass are one
+    group: with a guitarist, the player can turn down the chords on dial 4 and keep both. Dial 4 would take the bass away too.
+  - **Timing:** the drums and the bass are planned in the same step, for the same millisecond. Measured without a sound card
+    in all 48 versions with chords that repeat: 0 ms between the kick and the bass on the first beat of a bar, also when the tempo
+    jumps between 60, 160 and 90 BPM. What is planned (up to 150 ms and half a beat ahead) is planned again when the chord changes.
+  - **Always one note at a time,** from E1 to E♭3, below the rest of the chord. Lessons has no bass.
+  - **Loudness:** at the volumes of a first start, the loudest 200 ms of the bass alone have about the same power as those of
+    the drums (1 dB less on average) and of the chords (1 dB more). Weighted for the ear they are 7 and 8 dB below, because
+    the ear hears low notes less. With every volume at full, the bass
+    clipped in 54 of 2304 renders in all 12 keys, and 12 clipped without it, so it is a little softer than the dial says and the top volume of everything went down
+    1.1 dB. Measured once, with FluidSynth 2.6.4: none of 4608 renders clips with the bass (every version, all 12 keys, at 60, 92, 120 and
+    160 BPM, with a fill, with one chord and with repeating ones), nor any of 4608 without it. The closest is 0.1 dB below.
+  - **The page** and `/guitar` say "with bass" in the line about the beat. The shapes for
+    a bass player stay: root and fifth fit this line too.
+
+  | Style | Pad 9 | Pad 10 | Pad 11 | Pad 12 |
+  |---|---|---|---|---|
+  | Folk | Root on 1, fifth on 3 | The same | Root twice, fifth twice | One long root |
+  | Rock | Eighths on the root | The same, short | Root on 1 and after 2, as the kick | The eighths of the floor tom |
+  | Blues | Walk up 1 3 5 6, and down 8 6 5 3 | Root on 1, fifth on 3 | Quarters: 1 1 5 6 | 1 on the first beat, 3 after the second, 5 on the third |
+  | Country | Root on 1, fifth on 3, short | The same, long | The same, in triplets | Long root, fifth just before the next bar |
+  | Funk | Root twice, seventh after 3, octave on 4 | Root, then fifth and seventh in beat 4 | Root and octave in eighths | Root on 1 and just before 3 |
+  | Jazz | Walking quarters: 1 3 5 3 | Root on 1, fifth on 3 | Root and fifth, each with a short note before it | Root on 1, fifth on 3 |
+
+  The busier versions add notes, mostly where the busier kick has them; the busier shuffle plays each note twice.
+  - **Sources:** [root and fifth in country](https://hub.yamaha.com/?p=51101), and
+    [on beats 1 and 3, with the fifth below](https://www.notreble.com/?p=21591);
+    [eighths on the root in rock](https://www.dummies.com/article/academics-the-arts/music/instruments/bass-guitar/how-to-play-your-bass-guitar-line-straight-or-syncopated-154745/);
+    [1 3 5 6 for the blues, with the minor seventh in minor](https://www.notreble.com/?p=21052);
+    [1 3 5 6 5 for the blues rumba, first note a dotted quarter](https://www.notreble.com/buzz/2011/11/11/more-blues-feels-rumbas-funky-blues-and-rock-n-roll/);
+    [the one in funk](https://musicradar.com/tuition/bass/the-basics-of-funk-bass-595034);
+    [octaves in disco](https://insounder.org/bass-around-world-5-disco-fun);
+    [walking quarters, root first and then chord notes](https://www.learnjazzstandards.com/?p=41641);
+    [bossa nova](https://www.talkingbass.net/bossa-nova-bass-lines-beginners/).
+  - **Our own choice:** folk as country, the slow 12/8, the Texas shuffle, the half shuffle, the ballads, all of rock but the
+    eighths, the exact notes in funk, every busier version, and the equal strength of all notes. The jazz source
+    leads into the next chord on beat 4. Ours does not, because nobody knows which chord the player presses next.
 - **Voicing:** a bass root plus the inversion closest to the last chord.
 - **Lights:** majors yellow, home magenta, minors cyan, style pads blue, the ringing chord
   white. The chosen beat is white and the others yellow. Fill is cyan while the beat plays;
@@ -411,7 +466,7 @@ The meeting timer in Call never makes a sound (section 6.4).
     versions and the beat of Lessons are within 2.8 dB of each other.
   - **No clipping:** with every volume at full, a beat with a chord and three organ keys clipped in
     30 of 36 renders of the old beats. So kicks and toms are held back in Jam, and the top volume of
-    everything went down another 1.6 dB, also in Lessons. This was measured once, with FluidSynth
+    everything went down another 1.6 dB, also in Lessons, and later 1.1 dB more for the bass. Measured once before the bass, in G only, with FluidSynth
     2.6.4: none of 388 renders clips (every version at 60, 92, 120 and 160 BPM, with and without a
     fill), nor any of 768 with repeating chords. The closest is 0.13 dB below. The tests render fewer
     each time: every version at 120 and 160 BPM with a fill, and one beat with each instrument. In CI,
@@ -561,7 +616,7 @@ Jam can be recorded to a sound file. Tested in software only.
   then "Stop recording" in white. Nothing else starts one.
 - **How:** everything Jam plays goes to FluidSynth as notes and settings. `tape.py` writes these down
   with the time of the sound card's clock. While recording, a thread (`recorder.py`) plays them on a second FluidSynth that has
-  no sound card, and writes what that gives. Chords, keys and drums are in it, and any part added later. A drum hit or
+  no sound card, and writes what that gives. Chords, keys, drums and bass are in it. A drum hit or
   chord that is planned ahead goes on the tape only when its time has come, so a cancelled one is never in the file.
 - **Delay of the keys:** the sound card's thread does no extra work. But Python runs one thread at a time, so the
   recorder can hold up the app's loop. While recording, it is asked to let go after 0.5 ms in place of Python's
@@ -586,7 +641,8 @@ Jam can be recorded to a sound file. Tested in software only.
   as if struck 2 s earlier. Drum hits from before are not. After the end, the last notes get 3 s to fade.
 - **Volume and mute:** dial 16, the speakers and the mute do not change the file, so nobody loses a jam to a
   volume that was low. While Fifthwheel is muted, the page says that the file is not. All other dials do change it.
-- **Loudness:** the file has a volume of its own, twice the loudest of dial 16. The first settings then give peaks at about half of full scale.
+- **Loudness:** the file has a volume of its own, twice the loudest of dial 16. With the first settings, two bars of
+  each style then have peaks at 0.36 to 0.44 of full scale, with and without the bass.
   Louder places are turned down 50 ms before they come, to 95% of full scale, and the volume rises again by 1 dB a second. So
   nothing clips, tested with 25 keys and every volume at full.
 - **It ends** with pad 7, another mode, a call that opens Call mode, a lost MiniLab or a normal stop. All but pad 7 end the music too, so nothing is
@@ -1342,6 +1398,12 @@ where it is code.
 | Extension window: "If one is open, reload it" also shows when no tab is open | As meant: without a permission it cannot tell, and the sentence says "if" |
 | Extension window: this design seems to say that Fifthwheel counts the buttons | Fixed |
 | Extension window: its help leaves out "Found 2 times" and "Not in Slack" | Fixed |
+| Bass: setting the volume of the keys would stop the app | Not so: tried |
+| Bass: after a new start of the beat under a ringing chord it is silent for up to a bar | Not so: every line begins with the root, 20 ms after the start |
+| Bass: after a start of the app its volume can differ from dial 3 | Not so: Jam sets every volume when it starts |
+| Bass: a fifth mode would hide its pad in the menu | True, and left: there is no fifth mode |
+| Bass: only the number of lines is tested, not that each belongs to its beat | Declined: both lists are built in the same order of styles, beats and versions |
+| Bass: a comment says that it is as loud as the drums | Fixed |
 | Mac login: installing it again shows a command that launchd refuses | Fixed: it first says to unload the old one, with a test |
 | Mac login: the remove command says "stopped" when nothing ran | Fixed, with a test |
 | Mac microphone: a device that does not say how many channels it has is left out, so "muted" could be wrong | Fixed: it counts, and is unknown |

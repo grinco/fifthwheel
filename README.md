@@ -19,6 +19,7 @@ volumes, calls and Claude Code sessions.
 - **A screen for the guitarist.** It shows the chord, its shape and where to put the capo. A
   bass player sees the root and fifth.
 - **A drummer.** Four beats for each style, each in a simple and a busier version, a fill and tap tempo.
+- **A bass player,** if you have none. A bass line for every beat follows your chords. Turn it on in the menu.
 - **Chords that repeat.** Play a round once, and it goes on by itself in time with the drums. Both hands are
   then free for a melody.
 - **Recording.** Save what you play as a sound file, to listen to later or to open in GarageBand. Only Fifthwheel's own
@@ -30,7 +31,7 @@ volumes, calls and Claude Code sessions.
   the page always shows whether the microphone is live, muted or unknown.
 
 **Status:** Jam works and has been played on a real MiniLab, though not yet with a guitarist.
-The styles, their drums, the repeating chords and the recordings are new, and no player has judged them yet. Nobody has learned a song with Lessons yet.
+The styles, their drums, the bass, the repeating chords and the recordings are new, and no player has judged them yet. Nobody has learned a song with Lessons yet.
 The mixer is new: the microphone, speakers and Spotify have been tried for real, games, Chrome
 and Slack have not.
 It runs on a Linux desktop. [On a Mac](#on-a-mac) not everything works, and nobody has tried
@@ -232,7 +233,7 @@ empty, and its grey suggestions count as text: turn off "Prompt suggestions" in 
 ## Develop
 
 ```sh
-uv run tools/test.py   # all tests, in four processes; or plain `uv run pytest`
+uv run tools/test.py   # all tests, in five processes; or plain `uv run pytest`
 uv run ruff check . && uv run ruff format --check . && uv run mypy
 ```
 
