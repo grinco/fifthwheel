@@ -77,9 +77,10 @@ In both, a harder hit is louder, and another chord pad replaces the chord.
 
 ### Let the chords repeat
 
-Then both hands are free for a melody on the keys.
+When the chords repeat, both hands are free for a melody on the keys.
 
 1. Start the beat, pad 14, and play your chords over it. A new chord on the first beat of a bar works best.
+   Chords from before the beat started do not count.
 2. Hold dial 1 until the menu shows, then press pad 6, "Repeat". The chords go on in time with the drums.
 
 The page says "Chords repeat" and which chord comes next.

@@ -974,3 +974,6 @@ where it is code.
 | Remembered settings: the guide put the tick of the current song on pads 7 and 8 | Fixed: they show the songs before and after it |
 | Remembered settings: a mistake while collecting them could stop the app | Declined: they are plain text and numbers, and the tests write all of them |
 | Remembered settings: the file has no version number | Declined: each value is checked by itself, so an older file loses only what no longer fits |
+| Repeat: the guide did not say that chords from before the beat do not count | Fixed |
+| Repeat: a chord could start twice after a stall | Not so: the missed chord is planned once, when the app is back |
+| Repeat: the menu knows Jam by name, and a sixth mode would lose its pad | Declined: there are four modes. Pads 5 and 7 are free, because the fifth mode is only in a test |
