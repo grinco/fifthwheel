@@ -414,7 +414,7 @@ a reason on the page at the first step that fails:
 - **A grey suggestion counts as text**, because a copy of the window has no colours. Setting
   `promptSuggestionEnabled` to false in Claude Code avoids those refusals.
 - A gap of some 50 ms between check and typing remains, so saved prompts must be harmless
-  if they land in a shell. They hold only letters, spaces, commas and full stops, because GNU
+  if they land in a shell. The same holds if tmux starts to copy typing to all panes in that gap. They hold only letters, spaces, commas and full stops, because GNU
   screen and Claude give other characters a meaning.
 - Where a GNU screen session is open in a terminal, sending takes about 3 s. GNU screen shows each
   answer on its message line and reads nothing from the window meanwhile.
@@ -815,3 +815,7 @@ where it is code.
 | More songs: the test for a dial's end may look at another dial | Not so: the first dial in Lessons is dial 2, and the test failed without the fix |
 | Practice breaks: news is lost when the session's terminal closes | As meant: nothing is left to answer. The design says so now |
 | Practice breaks: "until the session moves on" was not clear | Fixed: until its state changes |
+| tmux: a server that has gone gives an error and no refusal | Not so: the page says that the terminal could not be reached, and nothing is typed |
+| tmux: typing could be copied to other panes in the last 50 ms | True, and checked again before Enter. The design says so now |
+| tmux: a terminal without a name could not be switched | Not so: tmux names each one after its terminal |
+| tmux: a very long socket path loses the session's window | Cannot happen: Linux allows at most 107 characters |
