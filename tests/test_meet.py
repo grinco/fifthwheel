@@ -86,6 +86,8 @@ def test_the_extension_asks_for_nothing_but_meet_and_slack():
         ["https://app.slack.com/*"],
     ]
     assert not any("all_frames" in s for s in manifest["content_scripts"])
+    # Only Slack: a huddle's own window starts empty.
+    assert [s.get("match_about_blank", False) for s in manifest["content_scripts"]] == [False, True]
 
 
 async def test_only_the_extension_gets_in_and_only_there(rig):

@@ -773,7 +773,8 @@ It is built and tested on made-up pages only. It has never been tried on a real 
   built. Teams and Zoom would need their browser versions; an extension cannot reach desktop apps.
 - It is installed by hand with Chrome's developer mode. It comes with the package, and
   `fifthwheel --extension` prints its folder. Its manifest pins a `key`, so its id is the same on
-  every install. It asks for no permissions beyond running on those two sites.
+  every install. It asks for no permissions beyond running on those two sites and in the empty
+  windows that Slack opens.
 - **A click on its icon opens a small window** (`popup.html`) that says in words whether Fifthwheel is
   connected, whether a call is open, and for each button whether it was found and its state. "Unknown" on
   Fifthwheel's page does not say why; this does.
@@ -896,7 +897,8 @@ rules, timer and code as for Meet apply (`call.js`); only `slack.js` knows Slack
 - **Slack's keyboard shortcuts are not used.** They switch without showing which way.
 - **Raise hand is not supported.** In Slack it is a sticker from a menu. Pad 4 says "Not in Slack".
 - **Closing the huddle window** ends the call for Fifthwheel. If that cuts off push-to-talk, the
-  system microphone is muted. If the huddle goes on in the Slack tab, Fifthwheel does not know: music comes
+  system microphone is muted. If the huddle goes on in the Slack tab, Fifthwheel does not know: Slack may still hear
+  the player, and pad 1 mutes only the system microphone. Music comes
   back, the focus timer may sound and pad 4 can be Join. Only a real huddle can tell whether it goes on.
 - **What acts on "in a call" does the same as in Meet:** Call mode opens, the meeting timer counts, music and games
   go down, and the focus timer is silent. Slack and Chrome are never turned down (section 3), so the huddle itself stays as loud.
@@ -1241,6 +1243,11 @@ where it is code.
 | Slack: a camera button in the Slack tab would make one huddle two calls | Declined: Fifthwheel could then only mute, which is safe. It is on the list for the first real huddle |
 | Slack: a call without a site name is taken for Google Meet | Declined: only the version before Slack leaves the name out, and it knew only Meet |
 | Slack: the short description leaves out that the site is sent | Fixed |
+| Slack: the guide does not say that Slack may still hear the player after its window is closed | Fixed, here too |
+| Slack: a slow timer in a hidden window keeps hold to talk open after the pad is let go | Not so: letting go sends a mute at once, and without an answer in 1.5 s the system microphone is muted, with a test |
+| Slack: this design leaves out the empty windows that the extension runs in | Fixed, and a test holds the manifest to it |
+| Slack: the guide says that pad 4 does nothing in a huddle | Fixed: the page says that it cannot |
+| Slack: a huddle counted twice would also lose pad 5 | True, and accepted: mute still works, and Slack's own button leaves |
 | Mac login: installing it again shows a command that launchd refuses | Fixed: it first says to unload the old one, with a test |
 | Mac login: the remove command says "stopped" when nothing ran | Fixed, with a test |
 | Mac microphone: a device that does not say how many channels it has is left out, so "muted" could be wrong | Fixed: it counts, and is unknown |
