@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from .apps import APPS, Apps
+from .inputs import is_own
 
 log = logging.getLogger(__name__)
 
@@ -63,9 +64,10 @@ class Audio:
     def __init__(self, server: str | None = None, apps: Apps = APPS) -> None:
         self.apps = apps
         self.outputs: Outputs | None = None  # as last read
-        self._env = {**os.environ, "LC_ALL": "C.UTF-8"}
+        self.everything: dict[str, Any] | None = None  # the same, for the sung take
+        self.env = {**os.environ, "LC_ALL": "C.UTF-8"}
         if server:
-            self._env["PULSE_SERVER"] = server
+            self.env["PULSE_SERVER"] = server
 
     async def read(self) -> Snapshot | None:
         """What each dial controls now, or None when the audio system does not answer."""
@@ -81,12 +83,13 @@ class Audio:
         texts = await asyncio.gather(
             self._pactl("-f", "json", "info"), self._pactl("-f", "json", "list")
         )
-        self.outputs = None
+        self.outputs = self.everything = None
         if texts[0] is None or texts[1] is None:
             return None
         try:
             info, everything = json.loads(texts[0]), json.loads(texts[1])
             self.outputs = outputs(info, everything)
+            self.everything = everything
             return info, everything
         except (ValueError, KeyError) as error:
             log.warning("Could not read the volumes: %r", error)
@@ -198,7 +201,7 @@ class Audio:
         try:
             process = await asyncio.create_subprocess_exec(
                 "pactl", "subscribe",  # as text, because pactl 16 puts no line breaks in its JSON
-                env=self._env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
+                env=self.env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
             )  # fmt: skip
         except FileNotFoundError:
             return
@@ -217,7 +220,7 @@ class Audio:
         try:
             process = await asyncio.create_subprocess_exec(
                 "pactl", *command,
-                env=self._env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+                env=self.env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
             )  # fmt: skip
         except FileNotFoundError:
             return None
@@ -239,7 +242,11 @@ def sort(info: dict[str, Any], everything: dict[str, Any], apps: Apps = APPS) ->
     """Gives every stream and device to one dial."""
     found: Snapshot = {number: [] for number in range(MIC, OTHERS + 1)}
     # Every microphone in use counts, so "muted" is never shown while another one is live.
-    in_use = {output["source"] for output in everything["source_outputs"]}
+    in_use = {
+        output["source"]
+        for output in everything["source_outputs"]
+        if not is_own(output["properties"])
+    }  # not a sung take: dial 9 must not mute, and so later open, the input that is only for that
     for source in everything["sources"]:
         wanted = source["name"] == info["default_source_name"] or source["index"] in in_use
         if wanted and not source["monitor_source"]:

@@ -36,6 +36,10 @@ class VoicePlayer:
         if not ask:
             self.stop()
 
+    @property
+    def sounds(self) -> bool:
+        return bool(self._sounds)
+
     def bar(self, bar: int, at: int) -> None:
         """Plans one more bar, after all the others."""
         part = self._ask(bar) if self._ask else None

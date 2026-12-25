@@ -11,3 +11,9 @@
 #effects .chart-name { font-weight: 700; }
 #effects .chart-side { text-anchor: end; dominant-baseline: central; font-size: 14px; fill: var(--soft); }
 #effects .chart-hertz { font-size: 15px; fill: var(--soft); }
+.tuning { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+.tuning h2 { margin: 0 0 8px; }
+.inputs { margin: 0; padding: 0; list-style: none; }
+.inputs li { padding: 6px 14px; border-left: 6px solid transparent; overflow-wrap: anywhere; }
+.inputs .chosen { border-color: #ffd24a; font-weight: 700; }
+#effects .tuning-next { font-weight: 700; }

@@ -122,6 +122,42 @@ The files are in the folder **Fifthwheel inside your Music folder**. Each is nam
 - **It ends by itself after 60 minutes,** or when the disk is almost full. The page then says so. One minute takes
   about 12 MB and a full hour 690 MB, so delete the files you do not need.
 
+### Sing, in tune
+
+Fifthwheel records your voice with the beat, pulls each note into tune, and plays it round after round. This is for
+Linux. It records first and tunes afterwards, so you do not hear yourself changed while you sing.
+
+**Put on headphones.** Without them the microphone also hears the music.
+
+1. Hold dial 1 and press pad 8 for **Effects**. Press pad 2 for **Tuning**.
+2. Turn dial 1 to your microphone. It is "Off" after every start.
+3. Hold dial 1 and press pad 5 for **Tracks**. Press pad 13. If the beat is off, it counts one bar first.
+4. Sing when the pad stops blinking. Press pad 13 again in your last bar. A take is at most 16 bars or a minute.
+5. After a second or two it plays with the next round.
+
+- **Pad 13** then turns the voice off and on. **Hold it** to sing it again. The old take stays until the new one is ready.
+- **Dial 8** in Tracks is its volume.
+- **The microphone is open only for the take.** Every page says "Recording your voice" while it is. A call, another program that uses a
+  microphone, a muted microphone, another tempo or another mode ends the take, and the card says why.
+- When you record your jam, your voice is in it. What you really sang is saved next to it, as "voice 1", "voice 2" and so on.
+
+In Tuning:
+
+| Control | Does |
+|---|---|
+| Pad 2 | Tuning on or off. Off plays what you sang |
+| Pad 7 | All effects off or on |
+| Pads 9-14 | Ready-made: Natural, In tune, Robot, With the chords, My melody, One-note robot |
+| Dial 1 | The input |
+| Dial 2 | Which notes: of the key, of the chord, of the loop you played, or the last key you pressed |
+| Dial 3 | From natural to robot |
+| Dial 4 | Moves the voice, if it comes in too early or too late |
+
+**To sing a melody that you played:** play it as a loop first (pad 12 of Tracks), then sing over it with "My melody".
+
+If you change the tempo, the voice is silent until you go back. The card says "Sung at 92 BPM". In a key that is far away it
+is silent too.
+
 ### All controls in Jam
 
 | Control | Does |

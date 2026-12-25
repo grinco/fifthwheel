@@ -751,8 +751,9 @@ off, waiting for the bar, recording, playing or silent. Each state has its own w
 
 ### 4.4 Voice
 
-Designed, not built. The player sings, or plays one line on another instrument, and Fifthwheel pulls it into tune. It is
-recorded first and tuned afterwards.
+Built, but no player has judged by ear yet how it sounds. The player sings, or plays one line on another instrument, and Fifthwheel
+pulls it into tune. It is recorded first and tuned afterwards. The steps are in `voice.py`, the microphone in `microphone.py`,
+and the tuning in `take.py` and `tune.py`.
 
 **Why not live:** tuning needs to hear a few waves of a note before it knows the pitch, and that comes on top of the delay of the sound card. Singers
 notice their own voice late from some 10 to 20 ms on. Afterwards there is time to look ahead, so it also sounds better. A
@@ -763,34 +764,53 @@ live version stays an open question in issue #123.
 1. Hold dial 1, press pad 8 for Effects, then pad 2 for Tuning, and turn dial 1 to an input. It starts at "Off", and each input has the name that the desktop gives it.
    Without an input, pad 13 of Tracks is dark and its card says "Choose an input in Effects".
 2. In Tracks, press pad 13. It waits for the next bar and records while the music plays. Another press ends the take on the nearest bar. A take is at most 16 bars, or as many whole bars as fit in 60 s.
-3. The page says "Tuning", and the take plays from the next time the round begins.
-4. Pad 13 then turns it silent or on. Hold it to record a new take in its place. The old one stays until the new one is tuned.
+3. The page says "Tuning", for one or two seconds, and the take plays from the next time the round begins. The
+   round is the next of 1, 2, 4, 8 or 16 bars, like that of the loop, so a take of 3 bars comes round every 4. If the beat is off, the press of pad 13 starts it, and one bar counts in.
+4. Pad 13 then turns it silent or on, from the next bar. Hold it to record a new take in its place. The old one stays until the new one is tuned.
 
-**What ends a take early:** another mode, a lost MiniLab, the end of the beat, a call, another program that opens a microphone, a stop of the app,
+- **Headphones:** without them the microphone also hears the music, and the tuner needs one clean voice. The page says so where the
+  input is chosen and while a take waits.
+- **All channels of the input are recorded, and the loudest one is used,** because the microphone may be in any socket of an audio interface.
+  If none is ever louder than -50 dB, the page says "Nothing was heard" and the take is not kept.
+- **48 kHz, all the bits that the input gives,** and 24 in the files. PipeWire converts once if the card runs at another rate. **The microphone never changes the rate of the card:**
+  `pw-record` asks for the rate of its file unless told not to, so Fifthwheel tells it not to. Tested with made-up cards at 44.1 and 96 kHz.
+- Every take is made about as loud as the others, so that a quiet microphone needs no dial. The original is not changed.
+
+**What ends a take early:** another mode, another tempo, a lost MiniLab, the end of the beat, a call, another program that opens a microphone, a stop of the app,
 or the input going away. The microphone closes at once, and what was sung is dropped, because a take without its last bars does not fit the round. The card says why. Closing the view does not end it:
 the page's line about the microphone is there in every view.
 
 **How the take stays in time.** The tuned take becomes a small sound font with one sample in it, and the synth plays it as one long
 note. So the voice has the same clock as the drums, goes through the same sequencer and onto the same tape, and is in a recording
 without further work. Tried without a sound card: a take of 60 s loads in 5 ms, and after 58 s it is where it was after 1 s,
-to a hundredth of a millisecond. The alternative, a second player next to the synth, has its own clock and would drift.
+to a hundredth of a millisecond. During a beat at 160 BPM, 12 takes of 60 s loaded in 2 ms, 6 at most, and the sound card missed no block. The alternative, a second player next to the synth, has its own clock and would drift.
 
 - **The start:** what a singer hears comes out of the speakers late, and what they sing goes in late. Both delays are asked from PipeWire
-  at each take, and the take is moved earlier by their sum. So the microphone stays open for that long after the last bar, and at most 0.5 s, or the end would be missing. The 0.1 s before the first bar is kept too, for
+  at each take, with one round of each device's clock, and the take is moved earlier by their sum. On a made-up desktop at 44.1, 48 and 96 kHz, drums that went back in as the voice were 3 to 11 ms late.
+  We put 5 to 10 of these down to the way back in that test. Within a take nothing moved. No real card or Bluetooth was tried. So the microphone stays open for that long after the last bar, and at most 0.5 s, or the end would be missing. The 0.1 s before the first bar is kept too, for
   the dial below. A delay that a device does not say counts as 0. The player can correct what is left with dial 4 of Tuning, 100 ms earlier to 100 ms later. That correction is remembered.
-- **The two clocks** of microphone and speakers may differ when they are two devices. In 60 s that is a few milliseconds. Not corrected.
+- **The two clocks** of microphone and speakers may differ when they are two devices. In 60 s that is a few milliseconds. Not corrected. When more than 15 ms go missing, because the computer is too busy, the take is not kept.
 - **Another tempo:** the take cannot stretch. It falls silent, and the card says "Sung at 92 BPM". Back at that tempo, it plays again.
 - **Another key or style** (this differs from the loop, which is notes): the take is tuned again to the new notes, from the original. More than 3 semitones away from the key it was
-  sung in, it falls silent instead and the card says the key, because a voice moved that far sounds like a cartoon.
+  sung in, it falls silent instead and the card says the key, because a voice moved that far sounds like a cartoon. The 3 is a guess that nobody has judged by ear.
 
 **Which notes it is pulled to,** chosen in Effects:
 
 | Choice | The voice goes to |
 |---|---|
-| Key | The nearest safe note of the style. The first choice |
+| Key | The nearest of the seven notes of the key, see below. The first choice |
 | Chord | The nearest note of the chord that sounds at that moment. In harmony with the band, but less of a melody |
 | Melody | The note that the loop has at that moment, in the octave nearest to the voice. So the player plays the tune on the keys, and sings it afterwards. Where the loop is silent: as in Key |
-| One note | The last key pressed while the choice is on. For a robot or a drone |
+| One note | The last key pressed while the choice is on, in the octave nearest to the voice. As in Key until one is pressed. For a robot or a drone |
+
+**Why not only the safe notes:** they are five or six, and tunes use the others too. On a made-up tune in a major key with the 4th and the 7th, the
+five safe notes put the voice more than 50 cents wrong for 41% of the time, and the seven for 0.4%. In Folk, Rock, Funk and Jazz the safe notes and those of the chords
+are seven together. In Blues and Country they would be 11 and 10, and then hardly any note counts as wrong. So:
+
+- **Blues:** the major scale with a lower third and seventh, which Benward and Saker name for the blues, "in effect substitutions from Dorian mode"
+  ([blues scale](https://en.wikipedia.org/wiki/Blues_scale)).
+- **Country:** the major scale, which holds the major pentatonic of its safe notes. This is our own choice.
+- Each leaves out one safe note that the keys have, the "blue" note: the lower fifth in Blues and the lower third in Country. Sung, it goes to its neighbour.
 
 This is the "mapping track": the loop is the track that says which note the voice gets. What sounded during the take is kept with it, so a later tuning gives the same result.
 
@@ -800,6 +820,14 @@ comes first, because it has to hear one clean voice. For the same reason it does
 The filter against rumble and the softer "s" are always on for a voice and have no control. They come with stage 6d.
 
 **The original is never changed.** Every new setting starts from it.
+
+**Two sounds are ready for each take:** in tune and as it was sung, equally loud. So turning Tuning or all effects off, or on, is heard from the next bar on, without a wait. A
+change of the notes, of the dial to the robot, or of the key needs the tuner again, one or two seconds.
+
+**The tuner is a process of its own** (`python -m fifthwheel.take`). In a thread it held up one wake-up in a hundred by 6 to 9 ms, and once everything for 1.4 s. The process holds up nothing
+and ends with the app, also when the app is killed.
+
+**How well it works,** on made-up voices with a known pitch: the middle of a note is 1.2 cents off after tuning, 2.9 at worst. "Natural" keeps most of the vibrato, and "Robot" hardly any.
 
 ### 4.5 Effects
 
@@ -822,7 +850,7 @@ Designed, not built. A view over any mode (section 3.1).
 
 | Effect | Dials | How |
 |---|---|---|
-| Tuning | 1 input, 2 notes, 3 speed from natural to robot, 4 the start of the take | On the take, in a thread. Never in the sound card's thread |
+| Tuning | 1 input, 2 notes, 3 speed from natural to robot, 4 the start of the take | On the take, in a process of its own (section 4.4). Choosing an input turns it on. Pads 9-14: Natural, In tune, Robot, With the chords, My melody, One-note robot |
 | Reverb | 1 music, 2 voice, 3 size, 4 brightness | FluidSynth's own. The second synth of a recording gets the same settings through the tape. The bass and the kick get little, or it turns to mud |
 | Echo | 1 keys, 2 voice, 3 how many times, 4 length: a half, three quarters or a whole beat | For the keys, softer repeated notes, planned like the beat, so they follow the tempo and are on the tape. For the voice, on the take |
 | Even out | 1 amount | On the take: loud places down, quiet ones up |
@@ -1264,18 +1292,23 @@ rules, timer and code as for Meet apply (`call.js`); only `slack.js` knows Slack
 - **No link opens by itself.** Only a press of pad 4 opens one, with `xdg-open` and without a shell.
   systemd would write the link in its log as the name of the service, so the service gets another name,
   and what the browser prints is thrown away.
-- A recording today holds only what Fifthwheel played (section 4.2). The voice of section 4.4 will be the one exception. It stays on this computer. The server never gives
+- A recording today holds only what Fifthwheel played (section 4.2). The voice of section 4.4 is the one exception. It stays on this computer. The server never gives
   it out, and nothing from the page or the network can start one.
-- **The microphone is recorded only for the voice of section 4.4** (designed, not built), and only when all of this holds:
+- **The microphone is recorded only for the voice of section 4.4**, and only when all of this holds:
   - The player chose an input in Effects since the last start. It is never remembered, and "Off" is the first choice.
   - The player pressed pad 13 for this take. Nothing on the page or from the network can do that.
   - No call is open, as far as the extension or Slack's page says, and no other program is using a microphone. A call that Fifthwheel cannot see
     may be going on there. If either begins during a take, the take ends and is thrown away.
   - The system microphone is not muted. Fifthwheel never unmutes it for a take, but says "Microphone muted. Tap dial 9".
+- **Never another source.** When an input goes away, PipeWire goes on with another one by itself, or with what the speakers play, and that may be a call. In
+  a test it did. So the recording has `node.dont-reconnect`, `node.dont-fallback` and `node.dont-move`, and ends instead. Before anything is kept,
+  Fifthwheel also checks that it is linked to the chosen input, and again after each change of the sound system.
+- **It ends with the app,** also when the app is killed.
+- Dial 9 stays with the microphone of the desktop. An input that only the take uses is not muted or opened by it.
 - **It is open only for a take.** It opens while the take waits for its bar, at most one bar earlier, and for at most 0.5 s after it (section 4.4). What came earlier than 0.1 s before the first bar stays in memory
   and is dropped before anything else is done with it. While it is open, every mode's page and `/guitar` say
   "Recording your voice", and the pad is lit.
-- **The take is in memory** and, for the synth, in a private folder that is emptied at a stop and at the next start. A file in the player's music folder is made only
+- **The take is in memory** and, for the tuner and the synth, in a private folder (`voice`, beside `settings.json`) that is emptied at a stop and at the next start. A file in the player's music folder is made only
   when a recording runs (section 4.2): the jam with the voice in it, and each untouched take that played in it, under the same name with "voice 1", "voice 2" at the end. The page names
   how many. They are the player's files: Fifthwheel never deletes them. A take that was dropped is never written.
 - The server never gives a take out. For each take the log says only that the microphone opened, for how long, and whether the take was kept or why not.

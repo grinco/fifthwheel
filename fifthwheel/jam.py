@@ -93,6 +93,7 @@ class Jam:
         self.beat = 0
         self.busier = False  # the second version of the beat
         self.playing = False
+        self.runs = 0  # how often the beat was started
         self.bass = False  # whether a bass line goes with the beat
         self.drums = True  # whether they are heard. They count in any case
         self.muted = False
@@ -352,6 +353,7 @@ class Jam:
     def start_beat(self, count_in: int = 0) -> None:
         """Also starts the loop, if there is one. The clicks are for playing a new one in time."""
         self.playing = True
+        self.runs += 1
         self.loop.beat_starts()
         self.play_loop()
         self.sound.beat_start(self._pattern, self.bpm, count_in)

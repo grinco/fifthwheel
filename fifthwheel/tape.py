@@ -54,7 +54,8 @@ class Tape:
             note = held.pop((int(channel), VOICE_KEY))
             self._reader.put((now, (name, (channel, file, float(skip) + now - began))))
             self._reader.put((now, note))
-            self._reader.put((now, self._settings[name, channel]))  # for the next one
+            # For the next one. Not at once, or it would still change this one.
+            self._reader.put((now + 1, self._settings[name, channel]))
         return now, [*self._settings.values(), *held.values()], self._reader
 
     def beat(self) -> None:

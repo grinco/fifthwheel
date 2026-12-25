@@ -138,7 +138,7 @@ async def test_effects_over_a_jam_that_goes_on(unused_tcp_port, tmp_path):
         assert [d["number"] for d in state["dials"]] == [*range(1, 9), 16]
         assert state["dials"][0]["label"] == BANDS[0][0]
         await until(lambda: fake.lights == cards(state))
-        assert (fake.lights[1], fake.lights[2]) == ("white", "off")
+        assert (fake.lights[1], fake.lights[2]) == ("white", "blue")  # and Tuning
         assert app.jam.playing and app.jam.ringing and app.recorder.on
         app.link.calls = 1
         state = await page.settle()

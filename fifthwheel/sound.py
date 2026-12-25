@@ -444,6 +444,10 @@ class Synth:
         """Plays the take that this names for each bar. None ends it now."""
         self._voice.follow(ask)
 
+    @property
+    def voice_sounds(self) -> bool:
+        return self._voice.sounds
+
     def bar_at(self, bar: int) -> float | None:
         """When this bar of the drums begins, or began, in ms of the tape's clock."""
         if self._next_step is None:

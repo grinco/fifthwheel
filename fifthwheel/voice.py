@@ -1,0 +1,469 @@
+"""The sung take: when it is recorded, tuned and played, and all that ends it early.
+
+`tick` runs with the pump and moves everything on. The rules about the microphone are in section 7
+of the design, and the steps of a take in section 4.4.
+"""
+
+import logging
+import shutil
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from enum import Enum
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from . import music
+from .beats import BAR
+from .inputs import linked
+from .jam import Jam
+from .loop import LENGTHS
+from .microphone import RATE, Microphone
+from .pads import PadState
+from .tuner import SPARE_MS, Tuner, Wishes
+from .tuning import CHORD, MELODY, ONE, Tuning, key_notes
+from .voice_sound import Part
+
+if TYPE_CHECKING:
+    from .recorder import Recorder
+    from .sound import Synth
+
+log = logging.getLogger(__name__)
+HOLD_SECONDS = 0.5
+MOST_BARS, MOST_SECONDS = 16, 60
+OPENING_MS = 500  # an input needs a moment. With less left, the take waits for the bar after
+TAIL_MS = 500  # the most that the microphone stays open after the last bar
+FARTHEST = 3  # semitones. A guess that nobody judged by ear yet
+CALM_SECONDS = 0.3  # a dial that still turns does not start a tuning each time
+SHOW_SECONDS = 10.0  # how long the card says why a take was not kept
+LOWEST, HIGHEST = 36, 90  # MIDI notes of voices, with room on both sides
+
+
+class Problem(Exception):
+    """Why there can be no take: short for the card, and what to do for the page."""
+
+    def __init__(self, short: str, text: str) -> None:
+        super().__init__(text)
+        self.short, self.text = short, text
+
+
+class State(Enum):
+    NONE = "record"
+    WAITING = "waiting"
+    RECORDING = "recording"
+    CLOSING = "finishing"
+    TUNING = "tuning"
+
+
+Want = tuple[str, float, int | None, int, str]  # all that the sound of a take depends on
+
+
+@dataclass
+class Take:
+    original: str  # the file with what was sung, which never changes
+    begins: int  # the bar
+    bars: int
+    bpm: int
+    home: int
+    run: int  # which start of the beat it was sung to
+    in_loop: int = 0  # how many bars after the first bar of the loop
+    chords: list[tuple[float, set[int]]] = field(default_factory=list)  # from this second on
+    melody: list[tuple[float, float, int]] = field(default_factory=list)  # from, to, and which
+    sung: str = ""  # sound fonts
+    tuned: str = ""
+    made: Want | None = None  # for what
+    waits: bool = True  # for the next round
+
+    @property
+    def period(self) -> int:
+        """It comes round again after 1, 2, 4, 8 or 16 bars, like the loop."""
+        return next(length for length in LENGTHS if length >= self.bars)
+
+
+class Voice:
+    def __init__(
+        self,
+        jam: Jam,
+        synth: "Synth",
+        microphone: Microphone,
+        tuning: Tuning,
+        tuned: Callable[[], bool],  # whether the effect is on
+        folder: Path,  # only for this, and emptied at the start and at the end
+        recorder: "Recorder | None" = None,
+    ) -> None:
+        self.jam, self.synth, self.microphone, self.tuning = jam, synth, microphone, tuning
+        self.recorder, self._tuned = recorder, tuned
+        self.state = State.NONE  # of the new take
+        self.take: Take | None = None  # the one that can be heard
+        self.silent = False
+        self.why: Problem | None = None  # the last take was not kept
+        self._why_until = 0.0
+        self._new: Take | None = None
+        self._ends = 0  # the bar
+        self._look_needed = 0
+        self.looks = 0  # at the audio system. The app counts them
+        self.everything: dict[str, object] | None = None  # what it said, for `linked`
+        self._cleared: Take | None = None
+        self._pressed: float | None = None
+        self._tuner = Tuner()
+        self._making: Want | None = None
+        self._files: tuple[str, str] = "", ""
+        self._want: Want | None = None
+        self._want_since = 0.0
+        self._plays = False
+        self._old: list[Path] = []
+        self._count = 0
+        self._folder = folder
+        shutil.rmtree(folder, ignore_errors=True)
+        folder.mkdir(parents=True, mode=0o700)
+
+    # Pad 13
+
+    def pad(self, down: bool, now: float) -> None:
+        if not down:
+            if self._pressed is not None and self.take:
+                self.silent = not self.silent
+            self._pressed = None
+        elif self.state is State.WAITING:
+            self._forget()
+        elif self.state is State.RECORDING:
+            self._end_take()
+        elif self.state is State.NONE and self.take:
+            self._pressed = now  # a tap silences it, and holding records again
+        elif self.state is State.NONE:
+            self._start(now)
+
+    def _start(self, now: float) -> None:
+        self.why = None
+        if not self.tuning.input:
+            return
+        jam = self.jam
+        if jam.playing:
+            bar = int(max(0, self._place()) // BAR) + 1
+            soon = self.synth.bar_at(bar)
+            if soon is not None and soon - self._clock() < OPENING_MS:
+                bar += 1
+        else:
+            jam.start_beat(count_in=BAR)
+            bar = 0
+        self._new = Take("", bar, 0, jam.bpm, jam.home, jam.runs)
+        self._ends = bar + max(1, min(MOST_BARS, MOST_SECONDS * jam.bpm // (60 * BAR)))
+        self._look_needed = self.looks + 2  # one that began after the press
+        self.state = State.WAITING
+
+    def _end_take(self) -> None:
+        """At the nearest bar, which may have been just before."""
+        assert self._new
+        nearest = round(self._place() / BAR)
+        self._ends = min(self._ends, max(self._new.begins + 1, nearest))
+        self.state = State.CLOSING
+
+    def clear(self) -> None:
+        """Pad 16, held."""
+        if self.take:
+            self._cleared, self.take = self.take, None
+
+    def bring_back(self) -> None:
+        if self._cleared and not self.take:
+            self.take, self._cleared = self._cleared, None
+
+    @property
+    def needs_look(self) -> bool:
+        """At the audio system, before the take goes on."""
+        return self.state is State.WAITING and self.looks < self._look_needed
+
+    @property
+    def can_bring_back(self) -> bool:
+        return self._cleared is not None and self.take is None
+
+    # Time
+
+    def tick(self, now: float, problem: Problem | None) -> bool:
+        """`problem` is why no take may go on now. True when something changed."""
+        before = self.shown
+        if self._pressed is not None and now - self._pressed >= HOLD_SECONDS:
+            self._pressed = None
+            self._start(now)
+        if self.why and now >= self._why_until:
+            self.why = None
+        try:
+            if self.state in (State.WAITING, State.RECORDING, State.CLOSING):
+                self._follow(problem)
+        except Problem as why:
+            self._drop(why, now)
+        self._follow_tuner(now)
+        self._play()
+        self._tidy()
+        return self.shown != before
+
+    @property
+    def shown(self) -> tuple[object, ...]:
+        return self.pad_state(), self.words(), self.tuning.message
+
+    def _follow(self, problem: Problem | None) -> None:
+        """While the new take waits for its bar or is sung."""
+        new, jam, microphone = self._new, self.jam, self.microphone
+        assert new
+        begins, ends = self.synth.bar_at(new.begins), self.synth.bar_at(self._ends)
+        if problem:
+            raise problem
+        if not jam.playing or jam.runs != new.run or begins is None or ends is None:
+            raise Problem("beat ended", "The beat ended")
+        if jam.bpm != new.bpm:
+            raise Problem("tempo changed", "The tempo changed")
+        if not self.tuning.input:
+            raise Problem("input gone", "The input went away")
+        now = self._clock()
+        if not microphone.is_open:
+            bar_ms = 60000 * BAR / new.bpm
+            if self.looks >= self._look_needed and now >= begins - bar_ms:
+                microphone.open(self.tuning.input)
+                self._look_needed = self.looks + 2
+        elif microphone.wrong:
+            raise Problem("microphone", f"Something went wrong: {microphone.wrong}")
+        elif self.looks >= self._look_needed and self.everything:
+            source = linked(self.everything)
+            if source != microphone.input_index and (source is not None or now >= begins):
+                raise Problem("input gone", "The chosen input is not the one that was heard")
+        if self.state is State.WAITING and now >= begins:
+            if not microphone.is_open or not microphone.frames or not self._is_linked():
+                raise Problem("no sound", "The input did not open in time. Try again")
+            self.state = State.RECORDING
+        if self.state is State.RECORDING:
+            self._note_chord(new, (now - begins) / 1000)
+        if self.state is State.RECORDING and now >= ends:
+            self.state = State.CLOSING
+        if self.state is State.CLOSING and now >= ends:
+            microphone.start_at(begins)
+            last = microphone.frame_at(ends + SPARE_MS)
+            if now >= ends + TAIL_MS or (last is not None and microphone.frames >= last):
+                self._cut(new, begins, ends)
+
+    def _is_linked(self) -> bool:
+        found = linked(self.everything) if self.everything else None
+        return found is not None and found == self.microphone.input_index
+
+    def _note_chord(self, new: Take, second: float) -> None:
+        ringing = self.jam.ringing
+        tones = set(ringing.pitch_classes()) if ringing else set()
+        if not new.chords or new.chords[-1][1] != tones:
+            new.chords.append((second, tones))
+
+    def _cut(self, new: Take, begins: float, ends: float) -> None:
+        """The microphone closes. What was sung between the two bars goes to the tuner."""
+        microphone, jam = self.microphone, self.jam
+        first = microphone.frame_at(begins - SPARE_MS)
+        channels = microphone.channels
+        microphone.close()
+        assert first is not None
+        frames = round((ends - begins + 2 * SPARE_MS) * RATE / 1000)
+        heard, first = microphone.between(first, first + frames)
+        new.bars = self._ends - new.begins
+        new.in_loop = new.begins - jam.loop.start // BAR
+        new.melody = self._melody(new)
+        new.original = self._file("wav")
+        self.state = State.TUNING
+        cut = {"channels": channels, "first": first, "frames": frames}
+        self._make(new, {"original": new.original, "cut": cut}, heard)  # type: ignore[typeddict-item]
+        log.info("The take of %d bars goes to the tuner", new.bars)
+
+    def _melody(self, new: Take) -> list[tuple[float, float, int]]:
+        """What the loop played during the take."""
+        jam, second = self.jam, 60 / new.bpm
+        safe = [music.pitch_class(n) for n in jam.style.scale_notes(jam.home)]
+        found = []
+        for half in range(2 * BAR * new.begins, 2 * BAR * self._ends):
+            for note in jam.loop.notes(half, music.pitch_class(jam.home), safe):
+                at = ((half + note.when) / 2 - BAR * new.begins) * second
+                found.append((at, at + note.beats * second, note.key))
+        return sorted(found)
+
+    def _drop(self, why: Problem, now: float) -> None:
+        log.info("The sung take is not kept: %s", why.short)
+        self._forget()
+        self.why, self._why_until = why, now + SHOW_SECONDS
+        self.tuning.message = f"{why.text}. The take was not kept."
+
+    def _forget(self) -> None:
+        self.microphone.forget()
+        self.state, self._new = State.NONE, None
+
+    # Tuning
+
+    def _wanted(self) -> Want:
+        tuning, jam = self.tuning, self.jam
+        note = tuning.note if tuning.choice == ONE else None
+        return tuning.choice, tuning.robot, note, jam.home, jam.style.name
+
+    def _make(self, take: Take, wishes: Wishes, heard: list[bytes] | None = None) -> None:
+        self._making = self._wanted()
+        self._files = self._file("sf2"), self._file("sf2")
+        wishes["sung"], wishes["tuned"] = self._files
+        wishes["spans"], wishes["by"] = self._spans(take), self._by(take)
+        wishes["robot"] = self.tuning.robot
+        self._tuner.start(wishes, heard or [])
+
+    def _follow_tuner(self, now: float) -> None:
+        done, made = self._tuner.result()
+        if done:
+            self.microphone.forget()
+            take = self._new or self.take
+            if self._new and not (made and made["heard"]):
+                nothing = Problem("heard nothing", "Nothing was heard. Check the input in Effects")
+                failed = Problem("not tuned", "It could not be tuned")
+                self._drop(failed if made is None else nothing, now)
+            elif made and take:
+                self._old += [Path(take.sung), Path(take.tuned)] if take.sung else []
+                (take.sung, take.tuned), take.made = self._files, self._making
+                if self._new:
+                    self._replace(take)
+        wanted = self._wanted()
+        if wanted != self._want:
+            self._want, self._want_since = wanted, now
+        take = self.take
+        if not take or self.state is not State.NONE or self._tuner.busy or take.made == wanted:
+            return
+        if now - self._want_since >= CALM_SECONDS and not self._far(take):
+            self._make(take, {"original": take.original})
+
+    def _replace(self, new: Take) -> None:
+        for old in (self.take, self._cleared):
+            self._old += [Path(f) for f in (old.original, old.sung, old.tuned)] if old else []
+        self.take, self._cleared, self._new = new, None, None
+        self.state, self.silent = State.NONE, False
+        self.tuning.message = ""
+        log.info("The sung take is kept")
+
+    def _by(self, take: Take) -> int:
+        """Semitones from the key it was sung in to the key of now, the shorter way."""
+        return (music.pitch_class(self.jam.home) - music.pitch_class(take.home) + 6) % 12 - 6
+
+    def _far(self, take: Take) -> bool:
+        return abs(self._by(take)) > FARTHEST
+
+    def _spans(self, take: Take) -> list[tuple[float, list[int]]]:
+        """From which second on the voice may have which notes."""
+        jam, by, note = self.jam, self._by(take), self.tuning.note
+        key = key_notes(jam.style, jam.home)
+        found = [(0.0, key)]
+        match self.tuning.choice:
+            case choice if choice == CHORD:
+                found += [(at, {(n + by) % 12 for n in tones} or key) for at, tones in take.chords]
+            case choice if choice == MELODY:
+                times = sorted({t for start, end, _ in take.melody for t in (start, end)})
+                for at in times:
+                    tones = {(n + by) % 12 for a, b, n in take.melody if a <= at < b}
+                    found.append((at, tones or key))
+            case choice if choice == ONE and note is not None:
+                found = [(0.0, {note % 12})]
+        spare = SPARE_MS / 1000
+        return [
+            (at + spare if at else 0.0, [n for n in range(LOWEST, HIGHEST) if n % 12 in tones])
+            for at, tones in found
+        ]
+
+    # Playing
+
+    def _play(self) -> None:
+        plays = self._can_play()
+        if plays is not self._plays:
+            self.synth.voice(self._part if plays else None)
+            self._plays = plays
+        if self.recorder and self.recorder.on and self.take and self.synth.voice_sounds:
+            self.recorder.add_voice(Path(self.take.original))
+
+    def _can_play(self) -> bool:
+        take, jam = self.take, self.jam
+        if not take or self.silent or not jam.playing or not take.made:
+            return False
+        singing = self.state in (State.WAITING, State.RECORDING, State.CLOSING)
+        # In another key it is silent until it is moved there.
+        return not singing and take.bpm == jam.bpm and take.made[3] == jam.home
+
+    def _part(self, bar: int) -> Part | None:
+        """What sounds in this bar. It is asked a little before."""
+        take, loop = self.take, self.jam.loop
+        if not take or bar < 0 or not self._can_play():
+            return None
+        starts = take.begins
+        if self.jam.runs != take.run:  # the beat began again, and the loop with its first bar
+            starts = loop.start // BAR + (take.in_loop if loop.layers else 0)
+        place = (bar - starts) % take.period
+        if place >= take.bars or (take.waits and place):
+            return None
+        take.waits = False
+        skip = place * 60000 * BAR / take.bpm + SPARE_MS - self.tuning.later_ms
+        return Part(take.tuned if self._tuned() else take.sung, skip, not place)
+
+    # Files
+
+    def _file(self, kind: str) -> str:
+        self._count += 1
+        return str(self._folder / f"{self._count}.{kind}")
+
+    def _tidy(self) -> None:
+        """Not while a recording may still read them."""
+        if self._old and not (self.recorder and self.recorder.busy):
+            for file in self._old:
+                file.unlink(missing_ok=True)
+            self._old = []
+
+    def close(self) -> None:
+        """For a stop of the app, after the recorder has closed."""
+        self._forget()
+        self._tuner.stop()
+        shutil.rmtree(self._folder, ignore_errors=True)
+
+    # State
+
+    def _clock(self) -> int:
+        return self.synth.tape.clock()
+
+    def _place(self) -> float:
+        """Beats since the first bar."""
+        begins = self.synth.bar_at(0)
+        return (self._clock() - begins) * self.jam.bpm / 60000 if begins is not None else 0.0
+
+    def pad_state(self) -> PadState:
+        """Pad 13 of Tracks."""
+        take, role = self.take, "Voice"
+        if self.why:
+            return PadState("yellow", "Voice: not kept", self.why.short.capitalize())
+        match self.state:
+            case State.WAITING:
+                return PadState("red", role, "Voice: waiting", blink=True)
+            case State.RECORDING:
+                return PadState("red", role, "Voice: recording")
+            case State.CLOSING:
+                return PadState("white", role, "Voice: finishing")
+            case State.TUNING:
+                return PadState("yellow", role, "Voice: tuning")
+        if take:
+            if take.bpm != self.jam.bpm:
+                return PadState("cyan", role, f"Sung at {take.bpm} BPM")
+            if self._far(take):
+                key = music.name(self.jam.style.tonic(take.home))
+                return PadState("cyan", role, f"Sung in {key}")
+            on = not self.silent and self.jam.playing
+            return PadState("white" if on else "cyan", role, f"Voice: {'on' if on else 'silent'}")
+        if not self.tuning.input:
+            return PadState("off", role, "Choose an input in Effects")
+        return PadState("cyan", role, "Voice: record")
+
+    def words(self) -> str:
+        """For the top of every page, as long as the microphone is open or is about to be."""
+        if self.microphone.is_open:
+            return "Recording your voice"
+        return "Your voice is next. Use headphones" if self.state is State.WAITING else ""
+
+    def next(self) -> str:
+        """What the player can do now, for Tracks."""
+        if self.why:
+            return f"{self.why.text}. The take was not kept."
+        match self.state:
+            case State.WAITING:
+                return "Use headphones. Sing when the next bar begins."
+            case State.RECORDING:
+                return "Sing. Press pad 13 at the end of your last bar."
+            case State.TUNING:
+                return "Tuning. It plays when the round begins again."
+        return ""

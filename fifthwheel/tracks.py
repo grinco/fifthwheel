@@ -9,6 +9,7 @@ from .loop import MOST_LAYERS, State
 from .memory import QUIET, Saved, is_number
 from .modes import Mode
 from .pads import PadState
+from .voice import Voice
 
 DRUMS, BASS, REPEAT, LOOP, VOICE, PART, UNDO = 9, 10, 11, 12, 13, 15, 16
 HOLD_SECONDS = 0.5  # a press that lasts longer is no longer a tap
@@ -20,9 +21,12 @@ class Tracks:
     name = "Tracks"
     menu_pad = 5
 
-    def __init__(self, jam: Jam) -> None:
+    def __init__(self, jam: Jam, voice: Voice | None = None) -> None:
         self.jam = jam
+        self.voice = voice  # None on a Mac
         self.dials = {6: Dial("Bass", 0.5, 0, 200), 7: Dial("Loop", 0.7)}
+        if voice:
+            self.dials[8] = Dial("Voice", 0.7)
         self._undo_since: float | None = None  # when pad 16 went down
         self._left = 0  # seconds until it clears, once the pad is held
         for number in self.dials:
@@ -46,6 +50,8 @@ class Tracks:
                 self._undo_since = now
             case Pad(16, False):
                 self._let_go(now)
+            case Pad(13, down) if self.voice:
+                self.voice.pad(down, now)
             case Pad(9 | 10 | 11 | 12 | 13 | 15):
                 pass
             case DialAt(number, position) if number in self.dials:
@@ -60,13 +66,15 @@ class Tracks:
 
     def tick(self, now: float) -> bool:
         """Counts while pad 16 is held, and clears when the time is up."""
-        if self._undo_since is None or not self.jam.loop.can_undo:
+        if self._undo_since is None or not (self.jam.loop.can_undo or self._sung):
             return False
         before, held = self._left, now - self._undo_since
         self._left = 0 if held < HOLD_SECONDS else 2 if held < CLEAR_SECONDS / 2 else 1
         if held >= CLEAR_SECONDS:
             self._undo_since, self._left = None, 0
             self.jam.loop.clear(self.jam.place)
+            if self.voice:
+                self.voice.clear()
             self.jam.play_loop(removed=True)
         return self._left != before
 
@@ -89,6 +97,8 @@ class Tracks:
     def _let_go(self, now: float) -> None:
         since, self._undo_since, self._left = self._undo_since, None, 0
         if since is not None and now - since < HOLD_SECONDS:
+            if self.voice:
+                self.voice.bring_back()
             self.jam.loop.undo(self.jam.place)
             self.jam.play_loop(removed=True)
 
@@ -110,6 +120,10 @@ class Tracks:
 
     # State
 
+    @property
+    def _sung(self) -> bool:
+        return self.voice is not None and self.voice.take is not None
+
     def pads(self) -> dict[int, PadState]:
         jam, loop = self.jam, self.jam.loop
         state = loop.state
@@ -121,7 +135,7 @@ class Tracks:
                 "cyan" if self._silent else COLOURS.get(state, "red"), "Loop", self._loop_card(),
                 blink=loop.waits,
             ),
-            VOICE: PadState("off", "Not built yet", "Voice: later"),
+            VOICE: self.voice.pad_state() if self.voice else PadState("off", "Voice", "Not on a Mac"),
             PART: PadState("off", "Not built yet", "Chorus: later"),
             UNDO: self._undo_card(),
         }  # fmt: skip
@@ -138,13 +152,22 @@ class Tracks:
     def _undo_card(self) -> PadState:
         loop = self.jam.loop
         if self._left:
-            return PadState("red", "Loop", f"Clear loop in {self._left}")
+            what = (
+                "loop and voice"
+                if loop.can_undo and self._sung
+                else "voice"
+                if self._sung
+                else "loop"
+            )
+            return PadState("red", "Clear", f"Clear {what} in {self._left}")
         if loop.can_bring_back:
             return PadState("cyan", "Loop", "Bring back")
         if loop.can_undo:
             layer = min(MOST_LAYERS, len(loop.layers) + (loop.state is State.LAYER))
             return PadState("cyan", "Loop", f"Undo layer {layer}" if layer > 1 else "Undo loop")
-        return PadState("off", "Loop", "Nothing to undo")
+        if self.voice and self.voice.can_bring_back:
+            return PadState("cyan", "Voice", "Bring back")
+        return PadState("off", "Loop", "Hold: clear voice" if self._sung else "Nothing to undo")
 
     def view(self) -> dict[str, object]:
         jam, loop = self.jam, self.jam.loop
@@ -160,6 +183,7 @@ class Tracks:
                 {"pad": BASS, "name": "Bass", "state": self._bass_words()},
                 {"pad": REPEAT, "name": "Chords", "state": chords},
                 {"pad": LOOP, "name": "Loop", "state": self._loop_card().removeprefix("Loop: ")},
+                *self._voice_track(),
             ],
             "loop": {
                 "size": size,
@@ -172,6 +196,12 @@ class Tracks:
             "dials": self._dial_view(),
         }
 
+    def _voice_track(self) -> list[dict[str, object]]:
+        if not self.voice:
+            return []
+        state = self.voice.pad_state().label.removeprefix("Voice: ")
+        return [{"pad": VOICE, "name": "Voice", "state": state}]
+
     def _bass_words(self) -> str:
         if not self.jam.bass:
             return "off"
@@ -180,7 +210,9 @@ class Tracks:
         return "playing" if self.jam.ringing else "waiting for a chord"
 
     def _next(self) -> str:
-        """What the player can do now with the loop."""
+        """What the player can do now."""
+        if self.voice and (first := self.voice.next()):
+            return first
         loop = self.jam.loop
         if self._silent:
             return "Press pad 14 to hear the loop."
@@ -210,7 +242,11 @@ class Tracks:
             {"number": number, "label": dial.label, "value": dial.value, "text": f"{dial.number}%"}
             for number, dial in self.dials.items()
         ]
-        return [*view, {"number": 8, "label": "Free", "value": 0.0, "text": "Not used"}]
+        return (
+            view
+            if self.voice
+            else [*view, {"number": 8, "label": "Free", "value": 0.0, "text": "Not used"}]
+        )
 
 
 def switch(name: str, on: bool) -> PadState:
