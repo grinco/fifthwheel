@@ -797,8 +797,8 @@ style and all dials are shared. A voice for each part comes when section 4.4 is 
   10 minutes, every chord and note of the loop is on its beat to the millisecond.
 - **Loudness, measured** and weighted for the ear: chords are 2.0 dB louder, 2.1 with half a reverb. A beat is 2.0 dB louder on average, 0.3 at the least (some hits are at the most that
   MIDI has) and 2.9 at the most. The busier beat of the chorus is 1.4 to 4.1 dB above the simple one of the verse.
-- **Clipping, measured** with every volume at full and the top volume of 0.44, 1920 renders of a chorus: without a loop none clips, and the loudest is at 0.92 of full scale. With eight layers 26 of 960 clip, up to 1.06.
-  The same renders of a verse reach 0.97. So the top volume has to go down to 0.41, by 0.6 dB. That waits until voice and parts are in one branch.
+- **Clipping, measured** with every volume, reverb and echo at full, a bass, eight layers and three organ keys: of 4608 renders of a chorus (every beat, six keys) one clips, at 1.02 of full scale with the
+  top volume of 0.39. At 0.38 it would be 0.99. That is settled when voice and parts are in one branch. Without a loop or effects a chorus reaches 0.81, and a verse 0.69.
 
   | Style | Ready-made round of the chorus, one bar each, in C | Source |
   |---|---|---|
