@@ -1,9 +1,22 @@
-// The view Effects: the equaliser's curve. Its pads and dials are drawn by app.js.
+// The view Effects: the equaliser's curve, or what another effect does. Its pads and dials are drawn by app.js.
 "use strict";
+
+function effectsTitle(state) {
+  const failed = state.on && state.all_on && state.failed;
+  const heard = state.on && state.all_on && !failed;
+  const pad = state.pad ?? 1;
+  const hint = failed ? "You hear the normal sound." : heard ? `Pad ${pad} turns it off, to compare.`
+    : `You hear the normal sound. Pad ${state.all_on ? pad : 7} turns ${state.all_on ? "it" : "all effects"} on.`;
+  return el("div", "effects-title", el("h1", "", state.effect), el("strong", heard ? "effects-on" : "effects-off", failed ? "Does not work" : heard ? "On" : state.on ? "On, but all effects are off" : "Off"), el("strong", "", state.curve_name), el("span", "", hint), el("span", "effects-back", "Back: hold dial 1, then pad 8"));
+}
 
 const CURVE = { left: 80, right: 1190, top: 10, bottom: 300, most: 18 }; // dB at the top
 
 function drawEffects(root, state) {
+  if (!state.bands) {
+    root.replaceChildren(effectsTitle(state), el("p", "effects-about", state.about), el("p", "", state.path), el("p", "", state.message));
+    return;
+  }
   const { left, right, top, bottom, most } = CURVE;
   const x = (at) => left + at * (right - left);
   const y = (gain) => (top + bottom) / 2 - (Math.max(-most, Math.min(most, gain)) / most) * ((bottom - top) / 2);
@@ -22,10 +35,8 @@ function drawEffects(root, state) {
     svg("circle", { cx: x(band.at), cy: y(band.gain), r: 11, fill: band.gain ? "#f8f3ff" : "#231a2e", stroke: "#f8f3ff", "stroke-width": 3 }),
     svg("text", { x: x(band.at), y: 324, class: "chart-name" }, `${i + 1} ${band.name}`),
     svg("text", { x: x(band.at), y: 348, class: "chart-hertz" }, band.hertz)));
-  const hint = failed ? "You hear the normal sound." : heard ? "Pad 1 turns it off, to compare."
-    : `You hear the normal sound. Pad ${state.all_on ? 1 : 7} turns ${state.all_on ? "it" : "all effects"} on.`;
   root.replaceChildren(
-    el("div", "effects-title", el("h1", "", state.effect), el("strong", heard ? "effects-on" : "effects-off", failed ? "Does not work" : heard ? "On" : state.on ? "On, but all effects are off" : "Off"), el("strong", "", state.curve_name), el("span", "", hint), el("span", "effects-back", "Back: hold dial 1, then pad 8")),
+    effectsTitle(state),
     chart,
     el("p", failed ? "effects-failed" : "", failed ? state.state : state.message));
 }

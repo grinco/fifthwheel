@@ -123,6 +123,21 @@ The files are in the folder **Fifthwheel inside your Music folder**. Each is nam
 - **It ends by itself after 60 minutes,** or when the disk is almost full. The page then says so. One minute takes
   about 12 MB and a full hour 690 MB, so delete the files you do not need.
 
+### Add a room or an echo
+
+Hold dial 1 until the menu shows, then press pad 8, "Effects". What you play goes on. The same pad brings Jam back.
+
+1. Press pad 3 for **Reverb**, the sound of a room, or pad 4 for **Echo**, which repeats each key more softly.
+2. Press the same pad again to turn it on, and once more to turn it off and compare.
+3. Pads 9-16 have ready-made settings, such as "Small room" and "Big hall". Or turn dials 1-4. The page names them.
+
+- **Pad 7 turns all effects off** and on again. Off is exactly the sound without them, and keeps your settings.
+- **Reverb** changes the keys and chords. The drums get a little, and the bass nothing extra, so that it stays clear.
+- **Echo** follows the tempo of the beat. It repeats only the keys. After a turn of the tempo, the next key has the new time.
+- **Even out and Warmth,** pads 5 and 6, "Only the voice" and the Voice dial are for a recorded voice. Fifthwheel cannot record one yet, so they change nothing now.
+- **A recording has the reverb and the echo too.**
+- Nothing gets louder: with an effect on, the keys are turned down a little to make up for it.
+
 ### All controls in Jam
 
 | Control | Does |
@@ -244,9 +259,9 @@ The next time Fifthwheel starts, these are as you left them:
 
 - **Jam:** key, style, beat and its version, tempo, instrument, sticky or held chords, bass on or off, and the other dials.
 - **Lessons:** the song, the step, your own tempo, and the ticks.
+- **Effects:** which are on, their settings, your own two curves of the equaliser, and the switch for all effects.
 - **Focus timer:** the minutes of focus and break. It never starts by itself.
 - **Meeting timer:** how many minutes before the end it warns.
-- **Equaliser:** on or off, the eight bands, your own two curves, and the switch for all effects.
 - **Fifthwheel's own volume,** dial 16.
 
 It always starts in Jam, with nothing playing and Fifthwheel not muted. A volume below 20% starts at 20%, so
@@ -287,7 +302,7 @@ It makes the bass, the voices or the highs of everything you hear louder or soft
 Fifthwheel itself. It works on the speakers or headset in use, on Linux only. Others in a call never hear it, and it never touches your microphone.
 
 1. Hold dial 1 until the menu shows, then press pad 8, "Effects". What you play goes on.
-2. Press pad 1 to turn the equaliser on. Press it again to turn it off.
+2. If the page shows another effect, press pad 1 to come to the equaliser. Then pad 1 turns it on and off.
 3. Pick a curve on pads 9-14, or turn dials 1-8.
 4. To go back, hold dial 1 and press pad 8 again. The equaliser stays on.
 
@@ -302,6 +317,8 @@ Fifthwheel itself. It works on the speakers or headset in use, on Linux only. Ot
 - **Louder bands make the rest softer.** That way nothing gets louder by itself. Turn up dial 10 if it is too soft.
 - **The top of the page says "Equaliser on"** in every mode.
 - **Another headset or speaker** gets the same curve. The sound stops for a moment when it changes, and when you turn the equaliser on or off.
+- **At very high sample rates** (192 kHz and more) the equaliser adds a little noise. Off adds none.
+- **Virtual surround and other effects of your system:** the equaliser cannot work on such a sound device, and says so.
 - **A call closes the view,** so that the pads are the call's. The equaliser stays on.
 - **The normal sound comes back** when Fifthwheel stops, also after a crash.
 
@@ -522,7 +539,7 @@ press pad 8), or in a call in Meet or Slack. Fifthwheel knows about those only w
 | A chord does not stop | Press its pad again. To have chords stop when you let go, tap dial 1 |
 | No sound at all | Turn up dials 16 and 10, and check that neither is muted. |
 | On a Mac, another instrument sounds too | Quit GarageBand. It hears the MiniLab as well |
-| "Equaliser does not work" | The sound is normal meanwhile. Open Effects to read the reason. It needs PipeWire 1.4 and WirePlumber 0.5, or newer |
+| "Equaliser does not work" | The sound is normal meanwhile. Open Effects to read the reason. It may need PipeWire 1.4 and WirePlumber 0.5, or newer, or another sound device |
 | "Calendar not available" | Fifthwheel tries again by itself, after 1 to 30 minutes. If it stays, copy [the address](#the-next-meeting) again |
 | "Not on a Mac" on a dial or pad | That control [does nothing on a Mac](../README.md#on-a-mac) |
 | Spotify or a game is very quiet after a call | It comes back 15 seconds after the call, or a minute if Chrome or its extension stopped. If the app was closed, start Fifthwheel and play something in it |

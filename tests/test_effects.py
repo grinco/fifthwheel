@@ -164,10 +164,15 @@ async def test_a_call_closes_effects_also_when_it_does_not_change_the_mode(unuse
 
 
 @pytest.mark.parametrize("mac", [False, True])
-async def test_a_mac_has_no_effects_yet(unused_tcp_port, monkeypatch, mac):
+async def test_a_mac_has_only_the_effects_that_need_nothing_from_linux(
+    unused_tcp_port, monkeypatch, mac
+):
     monkeypatch.setattr(system, "MAC", mac)
     async with running(unused_tcp_port) as (app, _):
-        assert bool(app.modes.views) is not mac
+        (effects,) = app.modes.views
+        choices = [n for n in range(1, 7) if effects.pads()[n].label]
+        assert choices == ([3, 4] if mac else [1, 3, 4, 5, 6])
+        assert effects.view()["effect"] == ("Reverb" if mac else "Equaliser")
 
 
 def test_the_master_switch_keeps_every_setting():
@@ -201,6 +206,9 @@ async def test_what_cannot_work_is_named_and_the_sound_stays(desktop, unused_tcp
         await page.shows(lambda state: state["effects"] == "Equaliser does not work")
         assert app.effects.equaliser.state == NEEDS
         assert app.effects.pads()[1].label == "Does not work"
+        app.effects.handle(Pad(3, True), 0)  # also while another effect is chosen
+        assert app.effects.pads()[1].role == "Does not work"
+        app.effects.handle(Pad(1, True), 0)
         assert EQUALISER not in desktop.run("pw-link", "-o", "-i")
         app.effects.handle(Pad(1, True), 0)
         await page.shows(lambda state: state["effects"] == "")

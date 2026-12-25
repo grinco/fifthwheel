@@ -12,3 +12,4 @@
 #effects .chart-side { text-anchor: end; dominant-baseline: central; font-size: 14px; fill: var(--soft); }
 #effects .chart-hertz { font-size: 15px; fill: var(--soft); }
 #effects p.effects-failed { padding: 6px 14px; border-radius: 8px; background: var(--yellow); color: var(--ink); font-weight: 700; }
+#effects .effects-about { margin-top: 24px; font-size: 34px; line-height: 1.25; }
