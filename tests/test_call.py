@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from fifthwheel import call as call_module
+from fifthwheel import system as computer
 from fifthwheel.audio import MIC, OTHERS, Audio, Target
 from fifthwheel.call import Call, marker, mute_if_left_open, watch_camera
 from fifthwheel.device import LIGHT_VALUES, Click, Key, Pad

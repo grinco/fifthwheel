@@ -16,6 +16,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Protocol
 
+from . import system
 from .audio import MIC, Audio, Desktop
 from .device import Event, Pad
 from .mixer import Mixer
