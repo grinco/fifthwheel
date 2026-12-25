@@ -1622,16 +1622,17 @@ rules, timer and code as for Meet apply (`call.js`); only `slack.js` knows Slack
 Issue #161. A tablet as a music stand needs the pages in the home network. `tablet = true` in `config.toml` turns that on. It is off
 otherwise, also when the file cannot be read.
 
-- **A server of its own** (`tablet.py`) listens on the next port, 8766. It has only the two pages, their files and their state.
+- **A server of its own** (`tablet.py`) listens on the port after the first one's, so usually on 8766. It has only the two pages, their files and their state.
   The addresses of the extension and of the Claude Code sessions are not in it, so no mistake in a check can open them. The
   first server still listens on 127.0.0.1 only.
 - **Only to look at.** Whatever a page sends is ignored, as on this computer.
 - **Only the music.** `public()` names what goes out: in Jam and Lessons the mode's own view, dials and pads, whether
-  the MiniLab is connected and whether a recording is being made. Something new on the page stays here until it is added there. In other modes the
+  the MiniLab is connected and whether a recording is being made. Something new on the page stays here until it is added there, and a test
+  fails when the view of Jam or Lessons gets a new part, so that somebody decides. In other modes the
   tablet only hears "not in Jam or Lessons", because "Call" would say that the player is in one. The mixer and the views Tracks and
   Effects can name apps and microphones, so they are left out too.
 - **A secret in the address,** 128 random bits. Any other address gets a 404. It is kept in the data folder in a file that only the
-  player can read, so the tablet can keep a bookmark. To make a new one, delete `tablet-address` there and start again.
+  player can read (if others can, a new one is made), so the tablet can keep a bookmark. To make a new one, delete `tablet-address` there and start again.
 - **The address is shown only on `/tablet`** of this computer, with a QR code (made by `segno`, here). It is not on the main page and not in
   the log, because the screen may be shared.
 - **Names are refused:** `Host` must be the number and port of the connection itself. A web page elsewhere that points its own name at this

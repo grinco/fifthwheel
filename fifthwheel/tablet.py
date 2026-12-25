@@ -21,7 +21,7 @@ import segno
 from aiohttp import web
 
 from .pads import PadState
-from .server import FILES, HEADERS, STATIC, Display
+from .server import HEADERS, STATIC, Display
 
 log = logging.getLogger(__name__)
 SECRET_FILE = "tablet-address"
@@ -29,8 +29,19 @@ MOST_PAGES = 8  # open at the same time
 MODES = ("Jam", "Lessons")
 AWAY: dict[str, object] = {"mode": "", "away": True}
 OWN_HEADERS = {**HEADERS, "Referrer-Policy": "no-referrer"}
-# To install the page as an app is only for this computer: the manifest has the wrong address.
-PAGES = {path[1:]: file for path, file in FILES.items() if path != "/app.webmanifest"}
+# Named one by one, so that a new file of the page stays on this computer until it is added here.
+PAGES = {
+    "": "index.html",
+    "guitar": "guitar.html",
+    **{
+        name: name
+        for name in (
+            "guitar.css", "guitar.js", "style.css", "shared.js", "fit.js", "jam.js", "lessons.js",
+            "call.js", "call.css", "code.js", "effects.js", "effects.css", "tracks.js", "tracks.css",
+            "app.js", "icon.svg", "apple-touch-icon.png",
+        )
+    },
+}  # fmt: skip
 
 
 def public(
@@ -59,7 +70,8 @@ def own_secret(file: Path) -> str:
     """The same after each start, so that the tablet can keep the page as a bookmark."""
     try:
         old = file.read_text(encoding="ascii")
-        if re.fullmatch(r"[\w-]{22,}", old):
+        others = file.stat().st_mode & 0o077  # then somebody else may know it
+        if re.fullmatch(r"[\w-]{22,}", old) and not others:
             return old
     except (OSError, ValueError):
         pass

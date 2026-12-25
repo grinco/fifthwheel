@@ -37,7 +37,7 @@ function draw(state) {
   document.documentElement.style.setProperty("--brightness", state.brightness ?? 1);
   setStatus(state.connected ? "MiniLab connected" : "MiniLab not found. Plug it in.", !state.connected);
   // A tablet gets only the music, so all the rest may be missing.
-  const { mic, camera, timer, warnings = [] } = state.call ?? {};
+  const { mic, camera, timer = "", warnings = [] } = state.call ?? {};
   $("call-time").textContent = timer;
   $("mic").textContent = mic && `Mic ${mic}`;
   $("mic").className = { live: "green", muted: "red", unknown: "off" }[mic] ?? "";

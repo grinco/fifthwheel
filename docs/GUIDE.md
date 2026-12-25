@@ -346,7 +346,7 @@ In Lessons it shows the chords of the song, and the bass line of Practice as a t
 The tablet shows Jam and Lessons, and nothing about calls, Claude Code or other apps. It cannot change anything. For the main page
 instead of the one for guitar and bass, remove `guitar` from the end of the address. Whoever has the address can look, so do not show
 the QR code in a call, and leave this off in a network of strangers.
-If the tablet finds nothing, a firewall may block port 8766.
+If the tablet finds nothing, a firewall may block its port, the number after the `:` in the address.
 
 With a real bass player, turn off [the bass](#add-a-bass) of Fifthwheel, in Practice with pad 16. This page says "with bass" while it is on.
 

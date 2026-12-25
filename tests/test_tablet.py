@@ -2,17 +2,21 @@
 
 import asyncio
 import json
+import re
 import stat
 import time
 
 import aiohttp
 import pytest
+from helpers import FakeSound
 from test_app import running, until
 from test_extension import Tab, chrome_command, started_chrome
 
 from fifthwheel import tablet
 from fifthwheel.apps import on_tablet
 from fifthwheel.device import Pad
+from fifthwheel.jam import Jam
+from fifthwheel.lessons import Lessons
 from fifthwheel.pads import PadState
 from fifthwheel.tablet import AWAY, SECRET_FILE, Tablet, own_secret
 
@@ -117,6 +121,28 @@ async def test_this_computer_alone_hears_what_is_private(open_app, monkeypatch):
     }  # fmt: skip
 
 
+def test_whatever_is_new_in_a_music_view_needs_a_decision():
+    """These go to the network as they are. Add a name only if everybody there may see it."""
+    jam = Jam(FakeSound())
+    assert set(jam.view()) == {
+        "home", "style", "wheel", "chord", "repeat", "chord_mode", "guitar", "bass", "bass_line",
+        "drums", "guitarist", "scale", "scale_name", "keys", "beat", "dials",
+    }  # fmt: skip
+    assert set(Lessons(jam.sound, jam.dials).view()) == {
+        "song", "mistakes", "steps", "chords", "say", "hint", "feedback", "count", "keys", "practising", "stand", "dials",
+    }  # fmt: skip
+
+
+async def test_every_file_of_the_pages_is_there(open_app):
+    _app, base, secret = open_app
+    async with aiohttp.ClientSession() as session:
+        for page in ("", "guitar"):
+            async with session.get(f"{base}/{secret}/{page}") as answer:
+                files = re.findall(r'(?:src|href)="([^"]+)"', await answer.text())
+            for file in set(files) - {"app.webmanifest", "tablet"}:  # only for this computer
+                assert await status(session, f"{base}/{secret}/{file}") == 200, file
+
+
 async def test_the_page_says_how_many_look(open_app):
     app, base, secret = open_app
     assert app.view()["network"] == "Open to your network: 0 pages"
@@ -176,8 +202,10 @@ def test_the_secret_stays_and_nobody_else_can_read_it(tmp_path):
     first = own_secret(file)
     assert len(first) >= 22 and own_secret(file) == first
     assert stat.S_IMODE(file.stat().st_mode) == 0o600
+    file.chmod(0o644)  # others could read it, so it is no secret any more
+    opened, first = first, own_secret(file)
+    assert first != opened and stat.S_IMODE(file.stat().st_mode) == 0o600
     file.write_text("short")
-    file.chmod(0o644)
     second = own_secret(file)
     assert second not in ("short", first)
     assert stat.S_IMODE(file.stat().st_mode) == 0o600
@@ -219,6 +247,7 @@ async def test_the_pages_work_in_a_browser_from_there(open_app, tmp_path):
         assert await shows("guitar", 'document.getElementById("chord").textContent === "G"')
         assert await shows("", 'document.querySelectorAll("#pads .pad.white").length === 1')
         assert await tab.run('document.getElementById("mic").textContent') == ""
+        assert await tab.run('document.getElementById("call-time").textContent') == ""
         app.modes.change(app.call)
         app._refresh()
         away = 'document.getElementById("message-title").textContent === "Not in Jam or Lessons"'
