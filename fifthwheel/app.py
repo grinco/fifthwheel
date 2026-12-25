@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-from . import system
+from . import service, service_mac, system
 from .apps import auto_call_mode, config_file, describe, load
 from .audio import MIC, Audio, Target
 from .call import DATA, Call, mute_if_left_open, watch_camera
@@ -23,7 +23,6 @@ from .mixer import OWN, SHOW_SECONDS, Mixer
 from .modes import Mode, Modes
 from .pads import PadState
 from .server import Display
-from .service import install, remove
 from .sessions import Report
 from .setup import cannot_start, setup
 
@@ -338,14 +337,13 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     if system.MAC and options.apps:
         sys.exit("--apps works on Linux only. On a Mac, dials 9-15 do nothing.")
-    if system.MAC and (options.install_service or options.remove_service):
-        sys.exit("The login service works on Linux only. On a Mac, start Fifthwheel in a terminal.")
     if options.apps:
         audio = Audio(apps=load(config_file()))
         print(describe(asyncio.run(audio.playing()), audio.apps))
         return
     if options.install_service or options.remove_service:
-        print(install() if options.install_service else remove())
+        login = service_mac if system.MAC else service
+        print(login.install() if options.install_service else login.remove())
         return
     if options.setup:
         sys.exit(0 if setup() else 1)

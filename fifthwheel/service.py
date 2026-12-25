@@ -44,16 +44,21 @@ def unit_file() -> Path:
     return Path(folder) / "systemd/user" / NAME
 
 
+def program() -> Path:
+    path = Path(sys.executable).with_name("fifthwheel")
+    if not path.exists():
+        sys.exit(
+            f"There is no {path} to start. Run this with the installed `fifthwheel`, or `uv run fifthwheel`."
+        )
+    return path
+
+
 def install() -> str:
     """Returns what to tell the player. It does not start the service: one may be running."""
-    program = Path(sys.executable).with_name("fifthwheel")
-    if not program.exists():
-        sys.exit(
-            f"There is no {program} to start. Run this with the installed `fifthwheel`, or `uv run fifthwheel`."
-        )
+    content = unit(program(), Path(sys.executable))
     path = unit_file()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(unit(program, Path(sys.executable)))
+    path.write_text(content)
     _systemctl("daemon-reload")
     _systemctl("enable", NAME)
     return (

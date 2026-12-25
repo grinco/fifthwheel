@@ -1,5 +1,7 @@
-"""Nothing here reaches the real systemd: `systemctl` is a stand-in that writes down its orders."""
+"""Nothing here reaches the real systemd or launchd: stand-ins write down their orders."""
 
+import os
+import plistlib
 import shutil
 import subprocess
 import sys
@@ -8,6 +10,7 @@ import pytest
 
 from fifthwheel import app, system
 from fifthwheel.service import unit
+from fifthwheel.service_mac import LABEL
 
 
 def make_program(path, text="#!/bin/sh\n"):
@@ -19,12 +22,15 @@ def make_program(path, text="#!/bin/sh\n"):
 
 @pytest.fixture
 def run(tmp_path, monkeypatch, capsys):
-    """Runs `fifthwheel` with these options, and returns what it told systemctl and the player."""
+    """Runs `fifthwheel` with this option. Returns its orders and what it told the player."""
     orders = tmp_path / "orders"
-    make_program(tmp_path / "bin/systemctl", f'#!/bin/sh\necho "$@" >> "{orders}"\n')
+    for name in ("systemctl", "launchctl"):
+        make_program(tmp_path / "bin" / name, f'#!/bin/sh\necho "$@" >> "{orders}"\n')
     make_program(tmp_path / "venv/fifthwheel")
     monkeypatch.setenv("PATH", str(tmp_path / "bin"))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(system, "MAC", False)
     monkeypatch.setattr(sys, "executable", str(tmp_path / "venv/python"))
 
     def run(option):
@@ -90,9 +96,44 @@ def test_systemd_accepts_the_unit(tmp_path, folder):
     assert result.returncode == 0, result.stderr
 
 
-@pytest.mark.parametrize("option", ["--install-service", "--remove-service", "--apps"])
-def test_a_mac_refuses_what_needs_linux(run, tmp_path, monkeypatch, option):
+@pytest.fixture
+def mac(monkeypatch, run):
     monkeypatch.setattr(system, "MAC", True)
+
+
+def test_install_and_remove_on_a_mac(mac, run, tmp_path):
+    path = tmp_path / f"home/Library/LaunchAgents/{LABEL}.plist"
+    agent = f"gui/{os.getuid()}/{LABEL}"
+    orders, said = run("--install-service")
+    assert orders == []  # not started
+    assert f'launchctl bootstrap gui/{os.getuid()} "{path}"' in said
+    settings = plistlib.loads(path.read_bytes())
+    assert settings["ProgramArguments"] == [str(tmp_path / "venv/fifthwheel")]
+    assert settings["KeepAlive"] == {"SuccessfulExit": False}
+    orders, said = run("--remove-service")
+    assert orders == [f"print {agent}", f"bootout {agent}"]
+    assert "Stopped" in said and not path.exists()
+
+
+def test_remove_on_a_mac_when_it_is_not_loaded(mac, run, tmp_path):
+    make_program(tmp_path / "bin/launchctl", "#!/bin/sh\nexit 113\n")
+    run("--install-service")
+    assert "removed" in run("--remove-service")[1]
+    assert "Nothing to remove" in run("--remove-service")[1]
+
+
+def test_a_mac_says_when_it_could_not_stop(mac, run, tmp_path):
+    make_program(tmp_path / "bin/launchctl", '#!/bin/sh\n[ "$1" = print ]\n')
+    assert "until you log out" in run("--remove-service")[1]
+
+
+def test_install_on_a_mac_without_the_program_changes_nothing(mac, run, tmp_path):
+    (tmp_path / "venv/fifthwheel").unlink()
+    with pytest.raises(SystemExit, match="There is no"):
+        run("--install-service")
+    assert not (tmp_path / "home").exists()
+
+
+def test_a_mac_refuses_what_needs_linux(mac, run):
     with pytest.raises(SystemExit, match="Linux only"):
-        run(option)
-    assert not (tmp_path / "config").exists()
+        run("--apps")

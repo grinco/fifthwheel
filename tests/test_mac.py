@@ -1,18 +1,21 @@
 """The real program on a real Mac, with a made-up MiniLab. conftest.py leaves it out elsewhere."""
 
 import asyncio
+import contextlib
 import os
 import re
 import signal
+import socket
 import subprocess
 import sys
 from pathlib import Path
 
 import aiohttp
+import pytest
 from test_app import DIAL_9_DOWN, DIAL_9_UP, FakeMiniLab, cards, open_page, until
 
 from fifthwheel import sound
-from fifthwheel.service import unit_file
+from fifthwheel.service_mac import LABEL, agent_file
 
 PROGRAM = Path(sys.executable).with_name("fifthwheel")
 
@@ -87,9 +90,42 @@ async def test_coreaudio_asks_for_sound():
         synth.close()
 
 
-def test_the_login_service_is_refused():
-    for option in ("--install-service", "--remove-service", "--apps"):
-        result = subprocess.run([PROGRAM, option], capture_output=True, text=True, check=False)
-        assert result.returncode == 1
-        assert "Linux only" in result.stderr
-    assert not unit_file().exists()
+def test_apps_is_refused():
+    result = subprocess.run([PROGRAM, "--apps"], capture_output=True, text=True, check=False)
+    assert result.returncode == 1
+    assert "Linux only" in result.stderr
+
+
+def run(*command):
+    return subprocess.run(command, capture_output=True, text=True, check=False)
+
+
+@pytest.mark.skipif(not os.environ.get("CI"), reason="it changes what starts after a login")
+async def test_launchd_starts_it_again_after_a_crash_but_not_after_quit():
+    def number():
+        """Of the running process, or None."""
+        found = re.search(r"^\tpid = (\d+)", run("launchctl", "print", agent).stdout, re.MULTILINE)
+        return int(found[1]) if found else None
+
+    def answers():
+        with contextlib.suppress(OSError), socket.create_connection(("127.0.0.1", 8765), 1):
+            return True
+
+    agent = f"gui/{os.getuid()}/{LABEL}"
+    assert run(PROGRAM, "--install-service").returncode == 0
+    try:
+        started = run("launchctl", "bootstrap", f"gui/{os.getuid()}", str(agent_file()))
+        assert started.returncode == 0, started.stderr
+        await until(answers, 20)
+        first = number()
+        os.kill(first, signal.SIGKILL)
+        await until(lambda: number() not in (None, first) and answers(), 25)
+        os.kill(number(), signal.SIGINT)  # what Quit does
+        await until(lambda: number() is None, 10)
+        await asyncio.sleep(12)  # longer than launchd waits between two starts
+        assert number() is None
+    finally:
+        removed = run(PROGRAM, "--remove-service")
+    assert "Stopped" in removed.stdout
+    assert not agent_file().exists()
+    assert run("launchctl", "print", agent).returncode

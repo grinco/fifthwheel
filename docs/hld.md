@@ -85,10 +85,13 @@ MiniLab  <── MIDI ──>  Fifthwheel  ── notes ──>  FluidSynth ─�
   that names this command.
 - **On a Mac** the same command starts Jam and Lessons, and Linux comes first. FluidSynth, from
   Homebrew, plays through CoreAudio, and the MiniLab is found through CoreMIDI by the same name.
-  What needs Linux is off: the volumes and the microphone (`pactl`), the camera notification, the
-  login service (systemd), `--apps`, and showing windows and sending prompts in Code (`/proc`).
+  What needs Linux is off: the volumes and the microphone (`pactl`), the camera notification,
+  `--apps`, and showing windows and sending prompts in Code (`/proc`).
   - The page and the terminal say so in one sentence. The system microphone is always "unknown"
     there. Only Google Meet itself, through the extension, can make the page say "muted" (6.2).
+  - `--install-service` writes a launchd agent (`service_mac.py`). launchd starts Fifthwheel again
+    after a crash, at once if it ran for 10 s, and leaves it off after Quit. It never gives up, and
+    has no step after a stop as systemd has.
   - `system.MAC` is the switch for all of this, except the tray icon, which asks for
     Linux. The app then simply runs without its Desktop part.
   - CoreAudio asks for 512 or more samples at once. FluidSynth gives no sound at all if its
