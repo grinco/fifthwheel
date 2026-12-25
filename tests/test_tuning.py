@@ -12,7 +12,6 @@ from fifthwheel.device import DialAt, DialTurn, Pad
 from fifthwheel.effects import PAD_ALL, Effects
 from fifthwheel.inputs import Input, delay_ms, inputs, linked, others
 from fifthwheel.jam import Jam
-from fifthwheel.loop import Loop
 from fifthwheel.memory import Saved
 from fifthwheel.microphone import clock_of
 from fifthwheel.styles import STYLES
@@ -140,6 +139,7 @@ def test_a_take_is_silent_too_far_from_its_key_and_at_another_tempo(tmp_path):
     voice = a_voice(tmp_path)
     jam = voice.jam
     voice.take = take = Take("", 0, 2, jam.bpm, jam.home, 0, sung="a", finished="b", waits=False)
+    take.part = jam.parts.now
     jam.playing = True
     take.made = voice._wanted()
     assert voice._part(4).file == "b" and voice._part(4).begins
@@ -160,6 +160,8 @@ def test_the_round_of_a_take(tmp_path):
     voice = a_voice(tmp_path)
     jam = voice.jam
     voice.take = take = Take("", 5, 3, 120, jam.home, 1, sung="a", finished="b")
+    take.part, take.start = jam.parts.now, 20
+    voice._tell_parts()
     jam.dials[2].set(120)
     jam.playing, jam.runs = True, 1
     take.made = voice._wanted()
@@ -172,23 +174,28 @@ def test_the_round_of_a_take(tmp_path):
     assert voice._part(13).skip_ms == 160
     voice.effects.all_on = False
     assert voice._part(13).file == "a"  # as it was sung
-    jam.runs = 2  # the beat was started again
+    jam.stop_playing()
+    jam.start_beat()
     assert voice._part(0).begins and voice._part(3) is None
 
 
 def test_the_melody_of_the_loop_is_kept_with_the_take(tmp_path):
     voice = a_voice(tmp_path)
     jam = voice.jam
-    jam.loop = loop = Loop()
+    loop = jam.loop
     loop.press(0)
     loop.tick(4)
     loop.key_on(67, 90, 5, 0, music.pitch_class(jam.home), 2)
     loop.key_off(67, 6)
     loop.press(7)
     loop.tick(8)
-    voice._ends = 4
-    (note,) = voice._melody(Take("", 3, 1, 120, jam.home, 0))
-    assert note == (0.5, 1.0, 67)
+    take = Take("", 3, 1, 120, jam.home, 0, part=jam.parts.now)
+    voice._note_loop(take, 400)
+    assert take.melody == []  # not yet
+    voice._note_loop(take, 900)
+    jam.parts.now.begin(40, jam.style.name)  # its part is over, and the loop waits for the next
+    voice._note_loop(take, 2000)
+    assert take.melody == [(0.5, 1.0, 67)]
 
 
 # The view

@@ -5,6 +5,7 @@ of the design, and the steps of a take in section 4.4.
 """
 
 import logging
+import math
 import shutil
 import time
 from dataclasses import dataclass, field
@@ -20,6 +21,7 @@ from .jam import Jam
 from .loop import LENGTHS
 from .microphone import RATE, Microphone
 from .pads import PadState
+from .parts import Part as SongPart
 from .tuner import SPARE_MS, Cut, Tuner, Wishes
 from .tuning import CHORD, MELODY, ONE, key_notes
 from .voice_sound import Part
@@ -78,7 +80,8 @@ class Take:
     bpm: int
     home: int
     run: int  # which start of the beat it was sung to
-    in_loop: int = 0  # how many bars after the first bar of the loop
+    part: SongPart | None = None  # the verse or the chorus, and it is only heard there
+    start: int = 0  # a beat on which it begins. The part moves it, together with its loop
     chords: list[tuple[float, set[int]]] = field(default_factory=list)  # from this second on
     melody: list[tuple[float, float, int]] = field(default_factory=list)  # from, to, and which
     sung: str = ""  # sound fonts
@@ -133,6 +136,8 @@ class Voice:
         self._new: Take | None = None
         self._ends = 0  # the bar
         self._sung: tuple[float, float] | None = None  # from when to when, once it is complete
+        self._halves = 0  # how many half beats of the loop are in its melody already
+        self._asked: tuple[int, SongPart | None] | None = None  # the last bar, and its part then
         self._look_needed = 0
         self.looks = 0  # at the audio system. The app counts them
         self.everything: dict[str, object] | None = None  # what it said, for `linked`
@@ -206,12 +211,19 @@ class Voice:
 
     def clear(self) -> None:
         """Pad 16, held."""
-        if self.take:
+        if self.is_here:
             self._cleared, self.take = self.take, None
+            self._tell_parts()
 
     def bring_back(self) -> None:
-        if self._cleared and not self.take:
+        if self.can_bring_back:
             self.take, self._cleared = self._cleared, None
+            self._tell_parts()
+
+    @property
+    def is_here(self) -> bool:
+        """Whether there is a take, and it is of the part that plays."""
+        return self.take is not None and self.take.part is self.jam.parts.now
 
     @property
     def needs_look(self) -> bool:
@@ -220,7 +232,17 @@ class Voice:
 
     @property
     def can_bring_back(self) -> bool:
-        return self._cleared is not None and self.take is None
+        cleared = self._cleared
+        return self.take is None and cleared is not None and cleared.part is self.jam.parts.now
+
+    def _tell_parts(self) -> None:
+        """Which takes they have, to move them along."""
+        for part in self.jam.parts.both:
+            part.sung = [
+                take for take in (self.take, self._cleared, self._new) if take and take.part is part
+            ]
+            here = self.take is not None and self.take.part is part
+            part.sung_bars = self.take.period if self.take and here else 0
 
     # Time
 
@@ -254,7 +276,8 @@ class Voice:
             if microphone.knows_delay:
                 self._cut(new, *self._sung)
             return
-        begins, ends = self.synth.bar_at(new.begins), self.synth.bar_at(self._ends)
+        last_bar = self._last_bar(new)
+        begins, ends = self.synth.bar_at(new.begins), self.synth.bar_at(last_bar)
         if problem:
             raise problem
         if not jam.playing or jam.runs != new.run or begins is None or ends is None:
@@ -278,17 +301,29 @@ class Voice:
         if self.state is State.WAITING and now >= begins:
             if not microphone.is_open or not microphone.frames or not self._is_linked():
                 raise Problem("no sound", "The input did not open in time. Try again")
-            self.state = State.RECORDING
-        if self.state is State.RECORDING:
-            self._note_chord(new, (now - begins) / 1000)
+            self.state, self._halves = State.RECORDING, 0
+            new.part, new.start = jam.parts.at(BAR * new.begins), BAR * new.begins
+            if not new.part:
+                raise Problem("song over", "The song is over")
+            self._tell_parts()
+        if self.state is not State.WAITING:
+            self._note_loop(new, min(now, ends) - begins)
+            if now < ends:
+                self._note_chord(new, (now - begins) / 1000)
         if self.state is State.RECORDING and now >= ends:
             self.state = State.CLOSING
         if self.state is State.CLOSING and now >= ends:
+            self._ends = last_bar
             microphone.start_at(begins)
             last = microphone.frame_at(ends + SPARE_MS) if microphone.knows_delay else None
             if now >= ends + TAIL_MS or (last is not None and microphone.frames >= last):
                 microphone.close()
                 self._sung = begins, ends
+
+    def _last_bar(self, new: Take) -> int:
+        """The bar before which it ends: with its part, because another one has other chords."""
+        ends = self.jam.parts.section(BAR * new.begins, 0).ends
+        return self._ends if math.isinf(ends) else min(self._ends, int(ends) // BAR)
 
     def _is_linked(self) -> bool:
         found = linked(self.everything) if self.everything else None
@@ -302,30 +337,30 @@ class Voice:
 
     def _cut(self, new: Take, begins: float, ends: float) -> None:
         """What was sung between the two bars goes to the tuner. The microphone is closed."""
-        microphone, jam = self.microphone, self.jam
+        microphone = self.microphone
         first = microphone.frame_at(begins - SPARE_MS)
         channels, self._sung = microphone.channels, None
         assert first is not None
         frames = round((ends - begins + 2 * SPARE_MS) * RATE / 1000)
         heard, first = microphone.between(first, first + frames)
         new.bars = self._ends - new.begins
-        new.in_loop = new.begins - jam.loop.start // BAR
-        new.melody = self._melody(new)
+        new.melody.sort()
         new.original = self._file("wav")
         self.state = State.TUNING
         self._make(new, {"channels": channels, "first": first, "frames": frames}, heard)
         log.info("The take of %d bars goes to the tuner", new.bars)
 
-    def _melody(self, new: Take) -> list[tuple[float, float, int]]:
-        """What the loop played during the take."""
+    def _note_loop(self, new: Take, ms: float) -> None:
+        """What the loop plays during the take. At once, because it moves when its part is over."""
         jam, second = self.jam, 60 / new.bpm
+        assert new.part
         safe = [music.pitch_class(n) for n in jam.style.scale_notes(jam.home)]
-        found = []
-        for half in range(2 * BAR * new.begins, 2 * BAR * self._ends):
-            for note in jam.loop.notes(half, music.pitch_class(jam.home), safe):
-                at = ((half + note.when) / 2 - BAR * new.begins) * second
-                found.append((at, at + note.beats * second, note.key))
-        return sorted(found)
+        while self._halves * second * 500 < ms:
+            half = 2 * BAR * new.begins + self._halves
+            for note in new.part.loop.notes(half, music.pitch_class(jam.home), safe):
+                at = (self._halves + note.when) / 2 * second
+                new.melody.append((at, at + note.beats * second, note.key))
+            self._halves += 1
 
     def _drop(self, why: Problem, now: float) -> None:
         log.info("The sung take is not kept: %s", why.short)
@@ -336,6 +371,7 @@ class Voice:
     def _forget(self) -> None:
         self.microphone.forget()
         self.state, self._new, self._sung = State.NONE, None, None
+        self._tell_parts()
 
     # Tuning
 
@@ -394,6 +430,7 @@ class Voice:
             self._old += [Path(f) for f in (old.original, old.sung, old.finished)] if old else []
         self.take, self._cleared, self._new = new, None, None
         self.state, self.silent = State.NONE, False
+        self._tell_parts()
         self.tuning.message = ""
         log.info("The sung take is kept")
 
@@ -428,10 +465,18 @@ class Voice:
     # Playing
 
     def _play(self) -> None:
+        if self._asked and self.take:
+            bar, part = self._asked
+            if part is self.take.part and self.jam.parts.at(BAR * bar) is not part:
+                # The change was called off just before it. The voice comes in again when it may.
+                self.synth.voice(None)
+                self._asked, self._plays = None, False
         plays = self._can_play()
-        if plays is not self._plays:
-            self.synth.voice(self._part if plays else None, self._room)
-            self._plays = plays
+        if self._plays and not plays:
+            self.synth.voice(None)
+        # Also when it does not play yet: a new beat plans its first bar at once.
+        self.synth.voice(self._part, self._room)
+        self._plays = plays
         if self.recorder and self.recorder.on and self.take and self.synth.voice_sounds:
             self.recorder.add_voice(Path(self.take.original))
 
@@ -445,10 +490,11 @@ class Voice:
 
     def _part(self, bar: int) -> Part | None:
         """What sounds in this bar. It is asked a little before."""
-        take = self.take
-        if not take or bar < 0 or not self._can_play():
+        take, part = self.take, self.jam.parts.at(BAR * bar)
+        self._asked = bar, part
+        if not take or bar < 0 or take.part is not part or not self._can_play():
             return None
-        place = (bar - self._starts(take)) % take.period
+        place = (bar - take.start // BAR) % take.period
         if place >= take.bars or (take.waits and place):
             return None
         take.waits = False
@@ -458,13 +504,6 @@ class Voice:
         echo = bool(take.made and dict(take.made.polish).get("repeat"))
         rings = echo and place == take.bars - 1
         return Part(take.finished, skip, not place, rings)
-
-    def _starts(self, take: Take) -> int:
-        """A bar in which it begins."""
-        if self.jam.runs == take.run:
-            return take.begins
-        loop = self.jam.loop  # the beat began again, and the loop with its first bar
-        return loop.start // BAR + (take.in_loop if loop.layers else 0)
 
     def _room(self, bar: int, fresh: bool) -> list[tuple[float, float]]:
         """Where somebody sings from this bar on, in seconds. Each place is named once."""
@@ -479,7 +518,7 @@ class Voice:
         if take.places == [(0.0, FOR_EVER)]:
             return take.places if fresh else []
         length = 60 * BAR / take.bpm
-        now = (bar - self._starts(take)) % take.period * length
+        now = (bar - take.start // BAR) % take.period * length
         late = self.tuning.later_ms / 1000
         found = []
         for begins, ends in take.places:
@@ -540,6 +579,8 @@ class Voice:
             if self._far(take):
                 key = music.name(self.jam.style.tonic(take.home))
                 return PadState("cyan", role, f"Sung in {key}")
+            if not self.is_here and take.part and not self.silent:
+                return PadState("cyan", role, f"Voice: in the {take.part.name.lower()}")
             on = not self.silent and self.jam.playing
             return PadState("white" if on else "cyan", role, f"Voice: {'on' if on else 'silent'}")
         if not self.tuning.input:
@@ -560,6 +601,8 @@ class Voice:
             case State.WAITING:
                 return "Use headphones. Sing when the next bar begins."
             case State.RECORDING:
+                if self._new and self._last_bar(self._new) < self._ends:
+                    return "Sing. Your take ends with this part."
                 return "Sing. Press pad 13 at the end of your last bar."
             case State.TUNING:
                 return "Tuning. It plays when the round begins again."

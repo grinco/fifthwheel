@@ -5,7 +5,7 @@ the key.
 """
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .beats import BAR
 
@@ -21,6 +21,15 @@ READY = {
     "Country": (2, 1, 2, 3),
     "Funk": (2, 1),
     "Jazz": (1, 2, 3, 3),
+}
+# And for the chorus.
+READY_CHORUS = {
+    "Folk": (1, 2, 3, 5),
+    "Rock": (6, 4, 2, 2),
+    "Blues": (1, 1, 2, 2, 3, 1, 2, 3),
+    "Country": (1, 2, 3, 2),
+    "Funk": (5, 6, 2, 2),
+    "Jazz": (3, 4, 1, 2),
 }
 
 
@@ -39,8 +48,7 @@ class Round:
         return next(pad for back in range(self.beats) if (pad := self.starts(beat - back)))
 
 
-def ready(style: str, start: int) -> Round:
-    pads = READY[style]
+def ready(pads: tuple[int, ...], start: int) -> Round:
     return Round(start, len(pads) * BAR, {i * BAR: pad for i, pad in enumerate(pads)}, own=False)
 
 
@@ -97,8 +105,9 @@ def played(chords: dict[int, int], place: float) -> Round:
 
 
 class Repeat:
-    def __init__(self) -> None:
+    def __init__(self, rounds: dict[str, tuple[int, ...]] = READY) -> None:
         self.on = False
+        self.rounds = rounds  # the ready-made ones
         self.round: Round | None = None  # kept after a stop, to go on with
         self._chords: dict[int, int] = {}  # beat and pad of what was played since
         self._waiting = False  # nothing of the round has sounded yet, so begin on the next beat
@@ -123,15 +132,24 @@ class Repeat:
 
     def start_ready(self, place: float, style: str) -> None:
         """Begins the round of this style with the next bar."""
-        self.round = ready(style, (math.floor(place / BAR) + 1) * BAR)
+        self.round = ready(self.rounds[style], (math.floor(place / BAR) + 1) * BAR)
         self._waiting, self._heard = True, self.round.start - 1
+
+    def begin(self, start: int, style: str) -> None:
+        """The round begins with its first bar on this beat."""
+        self._chords.clear()
+        if self.round and self.round.own:
+            self.round = replace(self.round, start=start)
+            self._waiting, self._heard = True, start - 1
+        else:
+            self.start_ready(start - 1, style)
 
     def stop(self) -> None:
         self.on = False
 
-    def forget(self) -> None:
-        """For another beat: its bars are not those of the last one."""
-        self.on, self.round = False, None
+    def forget(self, keep: bool = False) -> None:
+        """For another beat: its bars are not those of the last one. `keep` is for the round."""
+        self.on, self.round = False, self.round if keep else None
         self._chords.clear()
 
     def pad(self, beat: int) -> int | None:
@@ -143,11 +161,13 @@ class Repeat:
     def heard(self, beat: int) -> None:
         self._waiting, self._heard = False, beat
 
-    def coming(self) -> int | None:
-        """The next pad that differs from the one that sounds, if there is any."""
+    def coming(self, end: int | None = None) -> int | None:
+        """The next pad before this beat that differs from the one that sounds, if there is any."""
         assert self.round
         if self._waiting:
             return self.round.sounding(self._heard + 1)
         now = self.round.sounding(self._heard)
-        pads = (self.round.sounding(self._heard + i) for i in range(1, self.round.beats))
+        last = self._heard + self.round.beats
+        beats = range(self._heard + 1, last if end is None else min(last, end))
+        pads = (self.round.sounding(beat) for beat in beats)
         return next((pad for pad in pads if pad != now), None)

@@ -18,6 +18,7 @@ from .echo import Echo
 from .instruments import INSTRUMENTS
 from .loop_sound import LOOP_CHANNELS, LoopPlayer
 from .loop_sound import Ask as AskLoop
+from .parts import Section, louder
 from .setup import SOUNDFONT
 from .tape import Call, Tape
 from .voice_sound import VOICE, AskRoom, VoicePlayer
@@ -85,7 +86,7 @@ BASS_SHARE = 0.9
 LOOP_SHARE = 0.8  # of what its dial says, to leave room for the rest
 CHANNELS = 32  # the first 16 are for Jam, Lessons and Code. LOOP_CHANNELS names the others
 CLICK = 37  # the side of a drum stick, for counting in
-TOP_GAIN = 0.39  # with every volume at full, the loudest beat, chord, keys and loop do not clip
+TOP_GAIN = 0.38  # with every volume at full, the loudest beat, chord, keys and loop do not clip
 CHIME_NOTES, CHIME_MS, CHIME_HIT = (67, 72), 350, 40  # each note, and how hard it is hit
 ALERT_NOTE, ALERT_MS, ALERT_HIT = 76, 200, 50
 AHEAD_MS = 150
@@ -294,8 +295,13 @@ class Synth:
         )
         self._loop = LoopPlayer(self._synth, self._sequencer, self._to_synth)
         self._room = self._sequencer.register_client("room", lambda *_: None)
+        self._room_until = 0.0  # when the last place that is planned ends
         self._repeats = self._sequencer.register_client("echo", lambda *_: None)
         self._echo = Echo()
+        self._part = self._sequencer.register_client("part", lambda *_: None)
+        self._arranged: Callable[[int], Section] | None = None
+        self._in_chorus = False
+        self._room_for_music = 0.0  # how much reverb the music gets
         self._no_reverb = self._reverb_now()  # the sounds have a little of their own
         self._louder = {"reverb": 0.0, "echo": 0.0}  # dB that each effect adds to the keys
         self._bass_is_on = False
@@ -384,18 +390,30 @@ class Synth:
         where it has a voice. The places are in seconds, from `voice_effects.singing`."""
         for begins, ends in places:
             for i in range(1, 5):  # in four steps, which nobody hears
-                softer = round(127 * reverb.lower(ROOM_DB * i / 4))
-                louder = round(127 * reverb.lower(ROOM_DB * (4 - i) / 4))
-                down = start + round(1000 * begins - ROOM_DOWN_MS * (4 - i) / 4)
-                up = start + round(1000 * ends + ROOM_UP_MS * i / 4)
-                for at, value in ((down, softer), (up, louder)):
-                    for channel in (*CHORD_CHANNELS, *LOOP_CHANNELS):
-                        self._sequencer.cc(
-                            at, channel, EXPRESSION, value, source=self._room, dest=self._to_synth
-                        )
+                self._lower(start + round(1000 * begins - ROOM_DOWN_MS * (4 - i) / 4), i)
+            self._louder_again(start + round(1000 * ends))
 
-    def end_room(self) -> None:
-        """Also for a take that falls silent."""
+    def _louder_again(self, at: int) -> None:
+        self._room_until = max(self._room_until, at + ROOM_UP_MS)
+        for i in range(1, 5):
+            self._lower(at + round(ROOM_UP_MS * i / 4), 4 - i)
+
+    def _lower(self, at: int, quarters: int) -> None:
+        value = round(127 * reverb.lower(ROOM_DB * quarters / 4))
+        for channel in (*CHORD_CHANNELS, *LOOP_CHANNELS):
+            self._sequencer.cc(
+                at, channel, EXPRESSION, value, source=self._room, dest=self._to_synth
+            )
+
+    def end_room(self, at: int | None = None) -> None:
+        """Also for a take that falls silent. `at` is for one that will, at that time."""
+        if at is not None:
+            if at < self._room_until:
+                self._cancel(self._room)
+                self._room_until = 0.0
+                self._louder_again(at)
+            return
+        self._room_until = 0.0
         self._cancel(self._room)
         for channel in (*CHORD_CHANNELS, *LOOP_CHANNELS):
             self._synth.cc(channel, EXPRESSION, 127)
@@ -403,16 +421,33 @@ class Synth:
     def reverb(self, music: float, voice: float, size: float, brightness: float) -> None:
         shares = {
             **dict.fromkeys((KEYS, *ECHO_CHANNELS, *LOOP_CHANNELS), 1.0),
-            **dict.fromkeys((CHORDS, CHORD_PAD), reverb.CHORDS_SHARE),
+            **dict.fromkeys((CHORDS, CHORD_PAD), self._chords_share),
             **dict.fromkeys((CHORD_ROOT, CHORD_PAD_ROOT), reverb.ROOT_SHARE),
             **dict.fromkeys(DRUM_CHANNELS.values(), reverb.DRUMS_SHARE),
         }
+        self._room_for_music = music
+        self._cancel(self._part)
         for channel, share in shares.items():
             self._synth.cc(channel, reverb.SEND, reverb.send(music, share))
         self._synth.cc(VOICE, reverb.SEND, reverb.send(voice))
         self._synth.reverb(*reverb.room(size, brightness))
         self._louder["reverb"] = reverb.louder(music, size)
         self._level_music()
+
+    @property
+    def _chords_share(self) -> float:
+        return reverb.CHORUS_SHARE if self._in_chorus else reverb.CHORDS_SHARE
+
+    def _chorus(self, on: bool, at: int) -> None:
+        """The chords of a chorus get more reverb from this time on."""
+        if on == self._in_chorus:
+            return
+        self._in_chorus = on
+        amount = reverb.send(self._room_for_music, self._chords_share)
+        for channel in (CHORDS, CHORD_PAD):
+            self._sequencer.cc(
+                at, channel, reverb.SEND, amount, source=self._part, dest=self._to_synth
+            )
 
     def reverb_off(self) -> None:
         """Back to the sound without the effect, in which each sound has a little of its own."""
@@ -589,6 +624,9 @@ class Synth:
 
     def beat_stop(self) -> None:
         self._next_step = None
+        self.arrange(None)
+        self._cancel(self._part)  # or a chorus that is planned would still get its reverb
+        self._chorus(False, self._sequencer.get_tick())
         self._cancel(self._beat)
         self._bass_stop()
         self._voice.stop()
@@ -598,6 +636,11 @@ class Synth:
     def drums(self, on: bool) -> None:
         self._drums_are_on = on
         self._mix()
+
+    def arrange(self, ask: Callable[[int], Section] | None) -> None:
+        """Asks this before each half beat, for a song with more than one part. Until the beat ends."""
+        self._arranged = ask
+        self._loop.until = (lambda half: ask(half).ends) if ask else None
 
     def loop(self, ask: AskLoop | None, removed: bool = False) -> None:
         """Plays the notes that this names for each half beat. Call it again when they change.
@@ -659,21 +702,31 @@ class Synth:
             self._voice.bar(self._step // 8, at)
         if self._step == 0:
             self._mix()  # the last click has sounded
+        part = self._arranged(self._step) if self._arranged else None
+        place = self._step
+        if part:
+            self._pattern = part.pattern
+            place -= 2 * part.start
+            self._chorus(part.chorus, at)
         self._loop.step(self._step, at, half_beat)
         landing = self._filling and self._step % 8 == 0
         if landing:
             self._filling = False
-        if self._fill_asked and self._step % 2 == 0:
+        if (self._fill_asked or (part and part.fill)) and self._step % 2 == 0:
             self._fill_asked, self._filling = False, True
-        beat = BEATS[self._pattern]
-        for when, drum, velocity in beat.hits(self._step, self._filling, landing):
-            self._hit(at + round(when * half_beat), drum, velocity)
+        beat, last = BEATS[self._pattern], bool(part and part.last)
+        for when, drum, velocity in beat.hits(place, self._filling, landing, last):
+            hit = louder(velocity) if part and part.chorus else velocity
+            self._hit(at + round(when * half_beat), drum, hit)
         line = LINES[self._pattern]
         if not line:
             return
         if self._steps and self._steps[-1].at >= at - 1:  # the tempo went up
             self._bass_rewind(at)
-        for when, letter in line.half(self._step):
+        letters = line.half(place)
+        if last:  # one long note
+            letters = [(0, "1")] if place == 0 else []
+        for when, letter in letters:
             on_beat = self._step % 2 == 0 and when == 0
             channel = BASS_CHANNELS[line.program]
             self._bass_step(Step(at + round(when * half_beat), letter, channel, on_beat))

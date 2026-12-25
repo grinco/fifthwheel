@@ -9,7 +9,7 @@ from fifthwheel.memory import Saved
 from fifthwheel.modes import Modes
 from fifthwheel.tracks import Tracks
 
-DARK = {13, 15}  # the voice needs PipeWire, and the chorus is built later
+DARK = {13}  # the voice needs PipeWire
 
 
 @pytest.fixture

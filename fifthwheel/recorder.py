@@ -108,7 +108,7 @@ class Recorder:
     def words(self, in_jam: bool, muted: bool, now: float) -> str:
         if self.on:
             minutes, seconds = divmod(self._seconds(), 60)
-            text = f"Recording {minutes}:{seconds:02}. To stop: hold dial 1, then press pad 7."
+            text = f"Recording {minutes}:{seconds:02}. To stop: tap Shift, then press pad 7."
             return text + (" You hear nothing, but the file is not muted." if muted else "")
         if not self._file or not (in_jam or now < self._ended + SHOW_SECONDS):
             return ""

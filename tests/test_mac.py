@@ -68,7 +68,7 @@ async def test_the_real_program(unused_tcp_port, tmp_path):
             assert cards(await page.settle()) == fake.lights
 
             fake.keys.send_message([0xB0, 113, 127])  # hold dial 1 for the menu
-            await until(lambda: fake.lights[2] == "blue" and fake.lights[1] == "white")
+            await until(lambda: fake.lights[2] == "blue" and fake.lights[1] == "cyan")
             fake.pad(2)
             fake.pad(2, down=False)
             fake.keys.send_message([0xB0, 113, 0])

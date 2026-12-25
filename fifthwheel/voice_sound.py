@@ -32,7 +32,7 @@ AskRoom = Callable[[int, bool], Places]
 class VoicePlayer:
     def __init__(
         self, synth: Player, sequencer: Sequencer, to_synth: int,
-        make_room: Callable[[int, Places], None], end_room: Callable[[], None],
+        make_room: Callable[[int, Places], None], end_room: Callable[[int | None], None],
     ) -> None:  # fmt: skip
         self._synth, self._sequencer, self._to_synth = synth, sequencer, to_synth
         self._make_room, self._end_room = make_room, end_room
@@ -63,6 +63,8 @@ class VoicePlayer:
         rings = before is not None and before.rings and (not part or part.begins)
         if (before and not rings) or self._echoes:
             self._off(at, self._key)
+        if before and not part:  # maybe in the middle, when its part of the song is over
+            self._end_room(at)
         self._part, self._echoes = part, rings and not part
         if part:
             # The synth itself ends an echo of two rounds ago, which has the same key.
@@ -81,5 +83,5 @@ class VoicePlayer:
         self._sequencer.cancel(self._source, self._to_synth)
         self._synth.all_notes_off(VOICE)
         if self._part or self._echoes:
-            self._end_room()
+            self._end_room(None)
         self._part, self._echoes = None, False
