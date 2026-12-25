@@ -2,15 +2,17 @@
 
 import argparse
 import asyncio
+import json
 import logging
 import signal
 import sys
 import time
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-from . import service, service_mac, system
+from . import memory, service, service_mac, system
 from .apps import Apps, auto_call_mode, config_file, describe, load
 from .audio import DEFAULT_MIC, MIC, Audio, Desktop, Target
 from .audio_mac import MacAudio
@@ -41,6 +43,7 @@ SETTLE_SECONDS = 0.05  # for the MiniLab to finish changing a pad's light itself
 AUDIO_SECONDS = 0.02  # the least time between two looks at the volumes
 RETRY_SECONDS = 2.0  # before asking a silent audio system again
 PAGE_SECONDS = 0.03  # the page is redrawn at most this often
+REMEMBER_SECONDS = 2.0  # settings are written when they stay the same this long
 BLINK_SECONDS = 0.25  # on, then the same off; style.css has the same rate
 
 
@@ -52,7 +55,7 @@ class Fifthwheel:
         port: int = PORT,
         device_name: str = "MiniLab",
         other_modes: Sequence[Mode] = (),  # after the built-in ones, in the order of the menu
-        data: Path = DATA,  # for the marks, and the marker that push-to-talk leaves
+        data: Path = DATA,  # for the marks, push-to-talk's marker and what is remembered
         auto_call: bool = True,  # a Meet call opens Call mode
         songs: Path | None = None,  # the file with the player's own songs for Lessons
     ) -> None:
@@ -63,6 +66,7 @@ class Fifthwheel:
         if system.MAC:
             self.mixer.idle = "Not on a Mac"
         self.data = data
+        self._memory = data / "settings.json"
         self.link = Link(self._follow_call)
         self.call = Call(self.mixer, self.link, data)
         self.auto_call = auto_call
@@ -70,6 +74,9 @@ class Fifthwheel:
         self.lessons = Lessons(synth, self.jam.dials, songs)
         self.modes = Modes([self.jam, self.lessons, self.call, self.code, *other_modes])
         self.display = Display(port, self.link, self._hear)
+        self._restore()
+        self._remembered = self._settings()  # so that a start alone writes nothing
+        self._writer = ThreadPoolExecutor(1)  # one, so that the newest settings are written last
         self._loop = asyncio.get_running_loop()
         self.minilab = MiniLab(device_name)
         self._changed = asyncio.Event()
@@ -145,6 +152,36 @@ class Fifthwheel:
         self.code.hear(report, time.monotonic())
         self._refresh()
 
+    def _restore(self) -> None:
+        wrong: list[str] = []
+        saved = memory.Saved(memory.load(self._memory), wrong)
+        self.jam.restore(saved.part("jam"))
+        self.lessons.restore(saved.part("lessons"))
+        if wrong:
+            log.warning("Not everything in %s could be used: %s", self._memory, ", ".join(wrong))
+
+    def _settings(self) -> str:
+        settings = {"jam": self.jam.settings(), "lessons": self.lessons.settings()}
+        return json.dumps(settings, indent=1)
+
+    async def _remember(self) -> None:
+        """Looks now and then, so that a turning dial does not write each time."""
+        before = self._remembered
+        while True:
+            await asyncio.sleep(REMEMBER_SECONDS)
+            settings = self._settings()
+            if settings == before:
+                await self._write(settings)
+            before = settings
+
+    async def _write(self, settings: str) -> None:
+        if settings != self._remembered:
+            self._remembered = settings
+            # Not in the loop, which a slow disk would hold up. A stop does not call it off.
+            await asyncio.shield(
+                self._loop.run_in_executor(self._writer, memory.save, self._memory, settings)
+            )
+
     async def run(self) -> None:
         if self.audio:
             await mute_if_left_open(self.audio, self.data)
@@ -158,6 +195,7 @@ class Fifthwheel:
             tasks.create_task(self._light())
             tasks.create_task(self._blink())
             tasks.create_task(self._draw())
+            tasks.create_task(self._remember())
             if not system.MAC:
                 tasks.create_task(watch_camera(self.call))
             tasks.create_task(work(self.code, self._refresh))
@@ -288,6 +326,8 @@ class Fifthwheel:
         self.modes.stop()
         if self.audio:  # nothing writes what the mixer still wants, so this does
             await mute_if_left_open(self.audio, self.data)
+        await self._write(self._settings())
+        await asyncio.to_thread(self._writer.shutdown)  # waits for the last write
         for pad in range(1, 17):
             self.minilab.light(pad, "off")
             await asyncio.sleep(LIGHT_SECONDS)
