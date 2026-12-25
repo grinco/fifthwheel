@@ -8,11 +8,11 @@ to say so. Closing the stream instead would delay the next key, by up to 0.09 s 
 import contextlib
 import ctypes
 import os
+import re
+import subprocess
 from collections.abc import Iterator
 
 GROUP = f"fifthwheel-{os.getpid()}"  # nodes of one link group run together
-# No "node.rate": the card keeps the rate it has, and PipeWire converts.
-PASSIVE = f"{{ node.passive = true node.link-group = {GROUP} node.rate = null }}"
 AWAKE = {
     b"node.always-process": b"true",
     b"node.lock-rate": b"true",
@@ -23,6 +23,32 @@ AWAKE = {
 ASLEEP = {
     b"node.always-process": b"false", b"node.lock-rate": b"false", b"node.latency": b"8192/48000",
 }  # fmt: skip
+
+
+def works() -> bool:
+    """Whether this PipeWire is new enough. With 1.0.5, Fifthwheel sometimes started without any
+    sound. Versions between that and 1.6 were not tried.
+    """
+    try:
+        answer = subprocess.run(
+            ["pactl", "info"], capture_output=True, text=True, timeout=2, check=False
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    found = re.search(r"on PipeWire (\d+)\.(\d+)", answer.stdout)
+    return found is not None and (int(found[1]), int(found[2])) >= (1, 6)
+
+
+def passive(buffer: int) -> str:
+    """Settings of the stream. No "node.rate": the card keeps the rate it has, and PipeWire converts.
+
+    PipeWire rounds the buffer down to a power of two at the rate of the card. Counted at 48000 it
+    would be half as long on a card at 44100, and the sound then broke up on a busy computer.
+    """
+    return (
+        f"{{ node.passive = true node.link-group = {GROUP} node.rate = null "
+        f"node.latency = {buffer}/44100 }}"
+    )
 
 
 class Item(ctypes.Structure):

@@ -1,11 +1,13 @@
 """The sound card's rate, and Fifthwheel's rest. On a private PipeWire, with silence only."""
 
 import time
+from types import SimpleNamespace
 
 import pytest
 
 from fifthwheel import sound
 from fifthwheel.audio import stay_open
+from fifthwheel.waker import works
 
 # Newer WirePlumbers read the first file, and older ones the rest. Only with these does it leave the
 # real sound cards, headsets and cameras of this computer alone.
@@ -36,6 +38,7 @@ def card(desktop, bus, monkeypatch):
     except FileNotFoundError:
         pytest.skip("wireplumber is not installed")
     monkeypatch.setenv("PIPEWIRE_RUNTIME_DIR", desktop.env["PIPEWIRE_RUNTIME_DIR"])
+    monkeypatch.setenv("PULSE_SERVER", desktop.server)
     monkeypatch.setattr(sound, "REST_SECONDS", 0.1)
     yield desktop
 
@@ -75,6 +78,8 @@ def rest(synth):
 
 @pytest.fixture
 def synth(card):
+    if not works():
+        pytest.xfail("Fifthwheel never rests with a PipeWire this old, as in CI")
     synth = sound.Synth()
     synth.may_rest = True
     until(lambda: runs(synth), "no sound at the start")
@@ -97,6 +102,47 @@ def test_the_card_follows_the_music_and_keeps_its_rate_for_the_keys(card, synth)
         assert runs(synth), "no sound after a rest"
         assert rate(card) == music
         synth.key_off(60)
+
+
+def test_the_buffer_is_not_shorter_on_a_card_at_44100(card, synth):
+    def buffer():
+        return max(
+            int(line.split()[2])
+            for line in card.run("pw-top", "-b", "-n", "2").splitlines()
+            if line.split()[-1] == "speakers"
+        )
+
+    synth.beat_start(1, 100)
+    at_48000 = buffer()
+    synth.beat_stop()
+    synth.silence()
+    rest(synth)
+    card.play("Music", "music", rate=44100)
+    until(lambda: rate(card) == 44100, "the card is not at 44100")
+    assert buffer() >= at_48000 > 0
+
+
+def test_another_output_while_it_plays_and_while_it_rests(card, synth):
+    card.add("second", "Audio/Sink", "session.suspend-timeout-seconds=0")
+
+    def plays_on(name):
+        sinks = [line.split("\t") for line in card.pactl("list", "short", "sinks").splitlines()]
+        number = next(sink[0] for sink in sinks if sink[1] == name)
+        streams = card.pactl("list", "short", "sink-inputs").splitlines()
+        return any(stream.split("\t")[1] == number for stream in streams)
+
+    for name in ("second", "speakers"):
+        synth.beat_start(1, 100)
+        card.pactl("set-default-sink", name)
+        until(lambda name=name: plays_on(name), f"it does not move to {name}")
+        until(lambda: runs(synth), "the beat stands still")
+        synth.beat_stop()
+        synth.silence()
+    rest(synth)
+    card.pactl("set-default-sink", "second")
+    until(lambda: plays_on("second"), "it does not move in a rest")
+    synth.key_on(60, 100)
+    assert runs(synth), "no sound on the other output"
 
 
 def test_without_the_waker_the_stream_is_always_open(card, monkeypatch):
@@ -124,17 +170,15 @@ class Switch:
 
 
 @pytest.fixture
-def alone(monkeypatch):
+def alone():
     """A synth without a sound card, and a pretended waker."""
     if not sound.SOUNDFONT.exists():
         pytest.skip("the sounds are not downloaded")
-    now = [100.0]
-    monkeypatch.setattr(sound.time, "monotonic", lambda: now[0])
     synth = sound.Synth(driver=None)
     synth._waker, synth.may_rest = Switch(), True
 
     def wait(seconds=sound.REST_SECONDS + 1):
-        now[0] += seconds
+        synth._last_sound -= seconds
         synth.pump()
         return synth._waker.awake
 
@@ -190,6 +234,22 @@ def test_it_does_not_rest_where_that_would_close_the_card(alone):
     assert not alone.wait()
     alone.may_rest = False
     assert alone.wait()
+
+
+@pytest.mark.parametrize(
+    ("said", "expected"),
+    [
+        ("Server Name: PulseAudio (on PipeWire 1.6.8)", True),
+        ("Server Name: PulseAudio (on PipeWire 1.10.0)", True),
+        ("Server Name: PulseAudio (on PipeWire 1.0.5)", False),
+        ("Server Name: pulseaudio", False),
+        ("", False),
+    ],
+)
+def test_an_older_pipewire_keeps_the_stream_open(monkeypatch, said, expected):
+    answer = SimpleNamespace(stdout=said)
+    monkeypatch.setattr("fifthwheel.waker.subprocess.run", lambda *_, **__: answer)
+    assert works() is expected
 
 
 def test_which_cards_stay_open():

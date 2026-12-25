@@ -847,9 +847,11 @@ converts its 48 kHz to whatever the card has.
   (`waker.py`) is in the same link group and says when Fifthwheel needs the card. Every key, chord, beat, chime and alert
   does that first. While it is needed, that node also keeps the rate as it is (`node.lock-rate`), or the first key after a
   song would switch the card back.
-- **The first key after a rest:** 3.3 ms on average until the synth makes its sound, against 2.5 ms without a rest, and 5.2 against
-  5.0 ms for nine keys of ten (150 keys each). The buffer of 5.3 ms stays the same. Measured with PipeWire 1.6.8, a
-  made-up ALSA card and a busy computer.
+- **The first key after a rest** takes 0.6 ms longer until the synth makes its sound: a median of 2.9 ms against 2.3 ms, and 5.7
+  against 5.4 ms at worst (150 keys each). Measured with PipeWire 1.6.8 and a made-up ALSA card.
+- **The buffer stays 256 samples** at 44.1 and 48 kHz. PipeWire rounds it down to a power of two, so counted at 48 kHz it became
+  128 on a card at 44.1 kHz, and a held note broke up: some 280 gaps in 6 s on a busy computer, and none with 256. Fifthwheel had that
+  before too, when it started during a song at 44.1 kHz.
 
 | Other way to let go | First key after a song | Used? |
 |---|---|---|
@@ -866,8 +868,9 @@ converts its 48 kHz to whatever the card has.
   the card is idle again.
 - **Not Fifthwheel's doing:** a USB card whose playback takes its time from its microphone side can only run at the
   rate of that side while it is open. This is a rule of the Linux kernel (`hw_rule_rate` in `sound/usb/pcm.c`). The graph then follows the music, and the card does not.
-- If the second node cannot be made, the stream is always open. PipeWire 1.0.5 needs the link group: with
-  only `node.group`, Fifthwheel stayed silent there.
+- **From PipeWire 1.6 on.** With 1.0.5 (Ubuntu 24.04) Fifthwheel sometimes started without any sound, 1 time in 6. Versions in
+  between were not tried. With an older one, or if the second node cannot be made, the stream is always open, as before. CI has 1.0.5, so the
+  tests of the rest run only on a newer desktop.
 
 ## 5. Code
 

@@ -16,7 +16,7 @@ from .beats import BEATS, KITS, LEAD_SECONDS
 from .instruments import INSTRUMENTS
 from .setup import SOUNDFONT
 from .tape import Call, Tape
-from .waker import PASSIVE, Waker
+from .waker import Waker, passive, works
 
 USUAL_BREW = "/home/linuxbrew/.linuxbrew"
 if system.MAC:  # Apple's own chips, or Intel
@@ -45,6 +45,7 @@ _lib.fluid_sequencer_remove_events.argtypes = [
     ctypes.c_void_p, ctypes.c_short, ctypes.c_short, ctypes.c_int,
 ]  # fmt: skip
 _lib.fluid_sequencer_remove_events.restype = None
+_lib.fluid_version_str.restype = ctypes.c_char_p
 _lib.fluid_synth_set_gen.argtypes = [
     ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_float,
 ]  # fmt: skip
@@ -209,14 +210,16 @@ class Synth:
             # it is the copy that came with FluidSynth, from Homebrew or from the system.
             ctypes.CDLL("libpipewire-0.3.so.0").pw_init(None, None)
             with contextlib.suppress(OSError):  # then the stream is always open
-                self._waker = Waker()
+                self._waker = Waker() if works() else None
         if driver:
             # On a Mac their product is only the most that CoreAudio may ask for at once. It asks
             # for 512 or more, and when that is over the limit there is no sound at all.
             size, count = (512, 8) if driver == "coreaudio" else (128, 2)
             self._synth.setting("audio.period-size", size)
             self._synth.setting("audio.periods", count)
-            with _stream_settings(PASSIVE if self._waker else None):
+            version = [int(part) for part in _lib.fluid_version_str().split(b".")[:2]]
+            buffer = size * count if version >= [2, 6] else size  # what FluidSynth itself asks for
+            with _stream_settings(passive(buffer) if self._waker else None):
                 self._synth.start(driver=driver)
         self._font = self._synth.sfload(str(soundfont))
         for channel, program in (
